@@ -47,7 +47,13 @@ export function askPerson(title: string, args: unknown, preview: unknown, record
     });
 }
 
-export function notConfirmed(answer: "decline" | "cancel" | undefined): GuidedError {
+/** `withdrawn`: this call took the unused token away, so no call can have sent its write. */
+export function notConfirmed(answer: "decline" | "cancel" | undefined, withdrawn = true): GuidedError {
+    if (!withdrawn) {
+        return new GuidedError("aborted", `The person ${answer === "decline" ? "said no" : "closed the question without an answer"}. This call sent nothing, but another call may have used its confirm_token.`, {
+            hint: "Read the record back before you say what happened. Do not send this change again, unless the user asks for it now.", retryable: false,
+        });
+    }
     return answer === "decline"
         ? new GuidedError("aborted", "The person said no. Nothing was sent to Clockify.", {
             hint: "Do not send this call again, unless the user asks for it now.", retryable: false,

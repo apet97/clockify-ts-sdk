@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 
 import { Client, InMemoryTransport } from "@modelcontextprotocol/client";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { createClockifyEmulator, type EmulatorSeed } from "../../testkit/emulator.mjs";
 import { createContext } from "../src/client.js";
@@ -43,7 +43,7 @@ async function world(users?: EmulatorSeed["users"]) {
     return { ctx, writes, entryId: entry.id!, projectId: project.id!, me: me.name!, meId: me.id!, client, workspaceId, refuse: (url: RegExp) => { refused = url; } };
 }
 
-interface HostOptions { capabilities?: Json; unattended?: boolean; tools?: string; answer?: Answer | (() => Answer); confirmationStore?: ConfirmationTokenStore; users?: EmulatorSeed["users"] }
+interface HostOptions { capabilities?: Json; unattended?: boolean; tools?: string; answer?: Answer | (() => Answer | Promise<Answer>); confirmationStore?: ConfirmationTokenStore; users?: EmulatorSeed["users"] }
 
 /** A host of the 2025 protocol over a connection. It answers each question with `answer` and keeps the texts. */
 async function host({ capabilities = { elicitation: { form: {} } }, unattended = false, tools = "full", answer = YES, confirmationStore, users }: HostOptions = {}) {
@@ -298,6 +298,35 @@ describe("a delete or a privileged write asks the person through the host", () =
         });
         const { confirmed } = await deleteEntry();
         expect(confirmed.envelope.error).toMatchObject({ code: "aborted", message: expect.stringMatching(/said no/) });
+        expect(writes).toEqual([]);
+    });
+
+    it.each(["decline", "cancel"] as const)("does not say that nothing was sent when another call used the token (%s)", async (action) => {
+        const waiting: ((answer: Answer) => void)[] = [];
+        const { call, questions, writes, entryId } = await host({ answer: () => new Promise<Answer>((resolve) => { waiting.push(resolve); }) });
+        const args = { timeEntryId: entryId };
+        const { confirm_token } = (await call("clockify_entries_delete", { ...args, dry_run: true })).envelope.data!;
+        const calls = [0, 1].map(() => call("clockify_entries_delete", { ...args, confirm_token }));
+        await vi.waitFor(() => expect(questions).toHaveLength(2));
+        waiting[0]!(YES);
+        await Promise.race(calls);
+        waiting[1]!({ action });
+        const said = (await Promise.all(calls)).filter(({ isError }) => isError);
+        expect(writes).toEqual([expect.stringMatching(/^DELETE /)]);
+        expect(said).toHaveLength(1);
+        const text = JSON.stringify(said[0]!.envelope);
+        expect(text).not.toMatch(/Nothing was sent|dry_run/);
+        expect(text).toMatch(/another call may have used its confirm_token/);
+    });
+
+    it("does not say that nothing was sent when the store did not withdraw the token", async () => {
+        const confirmationStore = new ConfirmationTokenStore();
+        const { deleteEntry, writes } = await host({ confirmationStore, answer: () => {
+            vi.spyOn(confirmationStore, "consume").mockRejectedValueOnce(new Error("connection lost"));
+            return { action: "decline" };
+        } });
+        const { confirmed } = await deleteEntry();
+        expect(confirmed.envelope.error).toMatchObject({ code: "aborted", message: expect.stringMatching(/said no.*another call may/) });
         expect(writes).toEqual([]);
     });
 

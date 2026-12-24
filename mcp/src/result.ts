@@ -788,8 +788,10 @@ export function defineGuardedTool<InputArgs extends ZodRawShape = ZodRawShape, P
                         }
                         if (answer === "decline" || answer === "cancel") {
                             // An answer that comes after the token expired still counts: an error about the token would offer a new preview.
-                            await confirmationStore(ctx).consume(transition.confirmToken, scope).catch(() => undefined);
-                            throw notConfirmed(answer);
+                            // Two questions can be open for one token. After a yes to the other one, the token is `unavailable` here.
+                            const withdrawn = await confirmationStore(ctx).consume(transition.confirmToken, scope)
+                                .then(() => true, (err: unknown) => err instanceof ConfirmationError && err.confirmation !== "unavailable");
+                            throw notConfirmed(answer, withdrawn);
                         }
                         const storedPreview = (await confirmationStore(ctx).consume(
                             transition.confirmToken,

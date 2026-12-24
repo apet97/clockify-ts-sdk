@@ -67,6 +67,7 @@ const FAULTS_CFG = "testkit/faults.cfg";
 const ITER = "sdk/IterPages.tla";
 const ITER_CFG = "sdk/iter-pages.cfg";
 const READ_ONLY_CFG = "mcp/confirm-read-only.cfg";
+const ASK_CFG = "mcp/confirm-ask.cfg";
 
 const FINDINGS = {};
 
@@ -80,6 +81,7 @@ const DEFAULT_RUNS = [
     { id: "compose-ambiguous", spec: COMPOSE, cfg: "sdk/compose-ambiguous.cfg", expect: "pass" },
     { id: "confirm-race", spec: CONFIRM, cfg: "mcp/confirm-race.cfg", expect: "pass" },
     { id: "confirm-read-only", spec: CONFIRM, cfg: READ_ONLY_CFG, expect: "pass" },
+    { id: "confirm-ask", spec: CONFIRM, cfg: ASK_CFG, expect: "pass" },
     { id: "confirm-admin", spec: CONFIRM, cfg: "mcp/confirm-admin.cfg", expect: "pass" },
     { id: "confirm-clients", spec: CONFIRM, cfg: "mcp/confirm-clients.cfg", expect: "pass" },
     { id: "drain-current", spec: DRAIN, cfg: "mcp/drain-current.cfg", expect: "pass" },
@@ -153,6 +155,9 @@ const MUTANT_RUNS = [
     m("mut-stream-return-no-wait", STREAM, STREAM_CFG, { ReturnWithoutWait: "TRUE" }, "ReturnWaits", "the consumer's return() resolves before the items in flight settle"),
     m("mut-read-only-executes", CONFIRM, READ_ONLY_CFG, { MUT_NoReadOnlyCheck: "TRUE" }, "ReadOnlyNeverDispatches", "tool-authorization.ts readOnly check removed on one replica of a mixed deployment"),
     m("mut-read-only-burns", CONFIRM, READ_ONLY_CFG, { MUT_ReadOnlyAfterConsume: "TRUE" }, "ReadOnlyKeepsTokens", "result.ts authorizes after the confirmation was consumed"),
+    m("mut-ask-act-without-yes", CONFIRM, ASK_CFG, { MUT_ActWithoutYes: "TRUE" }, "WriteNeedsYes", "result.ts runs the write after a no"),
+    m("mut-ask-no-keeps-token", CONFIRM, ASK_CFG, { MUT_NoKeepsToken: "TRUE" }, "NoUsesUpToken", "result.ts answers a no without consuming the token"),
+    m("mut-ask-reply-unchecked", CONFIRM, ASK_CFG, { MUT_ReplyUnchecked: "TRUE" }, "NothingSentIsTruthful", "result.ts ignores that its consume did not find the token: after a yes to a second question, the reply to a no says that nothing was sent"),
     m("mut-verification-slots", VERIFY_KEY, VERIFY_CFG, { IgnoreSlots: "TRUE" }, "ProbeSlotBound", "start a fifth key probe"),
     m("mut-duplicate-probe", VERIFY_KEY, VERIFY_CFG, { DuplicateProbe: "TRUE" }, "SingleFlight", "probe a fingerprint that already has a pending verification"),
     m("mut-positive-cache", VERIFY_KEY, VERIFY_CFG, { IgnorePositiveCache: "TRUE" }, "PositiveCacheHit", "probe before positive verdict expiry"),
@@ -190,6 +195,10 @@ const MUTANT_RUNS = [
         "result.ts offerRepeatWhenRateLimited without the risk === \"read\" gate: a rate-limited write that may have applied offers itself again"),
     m("mut-write-ignore-applied", RECOVERY, RECOVERY_CFG, { IgnoreApplied: "TRUE" }, "DispatchedWriteRecovery",
         "report a call whose earlier write stays applied as an ordinary failure that can be repeated"),
+    m("mut-write-repeat-used-token", RECOVERY, RECOVERY_CFG, { RepeatUsedToken: "TRUE" }, "DispatchedWriteRecovery",
+        "result.ts offerNewPreview removed (d6915251d reverted): a confirmed call that applied nothing offers itself again with its used token"),
+    m("mut-write-preview-always", RECOVERY, RECOVERY_CFG, { PreviewAlways: "TRUE" }, "DispatchedWriteRecovery",
+        "result.ts offerNewPreview without the retryable check: a write that may have applied reads as not applied"),
     m("mut-key-unverified", API_KEY, API_KEY_CFG, { SkipVerification: "TRUE" }, "VerifiedOwners", "admit without an authenticated key"),
     m("mut-key-unbounded", API_KEY, API_KEY_CFG, { UnboundedGrace: "TRUE" }, "StaleAdmissionBound", "admit indefinitely on an old success"),
     m("mut-key-negative", API_KEY, API_KEY_CFG, { AcceptNegative: "TRUE" }, "NegativeDenied", "treat a definitive 401 as positive"),
@@ -1297,6 +1306,11 @@ const ANCHORS = [
         "RETURNING ${CONFIRMATION_COLUMNS}`,",
         "const outcome = this.verifyConsumedRow(consumed.rows[0], scope);",
     ]),
+    a("mcp/src/remote/confirmations.ts", "read: one SELECT under the owner's key with the same checks as consume (Read)", [
+        "`SELECT ${CONFIRMATION_COLUMNS}\n               FROM mcp_confirmations\n              WHERE token_hash = $1\n                AND principal_id = $2\n                AND oauth_client_id = $3`,",
+        "const outcome = this.verifyConsumedRow(found.rows[0], scope);",
+        'return outcome.kind === "verified" ? outcome.preview : undefined;',
+    ]),
     a("mcp/src/remote/confirmations.ts", "verifyConsumedRow checks after the delete (Verified)", [
         'if (!row) return { kind: "missing_or_used" };',
         'if (row.unexpired !== true) return { kind: "expired" };',
@@ -1340,6 +1354,10 @@ const ANCHORS = [
         'if (code !== "rate_limited" && code !== "rate_limited_retry_after") return;',
         "if (envelope.recovery?.tool !== undefined && envelope.recovery.tool !== tool) return;",
         "...routeDelegatedAction({ tool, args }),",
+        "if (!result.isError || envelope?.recovery?.retryable !== true) return;",
+        "hint: `Nothing was applied, but the confirm_token is used up. ${wait}Run this call with dry_run:true, then confirm with the new token.`,\n        retryable: false,",
+        "...routeDelegatedAction({ tool, args: { ...args, dry_run: true } }),",
+        "offerNewPreview(result, name, transition.businessArgs);",
         "const specific = envelope.changed !== undefined || envelope.recovery?.tool !== undefined;",
         "const verify = writeOutcome.getStore()?.needsVerification === true ? VERIFY_WRITE : undefined;",
         ': { hint: [explanation, verify].filter(Boolean).join(" "), retryable: false };',
@@ -1369,11 +1387,23 @@ const ANCHORS = [
             "                            workspaceId: ctx.workspaceId,\n" +
             "                            risk,\n" +
             "                            businessArgs: transition.businessArgs,",
+        'const answer = asks ? personsAnswer(extra) : "accept";',
+        "const pending = await confirmationStore(ctx).read(transition.confirmToken, scope);",
+        'if (answer === "decline" || answer === "cancel") {',
+        '.then(() => true, (err: unknown) => err instanceof ConfirmationError && err.confirmation !== "unavailable");\n                            throw notConfirmed(answer, withdrawn);',
         "const storedPreview = (await confirmationStore(ctx).consume(",
+        'if (answer !== "accept") throw notConfirmed(answer);',
         "result = await handlers.execute(storedPreview, extra, transition.businessArgs);",
     ]),
     a("mcp/src/result.ts", "every invocation is authorized before its handler, and so before its confirmation is consumed (RefusedAtOnce)", [
         "throwIfRequestAborted();\n            await authorizeToolRequest(server, name);\n            const outcome = await handler();",
+    ]),
+    a("mcp/src/ask-person.ts", "which calls ask, what counts as a yes, and what the reply to a no says (AskProcs, Answer, NothingSentIsTruthful)", [
+        'if ((risk !== "destructive" && risk !== "privileged") || unattended.has(server)) return false;',
+        'return answer.action === "accept" && answer.content?.[QUESTION] !== true ? "decline" : answer.action;',
+        "    if (!withdrawn) {\n        return new GuidedError(",
+        "The person said no. Nothing was sent to Clockify.",
+        "The person closed the question without an answer. Nothing was sent to Clockify.",
     ]),
     a("mcp/src/tool-authorization.ts", "a read-only deployment refuses everything but a read (RefusedAtOnce)", [
         'if (authorization.readOnly && risk !== "read") {\n        throw new ToolAuthorizationError(',
@@ -1569,11 +1599,12 @@ const COVERAGE = [
     ["mcp/src/tools/workflows/resolve.ts", "createWorkPackage, createTracker", COMPOSE, "McpWorkPackageSteps, RunStep, UndoStep, SaysClean"],
     ["mcp/src/http-auth.ts", "probeKey, probeQueue, remember, keyVerifier", VERIFY_KEY, "Start, Join, Release, Finish, TimedOut, Remember"],
     ["mcp/src/http-auth.ts", "apiKeyStrategy", API_KEY, "Request, Sweep"],
-    ["mcp/src/orchestration/confirmation.ts", "forBinding, issueBound, makeRoom, deleteStored, transitionConsume, pruneExpired, storageKey", API_KEY, "Request, MakeRoom, Consume, Sweep, Tick, Remember"],
-    ["mcp/src/result.ts", "dispatchedWrite, provesNotApplied, invokeTool, errorResult, staysApplied, offerRepeatWhenRateLimited, explainForbidden", RECOVERY, "Fail, Apply, ErrorResult"],
+    ["mcp/src/orchestration/confirmation.ts", "forBinding, issueBound, makeRoom, deleteStored, transitionConsume, verifyStored, pruneExpired, storageKey", API_KEY, "Request, MakeRoom, Consume, Sweep, Tick, Remember"],
+    ["mcp/src/result.ts", "dispatchedWrite, provesNotApplied, invokeTool, errorResult, staysApplied, offerRepeatWhenRateLimited, offerNewPreview, explainForbidden", RECOVERY, "Fail, Apply, ErrorResult"],
     ["mcp/src/rate-limit-budget.ts", "rateLimitBudgetFetch, withRateLimitBudget, rateLimitRefusal, refusedByBudget", RECOVERY, "Fail, ErrorResult"],
     ["mcp/src/write-guard.ts", "guidedWriteGuard", RECOVERY, "Fail"],
-    ["mcp/src/result.ts", "classifyGuardedCall, defineGuardedTool, confirmationStore", CONFIRM, "IssueCommit, ConsumeDelete, Execute"],
+    ["mcp/src/result.ts", "classifyGuardedCall, defineGuardedTool, confirmationStore", CONFIRM, "IssueCommit, Read, Answer, MayAct, ConsumeDelete, Execute"],
+    ["mcp/src/ask-person.ts", "asksPerson, personsAnswer, notConfirmed, configureUnattended", CONFIRM, "Read, Answer, MayAct, SaidNo, SaysNothingSent"],
     ["mcp/src/tool-authorization.ts", "authorizeToolRequest, configureToolAuthorization", CONFIRM, "Load, RefusedAtOnce"],
     ["mcp/src/server.ts", "buildServer", CONFIRM, "Load, RefusedAtOnce"],
     ["wrapper/errors.ts", "promoteApiError, classifyWriteOutcome", BATCH, "Answer, OutcomeIsTruthful, WriteSentOnce"],
@@ -1594,7 +1625,7 @@ const COVERAGE = [
     ["wrapper/bulk.ts", "mapBoundedStream, streamBounded, start, pull, onAbort", STREAM, "Pull, PullItem, PullEnd, PullError, Settle, Yield, End, ConsumerNext, ConsumerLeave, ReturnDone, Abort"],
     ["cli/src/interrupts.ts", "watchInterrupts", BATCH, "Interrupt, Write"],
     ["cli/src/stdout.ts", "writeLine", BATCH, "LoseOutput, Write"],
-    ["mcp/src/remote/confirmations.ts", "issue, consume, verifyConsumedRow, pruneExpiredConfirmations, insertConfirmation", CONFIRM, "IssuePrune, IssueLock, IssueCred, IssueQuota, IssueCommit, ConsumeDelete, Verified, Execute, Sweep"],
+    ["mcp/src/remote/confirmations.ts", "issue, read, consume, verifyConsumedRow, pruneExpiredConfirmations, insertConfirmation", CONFIRM, "IssuePrune, IssueLock, IssueCred, IssueQuota, IssueCommit, Read, ConsumeDelete, Verified, Execute, Sweep"],
     ["mcp/src/remote/credentials.ts", "load, disablePrincipal, setCredential, revokeCredential", CONFIRM, "Load, AdminLock, AdminCommit"],
     ["mcp/src/remote/context.ts", "createPostgresContextResolver", CONFIRM, "Load"],
     ["mcp/src/remote/sql.ts", "withTransaction", CONFIRM, "IssueLock, IssueCommit, AdminCommit"],

@@ -20,7 +20,11 @@ CONSTANTS
     MUT_NoWorkspaceCheck,
     ReadOnlyProcs,
     MUT_NoReadOnlyCheck,
-    MUT_ReadOnlyAfterConsume
+    MUT_ReadOnlyAfterConsume,
+    AskProcs,
+    MUT_ActWithoutYes,
+    MUT_NoKeepsToken,
+    MUT_ReplyUnchecked
 
 Workspaces == {"w1", "w2"}
 Symmetry == Permutations(Principals) \cup Permutations(Scopes)
@@ -46,10 +50,11 @@ VARIABLES
     adminPc, adminOp, adminPr,
     dispatches,
     removedBy,
-    mismatched
+    mismatched,
+    answer
 
 vars == <<role, pc, clock, rows, cred, enabledP, lockHolder, binding, txnStart, seen,
-          tokenOut, adminPc, adminOp, adminPr, dispatches, removedBy, mismatched>>
+          tokenOut, adminPc, adminOp, adminPr, dispatches, removedBy, mismatched, answer>>
 
 Row(q) == CHOOSE r \in rows : r.tok = q
 HasRow(q) == \E r \in rows : r.tok = q
@@ -73,6 +78,7 @@ Init ==
     /\ dispatches = {}
     /\ removedBy = [p \in Procs |-> "none"]
     /\ mismatched = [p \in Procs |-> FALSE]
+    /\ answer = [p \in Procs |-> "none"]
 
 Goto(p, l) == pc' = [pc EXCEPT ![p] = l]
 RefusedAtOnce(p) == p \in ReadOnlyProcs /\ ~MUT_NoReadOnlyCheck /\ ~MUT_ReadOnlyAfterConsume
@@ -84,10 +90,11 @@ Load(p) ==
     /\ LET x == role[p].pr IN
        IF enabledP[x] /\ cred[x].active
          THEN /\ binding' = [binding EXCEPT ![p] = [rev |-> cred[x].rev, ws |-> cred[x].ws]]
-              /\ Goto(p, IF RefusedAtOnce(p) THEN "done" ELSE IF role[p].op = "issue" THEN "prune" ELSE "delete")
+              /\ Goto(p, IF RefusedAtOnce(p) THEN "done" ELSE IF role[p].op = "issue" THEN "prune"
+                          ELSE IF p \in AskProcs THEN "read" ELSE "delete")
          ELSE /\ Goto(p, "done") /\ UNCHANGED binding
     /\ UNCHANGED <<role, clock, rows, cred, enabledP, lockHolder, txnStart, seen, tokenOut,
-                   adminPc, adminOp, adminPr, dispatches, removedBy, mismatched>>
+                   adminPc, adminOp, adminPr, dispatches, removedBy, mismatched, answer>>
 
 SweepRows == {r \in rows : r.exp <= clock}
 
@@ -101,7 +108,7 @@ IssuePrune(p) ==
     /\ txnStart' = [txnStart EXCEPT ![p] = clock]
     /\ Goto(p, "lock")
     /\ UNCHANGED <<role, clock, cred, enabledP, lockHolder, binding, seen, tokenOut,
-                   adminPc, adminOp, adminPr, dispatches, mismatched>>
+                   adminPc, adminOp, adminPr, dispatches, mismatched, answer>>
 
 IssueLock(p) ==
     /\ pc[p] = "lock"
@@ -113,7 +120,7 @@ IssueLock(p) ==
                  /\ Goto(p, "cred")
             ELSE /\ Goto(p, "done") /\ UNCHANGED lockHolder
     /\ UNCHANGED <<role, clock, rows, cred, enabledP, binding, txnStart, seen, tokenOut,
-                   adminPc, adminOp, adminPr, dispatches, removedBy, mismatched>>
+                   adminPc, adminOp, adminPr, dispatches, removedBy, mismatched, answer>>
 
 Release(p, x) ==
     lockHolder' = IF lockHolder[x] = p THEN [lockHolder EXCEPT ![x] = NoProc] ELSE lockHolder
@@ -125,7 +132,7 @@ IssueCred(p) ==
          THEN /\ Goto(p, "quota") /\ UNCHANGED lockHolder
          ELSE /\ Goto(p, "done") /\ Release(p, x)
     /\ UNCHANGED <<role, clock, rows, cred, enabledP, binding, txnStart, seen, tokenOut,
-                   adminPc, adminOp, adminPr, dispatches, removedBy, mismatched>>
+                   adminPc, adminOp, adminPr, dispatches, removedBy, mismatched, answer>>
 
 IssueQuota(p) ==
     /\ pc[p] = "quota"
@@ -135,7 +142,7 @@ IssueQuota(p) ==
             THEN /\ Goto(p, "done") /\ Release(p, x)
             ELSE /\ Goto(p, "insert") /\ UNCHANGED lockHolder
     /\ UNCHANGED <<role, clock, rows, cred, enabledP, binding, txnStart, seen, tokenOut,
-                   adminPc, adminOp, adminPr, dispatches, removedBy, mismatched>>
+                   adminPc, adminOp, adminPr, dispatches, removedBy, mismatched, answer>>
 
 IssueCommit(p) ==
     /\ pc[p] = "insert"
@@ -147,7 +154,7 @@ IssueCommit(p) ==
     /\ tokenOut' = [tokenOut EXCEPT ![p] = TRUE]
     /\ Goto(p, "done")
     /\ UNCHANGED <<role, clock, cred, enabledP, binding, txnStart, seen,
-                   adminPc, adminOp, adminPr, dispatches, removedBy, mismatched>>
+                   adminPc, adminOp, adminPr, dispatches, removedBy, mismatched, answer>>
 
 OwnerMatch(p, r) ==
     MUT_NoOwnerPredicate \/ (r.pr = role[p].pr /\ r.cl = role[p].cl)
@@ -157,6 +164,29 @@ Verified(p, r, fresh) ==
     /\ (r.rev = binding[p].rev) \/ MUT_NoRevisionCheck
     /\ (r.ws = binding[p].ws) \/ MUT_NoWorkspaceCheck
     /\ r.sc = role[p].sc
+
+\* AskProcs: the calls whose host shows the person a question before a delete or a privileged write. The question shows the
+\* stored preview, so the store reads the row and leaves it. A row that consume would refuse is not shown: consume names why.
+Read(p) ==
+    /\ pc[p] = "read"
+    /\ LET q == role[p].tgt IN
+       Goto(p, IF HasRow(q) /\ OwnerMatch(p, Row(q)) /\ Verified(p, Row(q), Row(q).exp > clock) THEN "asked" ELSE "delete")
+    /\ UNCHANGED <<role, clock, rows, cred, enabledP, lockHolder, binding, txnStart, seen, tokenOut,
+                   adminPc, adminOp, adminPr, dispatches, removedBy, mismatched, answer>>
+
+\* "no" is a refusal and a closed question. Both use up the token.
+\* A store that fails is not modelled (A4), and after a no the token then stays until it expires. The reply does not say that nothing was sent.
+\* A client of the 2026 protocol sends the answer in a new request, which loads the credential again. One binding covers both
+\* requests, because each change of a credential in between deletes the row.
+Answer(p) ==
+    /\ pc[p] = "asked"
+    /\ \E a \in {"yes", "no"} :
+         /\ answer' = [answer EXCEPT ![p] = a]
+         /\ Goto(p, IF a = "no" /\ MUT_NoKeepsToken THEN "done" ELSE "delete")
+    /\ UNCHANGED <<role, clock, rows, cred, enabledP, lockHolder, binding, txnStart, seen, tokenOut,
+                   adminPc, adminOp, adminPr, dispatches, removedBy, mismatched>>
+
+MayAct(p) == p \notin AskProcs \/ answer[p] = "yes" \/ MUT_ActWithoutYes
 
 ConsumeDelete(p) ==
     /\ pc[p] = "delete"
@@ -180,12 +210,12 @@ ConsumeDelete(p) ==
                       /\ removedBy' = [removedBy EXCEPT ![q] =
                                          IF <<role[p].pr, role[p].cl>> = Owner(q) THEN "owner" ELSE "other"]
                       /\ mismatched' = [mismatched EXCEPT ![q] = @ \/ ~ok]
-                      /\ Goto(p, IF ok /\ ~RefusedLate(p) THEN "execute" ELSE "done")
+                      /\ Goto(p, IF ok /\ ~RefusedLate(p) /\ MayAct(p) THEN "execute" ELSE "done")
          ELSE /\ Goto(p, "done")
               /\ seen' = [seen EXCEPT ![p] = [resident |-> FALSE, reason |-> "unavailable"]]
               /\ UNCHANGED <<rows, removedBy, mismatched>>
     /\ UNCHANGED <<role, clock, cred, enabledP, lockHolder, binding, txnStart, tokenOut,
-                   adminPc, adminOp, adminPr, dispatches>>
+                   adminPc, adminOp, adminPr, dispatches, answer>>
 
 ConsumeDelete2(p) ==
     /\ pc[p] = "delete2"
@@ -197,7 +227,7 @@ ConsumeDelete2(p) ==
           /\ mismatched' = [mismatched EXCEPT ![q] = @ \/ ~ok]
           /\ Goto(p, IF ok THEN "execute" ELSE "done")
     /\ UNCHANGED <<role, clock, cred, enabledP, lockHolder, binding, txnStart, seen, tokenOut,
-                   adminPc, adminOp, adminPr, dispatches>>
+                   adminPc, adminOp, adminPr, dispatches, answer>>
 
 Execute(p) ==
     /\ pc[p] = "execute"
@@ -207,7 +237,7 @@ Execute(p) ==
            fresh |-> seen[p].fresh]}
     /\ Goto(p, "done")
     /\ UNCHANGED <<role, clock, rows, cred, enabledP, lockHolder, binding, txnStart, seen,
-                   tokenOut, adminPc, adminOp, adminPr, removedBy, mismatched>>
+                   tokenOut, adminPc, adminOp, adminPr, removedBy, mismatched, answer>>
 
 AdminLock ==
     /\ adminPc = "idle"
@@ -216,7 +246,7 @@ AdminLock ==
          /\ lockHolder' = [lockHolder EXCEPT ![x] = AdminHolder]
          /\ adminOp' = op /\ adminPr' = x /\ adminPc' = "locked"
     /\ UNCHANGED <<role, pc, clock, rows, cred, enabledP, binding, txnStart, seen, tokenOut,
-                   dispatches, removedBy, mismatched>>
+                   dispatches, removedBy, mismatched, answer>>
 
 AdminCommit ==
     /\ adminPc = "locked"
@@ -234,26 +264,26 @@ AdminCommit ==
           /\ lockHolder' = [lockHolder EXCEPT ![x] = NoProc]
     /\ adminPc' = "done"
     /\ UNCHANGED <<role, pc, clock, binding, txnStart, seen, tokenOut, adminOp, adminPr,
-                   dispatches, mismatched>>
+                   dispatches, mismatched, answer>>
 
 Sweep ==
     /\ SweepRows # {}
     /\ SweepEffect
     /\ UNCHANGED <<role, pc, clock, cred, enabledP, lockHolder, binding, txnStart, seen,
-                   tokenOut, adminPc, adminOp, adminPr, dispatches, mismatched>>
+                   tokenOut, adminPc, adminOp, adminPr, dispatches, mismatched, answer>>
 
 Tick ==
     /\ clock < MaxClock
     /\ clock' = clock + 1
     /\ UNCHANGED <<role, pc, rows, cred, enabledP, lockHolder, binding, txnStart, seen,
-                   tokenOut, adminPc, adminOp, adminPr, dispatches, removedBy, mismatched>>
+                   tokenOut, adminPc, adminOp, adminPr, dispatches, removedBy, mismatched, answer>>
 
 Terminated == (\A p \in Procs : pc[p] = "done") /\ adminPc \in {"idle", "done"} /\ UNCHANGED vars
 
 Next ==
     \/ \E p \in Procs :
          \/ Load(p) \/ IssuePrune(p) \/ IssueLock(p) \/ IssueCred(p) \/ IssueQuota(p)
-         \/ IssueCommit(p) \/ ConsumeDelete(p) \/ ConsumeDelete2(p) \/ Execute(p)
+         \/ IssueCommit(p) \/ Read(p) \/ Answer(p) \/ ConsumeDelete(p) \/ ConsumeDelete2(p) \/ Execute(p)
     \/ AdminLock \/ AdminCommit \/ Sweep \/ Tick \/ Terminated
 
 Spec == Init /\ [][Next]_vars
@@ -272,6 +302,14 @@ WrongCallBurnsToken == \A q \in Procs : mismatched[q] => ~\E d \in dispatches : 
 
 ReadOnlyNeverDispatches == \A d \in dispatches : d.by \notin ReadOnlyProcs
 ReadOnlyKeepsTokens == \A p \in ReadOnlyProcs : ~seen[p].resident /\ ~tokenOut[p] /\ ~HasRow(p)
+
+WriteNeedsYes == \A d \in dispatches : d.by \in AskProcs => answer[d.by] = "yes"
+SaidNo(p) == answer[p] = "no" /\ pc[p] = "done"
+NoUsesUpToken == \A p \in Procs : SaidNo(p) => ~HasRow(role[p].tgt)
+\* The reply to a no says "Nothing was sent to Clockify" only when its own consume found the token. Otherwise another call may have
+\* used it, and the reply says that instead.
+SaysNothingSent(p) == SaidNo(p) /\ (seen[p].resident \/ MUT_ReplyUnchecked)
+NothingSentIsTruthful == \A p \in Procs : SaysNothingSent(p) => ~\E d \in dispatches : d.tok = role[p].tgt
 
 CrossPrincipalIsolation ==
     /\ \A q \in Procs : removedBy[q] \in {"none", "owner", "sweep", "admin"}

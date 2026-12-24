@@ -70,6 +70,7 @@ All notable changes to `@apet97/clockify115-mcp` are documented here. The format
 
 ### Fixed
 
+- When two questions are open for one `confirm_token` and the person says yes to one, the answer to a no on the other no longer says that nothing was sent to Clockify.
 - `clockify_apply_plan` gives the `reason` of a change that stays open or failed, such as the field that a read cannot show. The result told a client to read the record back, also where a read decides nothing.
 - Both Compose files pass `CLOCKIFY_MCP_UNATTENDED` to the server.
 - The preview of `clockify_api_projects_update_estimate` names an estimate that it keeps also when Clockify lists its fields in another order.

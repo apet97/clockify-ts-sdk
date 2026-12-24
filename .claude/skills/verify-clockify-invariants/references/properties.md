@@ -146,6 +146,9 @@ These hold whatever a garbage collector takes, at any step, for typed calls, `cl
 | P14 · `QuotaBound` | Concurrent issuance across replicas respects the principal’s active-entry quota. |
 | `ReadOnlyNeverDispatches` | A replica deployed read-only never executes a guarded write, not even with a token that another replica issued. |
 | `ReadOnlyKeepsTokens` | A read-only replica neither issues a token nor consumes one. |
+| `WriteNeedsYes` | Where the host asks the person, a delete or a privileged write is sent only after a yes. |
+| `NoUsesUpToken` | After a no or a closed question, the token is gone. |
+| `NothingSentIsTruthful` | The reply says that nothing was sent only when no call sent the write of this token. |
 | `ConfirmationRecovery` | A refused consume discloses `expired` or `scope_mismatch` only for the row this owner removed. Every other refusal is `unavailable`. |
 
 ## HTTP drain
