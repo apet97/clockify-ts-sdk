@@ -117,7 +117,7 @@ describe("clockify_users_set_status", () => {
             ids: { workspaceId: "ws-1", userId: BOB },
             meta: { workspaceId: "ws-1", userId: BOB, status: "ACTIVE" },
             changed: { updated: [{ type: "workspace_member", id: BOB }] },
-            data: { id: "ws-1", name: "Acme" },
+            data: { userId: BOB, status: "ACTIVE" },
         });
     });
 

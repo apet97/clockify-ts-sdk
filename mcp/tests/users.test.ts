@@ -105,6 +105,7 @@ describe("users and roles tools", () => {
             email: "new@acme.test",
         });
         expect(envelope(res)).toMatchObject({ entity: "workspace_member" });
+        expect(envelope(res).data).toEqual({ invited: true, email: "new@acme.test" });
         expect(envelope(res).changed).toBeUndefined();
     });
 

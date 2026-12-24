@@ -19,6 +19,7 @@ import {
     userLookupRestricted,
     workspacePlan,
 } from "../../workspace-diagnostics.js";
+import { withoutMemberRates } from "../member-rates.js";
 import { userRefHelpers } from "../user-refs.js";
 
 import { pastDay } from "./given-day.js";
@@ -66,7 +67,7 @@ export async function createWorkPackage(ctx: Context, args: AnyRecord) {
     const kept: Warning[] = [];
     if (projectId && (clientId || str(args.client) || Object.values(asked).some((value) => value !== undefined))) {
         const project: AnyRecord = { ...await ctx.client.projects.get({ workspaceId: ctx.workspaceId, projectId }) };
-        data.project = project;
+        [data.project] = withoutMemberRates([project]).data;
         kept.push(...keptByProject(project, { ...asked, clientId, client: str(args.client) }));
         clientId = str(project.clientId);
     }
@@ -126,7 +127,7 @@ export async function createWorkPackage(ctx: Context, args: AnyRecord) {
                 const found = await findReusable(ctx, { kind: "project", name: projectName, ...(clientId && { clientId }) });
                 if (found) {
                     projectId = idOf(found);
-                    data.project = found;
+                    [data.project] = withoutMemberRates([found]).data;
                     kept.push(...keptByProject(found, asked));
                     pushChanged(changed, "reused", ref("project", found));
                     return { kind: "done", reused: [ref("project", found)] };

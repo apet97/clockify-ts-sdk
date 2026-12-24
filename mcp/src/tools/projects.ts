@@ -10,6 +10,7 @@ import type { Context } from "../client.js";
 import { checkedWrite, dispatchedWrite, deleteAfterUpdateError, defineGuardedTool, defineTool, entityId, InvalidToolArguments, replacedFields, replacingWrite, successResult, unchangedSincePreview, writeReceipt } from "../result.js";
 import { workspacePlan } from "../workspace-diagnostics.js";
 
+import { membershipOf, withoutMemberRates } from "./member-rates.js";
 import { pageWithMeta } from "./paging.js";
 import { clarifyResult } from "./resolve-clarify.js";
 import { listGroupRefs, userRefHelpers } from "./user-refs.js";
@@ -94,9 +95,8 @@ export function registerProjectsTools(server: McpServer, ctx: Context): void {
                 page,
                 pageSize,
             });
-            return successResult("clockify_projects_list", projects, {
-                ...meta,
-            });
+            const { data, note } = withoutMemberRates(projects);
+            return successResult("clockify_projects_list", data, { ...meta, ...note });
         },
         "Lower pageSize or narrow filters; verify the workspace ID.",
     );
@@ -161,10 +161,8 @@ export function registerProjectsTools(server: McpServer, ctx: Context): void {
                 workspaceId: ctx.workspaceId,
                 projectId: args.projectId,
             });
-            return successResult("clockify_projects_get", project, {
-                workspaceId: ctx.workspaceId,
-                projectId: args.projectId,
-            });
+            const { data: [data], note } = withoutMemberRates([project]);
+            return successResult("clockify_projects_get", data, { workspaceId: ctx.workspaceId, projectId: args.projectId, ...note });
         },
     );
 
@@ -394,10 +392,11 @@ export function registerProjectsTools(server: McpServer, ctx: Context): void {
             if (hourlyRate !== undefined) {
                 warnings.push({ code: "entries_repriced", message: "Existing entries that use the project rate and start today (UTC) or later have the new rate now, also invoiced ones. Earlier entries keep their rate." });
             }
+            const { data: [data], note } = withoutMemberRates([updated]);
             return successResult(
                 "clockify_projects_update",
-                updated,
-                { workspaceId: ctx.workspaceId, projectId },
+                data,
+                { workspaceId: ctx.workspaceId, projectId, ...note },
                 writeReceipt("updated", "project", projectId, warnings.length > 0 ? { warnings } : {}),
             );
         },
@@ -500,7 +499,7 @@ export function registerProjectsTools(server: McpServer, ctx: Context): void {
                           ));
                 return successResult(
                     "clockify_projects_set_member_rate",
-                    updated,
+                    membershipOf(updated, preview.request.userId),
                     {
                         workspaceId: preview.request.workspaceId,
                         projectId: preview.request.projectId,
@@ -534,7 +533,8 @@ export function registerProjectsTools(server: McpServer, ctx: Context): void {
             const req: ClockifyApi.ListProjectsRequest = { workspaceId: ctx.workspaceId, "is-template": true, page, "page-size": pageSize };
             if (args.name) req.name = args.name;
             const { items: templates, meta } = await pageWithMeta(ctx.client.projects.list(req), { workspaceId: ctx.workspaceId, page, pageSize });
-            return successResult("clockify_projects_templates_list", templates, { ...meta });
+            const { data, note } = withoutMemberRates(templates);
+            return successResult("clockify_projects_templates_list", data, { ...meta, ...note });
         },
     );
 
@@ -568,10 +568,11 @@ export function registerProjectsTools(server: McpServer, ctx: Context): void {
             },
             execute: async (preview) => {
                 const updated = await dispatchedWrite(() => ctx.client.projects.updateTemplate(preview.request));
+                const { data: [data], note } = withoutMemberRates([updated]);
                 return successResult(
                     "clockify_projects_templates_mark",
-                    updated,
-                    { workspaceId: preview.request.workspaceId, projectId: preview.id },
+                    data,
+                    { workspaceId: preview.request.workspaceId, projectId: preview.id, ...note },
                     writeReceipt("updated", "project_template_flag", preview.id, {
                         next: [
                             {
@@ -636,10 +637,11 @@ export function registerProjectsTools(server: McpServer, ctx: Context): void {
                         estimatesOf(await ctx.client.projects.get({ workspaceId: preview.request.workspaceId, projectId: preview.id }), preview.request.body)),
                     () => ctx.client.projects.updateEstimate(preview.request),
                 );
+                const { data: [data], note } = withoutMemberRates([updated]);
                 return successResult(
                     "clockify_projects_estimates_update",
-                    updated,
-                    { workspaceId: preview.request.workspaceId, projectId: preview.id },
+                    data,
+                    { workspaceId: preview.request.workspaceId, projectId: preview.id, ...note },
                     writeReceipt("updated", "project_estimate", preview.id, {
                         next: [
                             {

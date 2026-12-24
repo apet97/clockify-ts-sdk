@@ -9,6 +9,7 @@ import type { Context } from "../client.js";
 import { matchesError } from "../error-matchers.js";
 import { dispatchedWrite, defineGuardedTool, defineTool, successResult, writeReceipt } from "../result.js";
 
+import { membershipOf, withoutMembers } from "./member-rates.js";
 import { pageWithMeta } from "./paging.js";
 import { clarifyResult } from "./resolve-clarify.js";
 import { userRefHelpers } from "./user-refs.js";
@@ -206,9 +207,8 @@ export function registerUsersTools(server: McpServer, ctx: Context): void {
             },
             execute: async (preview) => {
                 const { workspaceId, userId, status } = preview.request;
-                let workspace;
                 try {
-                    workspace = await dispatchedWrite(() => ctx.client.workspaces.updateUserStatus(preview.request));
+                    await dispatchedWrite(() => ctx.client.workspaces.updateUserStatus(preview.request));
                 } catch (err) {
                     if (!alreadyHasStatus(err, status)) throw err;
                     return successResult(
@@ -220,7 +220,7 @@ export function registerUsersTools(server: McpServer, ctx: Context): void {
                 }
                 return successResult(
                     "clockify_users_set_status",
-                    workspace,
+                    { userId, status }, // Clockify answers with the workspace, and there the person still has the old status
                     { workspaceId, userId, status },
                     writeReceipt("updated", "workspace_member", userId, { ids: { workspaceId, userId } }),
                 );
@@ -255,7 +255,7 @@ export function registerUsersTools(server: McpServer, ctx: Context): void {
                           ));
                 return successResult(
                     "clockify_users_set_member_rate",
-                    updated,
+                    membershipOf(updated, preview.request.userId),
                     {
                         workspaceId: preview.request.workspaceId,
                         userId: preview.request.userId,
@@ -296,10 +296,11 @@ export function registerUsersTools(server: McpServer, ctx: Context): void {
                 },
             }),
             execute: async (preview) => {
-                const workspace = await dispatchedWrite(() => ctx.client.workspaces.addUser(preview.request));
+                // The answer is the workspace. It has no email, so it does not show which member is new.
+                await dispatchedWrite(() => ctx.client.workspaces.addUser(preview.request));
                 return successResult(
                     "clockify_users_invite",
-                    workspace,
+                    { invited: true, email: preview.email },
                     { workspaceId: preview.request.workspaceId },
                     writeReceipt("created", "workspace_member", { name: preview.email }),
                 );
@@ -359,10 +360,8 @@ export function registerUsersTools(server: McpServer, ctx: Context): void {
             idempotent: true,
         },
         async () => {
-            const workspace = await ctx.client.workspaces.get({ workspaceId: ctx.workspaceId });
-            return successResult("clockify_workspace_settings", workspace, {
-                workspaceId: ctx.workspaceId,
-            });
+            const { data, note } = withoutMembers(await ctx.client.workspaces.get({ workspaceId: ctx.workspaceId }));
+            return successResult("clockify_workspace_settings", data, { workspaceId: ctx.workspaceId, ...note });
         },
     );
 }
