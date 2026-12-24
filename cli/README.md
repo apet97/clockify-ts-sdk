@@ -143,8 +143,9 @@ In `json` and `ndjson`, an error goes to stderr as `{"ok": false, "error": "..."
 - A raw response that cannot be printed exits 1 with its HTTP status.
 
 On a terminal, the delete of an active project, client or task asks first, with the name. Every answer but `y` or `yes`
-changes nothing and exits 1. A script is not asked: with `--yes`, with `--json` or `--output ndjson`, or when standard
-input or standard error is not a terminal, the command deletes at once, as every other delete does.
+changes nothing and exits 1. With `--yes`, `--json` or `--output ndjson`, or when standard input or standard error is not
+a terminal, it does not ask and deletes at once, as every other delete does. A script that you start on a terminal is
+asked: pass `--yes` there.
 
 The delete of a project, client or task first archives it or marks it done. If the delete then fails, the command exits
 1. The error has `completedStage` (`archived` or `marked_done`) and a `next` command that shows the record. For clients

@@ -5,8 +5,8 @@ description: Read and change Clockify data from a shell or script with the clk11
 
 # Clockify from the command line
 
-`clk115` covers all 175 public Clockify operations. On a terminal, `auth login` prompts,
-and the delete of an active record asks. `--json` skips that.
+`clk115` covers all 175 Clockify operations. On a terminal, `auth login` prompts, and deleting an active
+project, client or task asks without `--yes`.
 
 ## The command line or MCP
 

@@ -35,7 +35,7 @@ export const registerLogCommand: Registrar = (program, services) => {
         .option("--tag <name|id...>", "Tag name(s) or ID(s). Repeat the flag for multiple tags.")
         .option("--billable", "Mark the entry as billable. Without a flag it is billable when its project is, and its task if it has one.")
         .option("--no-billable", "Mark the entry as not billable.")
-        .option("--end <iso>", `When the work ended: HH:mm for today, ${LOCAL_TIME_HELP}. Defaults to now.`)
+        .option("--end <time>", `When the work ended: HH:mm for today, ${LOCAL_TIME_HELP}. Defaults to now.`)
         .action(async function (
             this: Command,
             duration: string,
