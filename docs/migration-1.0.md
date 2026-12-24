@@ -77,6 +77,7 @@ Each breaking change since the versions on npm (SDK 0.14.0, CLI 0.2.0, MCP 0.2.0
 | MCP 0.2.0 with SDK 0.3.0 <!-- This release requires SDK 0.14.x. Install the ne --> | Install the SDK that this server needs as its peer. |
 | All access examples from `clockify_status` <!-- `clockify_status` gives a shorter set of access --> | Call `clockify_doctor`. Unknown access is in neither `can` nor `cannot`. |
 | A name that selected an archived record or a namesake <!-- Name resolution uses SDK intents. Archived names --> | Give an active ID. An incomplete search selects no write target. |
+| An error for a time-off policy name that two policies have | Look for `clarification`: the answer has `ok: true`, `data: null` and the IDs to choose from. Nothing was written. |
 | `clockify_shared_reports_update` with another `type` or `filter` <!-- `clockify_shared_reports_update` refuses a `type` --> | Leave out both. For another filter, create a new shared report with `clockify_shared_reports_create`. |
 | `clockify_time_off_requests_create_for_user` with both `end` and `days` <!-- `clockify_time_off_requests_create_for_user` ref --> | Send `end` (HOURS policy) or `days` (DAYS policy), not both. |
 | `clockify_entries_log` with `start` and `durationSeconds` | Correct now. MCP 0.2.0 ignored the duration and ended the entry at the time of the call: look for entries that are too long. `start` alone is refused. |

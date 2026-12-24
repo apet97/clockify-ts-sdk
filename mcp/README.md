@@ -469,7 +469,7 @@ Every tool returns JSON in `content[0].text` and in `structuredContent`, and has
 }
 ```
 
-A `clarification` has the shape of a success but does nothing: a user, group or project name is ambiguous or unknown.
+A `clarification` has the shape of a success but does nothing: a name is ambiguous or unknown.
 Choose from the real IDs in `candidates`.
 
 ```json
