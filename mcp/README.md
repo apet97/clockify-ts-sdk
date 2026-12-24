@@ -63,6 +63,7 @@ use `"command": "node", "args": ["/absolute/path/to/mcp/dist/index.js"]`. To che
 | `CLOCKIFY_SUBDOMAIN` | A workspace subdomain. It needs `CLOCKIFY_REGION` `eu`, `us`, `uk` or `au`. |
 | `CLOCKIFY_MCP_TOOLS` | The listed tools: `lean` (default), `full`, or `lean` plus groups and categories. |
 | `CLOCKIFY_MCP_READ_ONLY` | `true` removes every write. |
+| `CLOCKIFY_MCP_UNATTENDED` | `true` for runs without a person: no question before a delete or a privileged write. |
 
 - `CLOCKIFY_REGION` and `CLOCKIFY_SUBDOMAIN` do not go with `CLOCKIFY_BASE_URL`. Each region follows the base URLs in
   Clockify's [API docs](https://docs.clockify.me/#section/API-URLs). `global` and `developer` are checked live. For any
@@ -77,13 +78,15 @@ use `"command": "node", "args": ["/absolute/path/to/mcp/dist/index.js"]`. To che
   desktop bundle uses `lean,group:reports`. Lean clients can run the same reports through search.
 - `clockify_tools_search` returns the risk, confirmation policy, input schema and entry point of each match: three matches
   by default, at most eight with `limit`. If a match has `describe`, search for that exact name to get its full schema.
+  `more` holds the names of the next five tools, for a search without `limit`. Search for one by name to get its schema.
 - Pass `{tool, arguments}` to `clockify_tools_read` or `clockify_tools_write`.
 - A direct `tools/call` of a hidden tool fails with JSON-RPC error `-32602`, for example
   `Tool clockify_projects_list disabled`. Call `clockify_tools_read` with
   `{"tool":"clockify_projects_list","arguments":{}}`. Hidden writes use `clockify_tools_write` in the same way.
 - `clockify_status`, `clockify_tools_search`, `clockify_tools_read` and `clockify_tools_write` have
   `_meta["anthropic/alwaysLoad"] = true`, so [Claude Code tool search](https://code.claude.com/docs/en/mcp#scale-with-mcp-tool-search)
-  loads them first.
+  loads them first. `clockify_entries_list`, `clockify_reports_detailed` and `clockify_tools_read` raise its limit for a text
+  result to 100,000 characters.
 - HTTP uses the same `CLOCKIFY_MCP_TOOLS`. A host can add groups per request with `x-clockify-tool-categories`.
 
 ### Read-only mode
@@ -341,6 +344,11 @@ effects, privileged writes and destructive writes are two calls:
 2. Send the same business arguments with the `confirm_token`. It is short-lived, works once and runs the stored preview
    exactly. Direct and delegated calls can use each other's token for the same target, workspace and arguments, in the same
    confirmation store.
+
+For a destructive or privileged write, the second call also asks the person, if the host supports MCP form elicitation: the
+server shows the stored preview and waits for a yes. After a no or a closed question, the call answers `aborted`, nothing was
+sent, and the token is used up. A host without elicitation keeps the two calls alone. For a run without a person, set
+`CLOCKIFY_MCP_UNATTENDED=true`. See [which hosts can ask](../docs/mcp-host-compatibility.md#deletes-ask-you-in-a-host-that-can).
 
 Some updates replace a whole record: an invoice, a webhook, a holiday, a time-off policy, an expense category, a project's
 members or estimates, the archive step before a project, client or task delete, and the archive steps of

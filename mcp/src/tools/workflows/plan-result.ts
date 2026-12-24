@@ -48,6 +48,20 @@ export function summarizePlan(plan: WorkspacePlan) {
     };
 }
 
+/** For the question to the person: how many changes, then one line for each, with its record by name. */
+export function planInWords(plan: WorkspacePlan): { changes: number; each: { change: string }[] } {
+    const fields = (record: Record<string, unknown> = {}) => Object.entries(record).map(([key, value]) => `${key} ${JSON.stringify(value)}`).join(", ");
+    return {
+        changes: plan.counts.mutations,
+        each: plan.items.filter(({ kind }) => kind !== "unchanged").map((item) => {
+            const { type, id } = target(item);
+            if (item.kind === "delete") return { change: `delete ${type}: ${fields(values(item, true)) || id}` };
+            const record = item.kind === "update" ? ` ${JSON.stringify(item.before?.name ?? item.before?.description ?? id)}` : "";
+            return { change: `${item.kind} ${type}${record}: ${fields(values(item, false))}` };
+        }),
+    };
+}
+
 type Step = Pick<PlanProgress, "key" | "action" | "status" | "entityId" | "candidate">;
 
 /**

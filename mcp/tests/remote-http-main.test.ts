@@ -130,6 +130,7 @@ describe("remote HTTP binary configuration boundary", () => {
         ["CLOCKIFY_MCP_TOOLS", "nope", "Invalid CLOCKIFY_MCP_TOOLS. Expected lean, full, lean,<group-or-category>, or full,group:api."],
         ["CLOCKIFY_MCP_TOOLS", "lean,time,,billing", "Invalid CLOCKIFY_MCP_TOOLS. Expected lean, full, lean,<group-or-category>, or full,group:api."],
         ["CLOCKIFY_MCP_READ_ONLY", "perhaps", "Invalid CLOCKIFY_MCP_READ_ONLY. Use true or false."],
+        ["CLOCKIFY_MCP_UNATTENDED", "perhaps", "Invalid CLOCKIFY_MCP_UNATTENDED. Use true or false."],
     ])("rejects %s=%j before database access and names the setting, not the value", async (name, value, operatorAction) => {
         await expect(main([], { ...BASE_ENV, [name]: value })).resolves.toBe(1);
         // Exact lines: the value appears in none of them.

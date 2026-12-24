@@ -101,6 +101,7 @@ interface CreateMcpPostPipelineOptions {
     maxConcurrentRequests?: number;
     defaultToolCategories?: ToolCategorySelection;
     readOnly?: boolean;
+    unattended?: boolean;
     observeTool(requestId: string, outcome: ToolOutcome): void;
 }
 
@@ -123,6 +124,7 @@ export function createMcpPostPipeline(
             return buildServer(context, {
                 advertiseListChanged: false,
                 readOnly: options.readOnly ?? false,
+                unattended: options.unattended ?? false,
                 requestSelectedToolList: fromHeader,
                 toolObserver: (outcome) => {
                     options.observeTool(requestId, outcome);

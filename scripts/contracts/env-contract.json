@@ -221,6 +221,13 @@
       "evidence": ["mcp/src/tools/discovery.ts", "mcp/README.md"]
     },
     {
+      "name": "CLOCKIFY_MCP_UNATTENDED",
+      "surfaces": ["mcp", "mcp-remote"],
+      "secret": false,
+      "requiredFor": ["stdio and HTTP runs without a person: no question before a delete or a privileged write (true or false, default false)"],
+      "evidence": ["mcp/src/tools/discovery.ts", "mcp/README.md"]
+    },
+    {
       "name": "CLOCKIFY_HOME",
       "surfaces": [
         "cli"

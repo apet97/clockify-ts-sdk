@@ -88,6 +88,7 @@ Send `Authorization: Bearer <key>` or `X-Api-Key: <key>`. Send `X-Clockify-Works
 | `CLOCKIFY_MCP_VERIFICATION_TTL_SECONDS` | 60 seconds for a successful key verification, range 1–300. |
 | `CLOCKIFY_MCP_TOOLS` | `lean` (25 tools). `full` or `lean,<selector>` lists domain tools directly. See [tool surface selection](#tool-surface-selection). |
 | `CLOCKIFY_MCP_READ_ONLY` | `false`. `true` offers and runs no tool that changes data. An empty value stops the start. |
+| `CLOCKIFY_MCP_UNATTENDED` | `false`. `true` for callers without a person: no question before a delete or a privileged write. The `confirm_token` then confirms alone. |
 
 Other blank optional settings use their defaults.
 
@@ -99,7 +100,7 @@ API-key mode needs no public URL, database, issuer or key ring. **The service do
 
 Generic libpq settings and `DATABASE_URL` are ignored in this mode.
 
-The local image is `clockify115-mcp-remote:local` with pull policy `build`. The build arguments default to the Node 22.23.1 bookworm-slim digest in the Compose file, `CLOCKIFY_MCP_SOURCE_REVISION=unknown` and `CLOCKIFY_MCP_IMAGE_VERSION=0.3.0`. For a release image, supply the actual revision.
+The local image is `clockify115-mcp-remote:local` with pull policy `build`. The build arguments default to the Node 24.24.0 bookworm-slim digest in the Compose file, `CLOCKIFY_MCP_SOURCE_REVISION=unknown` and `CLOCKIFY_MCP_IMAGE_VERSION=0.3.0`. For a release image, supply the actual revision.
 
 ### Key verification
 
@@ -257,6 +258,7 @@ Both remote binaries do not start if `CLOCKIFY_API_KEY` or `CLOCKIFY_WORKSPACE_I
 | `CLOCKIFY_MCP_MAX_CONCURRENT_REQUESTS` | Authenticated MCP requests per process, 1–10000, default 64. One more gets `503` with `Retry-After: 1`. |
 | `CLOCKIFY_MCP_TOOLS` | The stdio selector. Default `lean`. |
 | `CLOCKIFY_MCP_READ_ONLY` | `true` or `false` (default). An empty value stops the start. In read-only mode no write is listed, found or run, whatever the token scopes. |
+| `CLOCKIFY_MCP_UNATTENDED` | `true` or `false` (default). `true` asks no person before a delete or a privileged write. |
 | `CLOCKIFY_MCP_DATABASE_URL_FILE` | Optional mode-`0600` file with the PostgreSQL URL. Do not set it together with `PGHOST`, `PGPORT`, `PGDATABASE`, `PGUSER`, `PGPASSFILE` or `PGSSLMODE`. |
 | `CLOCKIFY_MCP_DATABASE_CA_FILE` | Optional mode-`0600` PEM file of a private CA, at most 256 KiB. Valid only with `sslmode=verify-full` or `PGSSLMODE=verify-full`. |
 | `DATABASE_URL` | Rejected, because it can show a database password in the process environment. Use `CLOCKIFY_MCP_DATABASE_URL_FILE`. |
@@ -275,7 +277,7 @@ On shutdown, the process stops admission, closes the listener, waits for admitte
 Configure your authorization server before you start the service. The service publishes protected-resource metadata and an OAuth compatibility response; it registers no clients and is not an authorization server.
 
 1. Register the exact `CLOCKIFY_MCP_PUBLIC_URL`, with `/mcp`, as the OAuth resource and audience. Do not use a host-only or wildcard audience.
-2. Define the scopes `clockify:read`, `clockify:write` and `clockify:admin`. A token scope never raises the grant ceiling of the principal in the database.
+2. Define the scopes `clockify:read`, `clockify:write` and `clockify:admin`. A read-only deployment (`CLOCKIFY_MCP_READ_ONLY=true`) needs and publishes only `clockify:read`. A token scope never raises the grant ceiling of the principal in the database.
 3. Issue access tokens with one trusted `iss`, a non-empty `sub`, an OAuth client ID, a future expiry, the exact audience/resource and a recognized scope list.
 4. Publish an HTTPS JWKS endpoint and configure only approved asymmetric JWT algorithms. A JWT that fails local verification is rejected and never retried with introspection.
 5. For opaque tokens, expose an HTTPS RFC 7662 endpoint that accepts `client_secret_basic`, and put its client secret in the mode-`0600` file. Redirects, timeouts, oversized replies, inactive tokens and claim mismatches are refused.

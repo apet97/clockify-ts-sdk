@@ -138,11 +138,20 @@ export function selectToolSurface(env: NodeJS.ProcessEnv): ToolCategorySelection
     return mergeToolSelections(base === "full" ? "all" : new Set(), selected);
 }
 
-export function selectReadOnly(env: NodeJS.ProcessEnv): boolean {
-    const value = env.CLOCKIFY_MCP_READ_ONLY?.trim().toLowerCase() ?? "false";
+function selectSwitch(env: NodeJS.ProcessEnv, name: string): boolean {
+    const value = env[name]?.trim().toLowerCase() ?? "false";
     if (["0", "false", "no", "off"].includes(value)) return false;
     if (["1", "true", "yes", "on"].includes(value)) return true;
-    throw new OperatorError("Invalid CLOCKIFY_MCP_READ_ONLY. Use true or false.");
+    throw new OperatorError(`Invalid ${name}. Use true or false.`);
+}
+
+export function selectReadOnly(env: NodeJS.ProcessEnv): boolean {
+    return selectSwitch(env, "CLOCKIFY_MCP_READ_ONLY");
+}
+
+/** Nobody is there to answer a question: a delete or a privileged write needs only its `confirm_token`. */
+export function selectUnattended(env: NodeJS.ProcessEnv): boolean {
+    return selectSwitch(env, "CLOCKIFY_MCP_UNATTENDED");
 }
 
 function readRegistry(server: McpServer): ReadonlyMap<string, RegisteredTool> {
@@ -210,8 +219,14 @@ const PHRASES: ReadonlyArray<[RegExp, string]> = [
     [/\b(approve|reject|decline|deny)\b.*\b(vacation|leave|time off|pto|day off|days off|absence|holiday)\b/, "clockify_time_off_requests_update_status"],
     [/^(?!.*\b(member|user|person|people|cost|task)\b).*\b(rate (of|for) (a|the|my|this) ([\w-]+ )*project|project'?s? (hourly |billable )?rate)\b/, "clockify_projects_update"],
     [/^(?!.*\b(approve|reject|send|submit|resubmit|withdraw)\b).*\bapproval requests?\b/, "clockify_approvals_list"],
+    // Other people's entries: the review tools and clockify_entries_list read only the time of the key's owner.
+    [/^(?!.*\b(how (many|much)|schedul\w*|assign\w*|approv\w*|submit\w*|reject|add|create|log (a|time)|delete|remove|update|edit|change|fix|mark|move)\b)(?=.*\b(team|everyone|everybody|all users|all members|colleagues?)\b).*\b(entry|entries|timesheets?|work(ed|ing)? on)\b/, "clockify_reports_detailed"],
     [/^(?!.*\b(left|remaining|balance|capacity|per day|daily|every day|scheduled|planned|invoice|detailed|time off|vacation|leave|pto|holidays?)\b).*\b(how many hours|how much time|hours (per|by|of))\b/, "clockify_reports_summary"],
 ];
+
+/** Who tracks time now. No curated tool lists the running timers of other people, and `PHRASES` ranks only curated tools. */
+const RUNNING_TIMERS = "clockify_api_time_entries_list_in_progress";
+const ASKS_WHO_TRACKS = /^(?!.*\b(stop|start|end|switch|my (own )?(timer|entry|entries))\b)(?=.*\b(who|whose|anyone|anybody|everyone|everybody|all users|all members|team|colleagues?|people)\b).*((?<!time )\btracking\b|\bworking\b.*\bnow\b|\b(running|in progress)\b.*\b(timers?|entry|entries)\b|\b(timers?|entry|entries)\b.*\b(running|in progress)\b)/;
 
 function singularWords(text: string): string {
     return " " + text.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean)
@@ -229,6 +244,7 @@ function updateCapabilities(name: string, handle: RegisteredTool): string {
 }
 
 const DEFAULT_SEARCH_LIMIT = 3;
+const MORE_NAMES = 5;
 const MAX_SEARCH_RESULT_BYTES = 10_000;
 const MAX_CATEGORY_INPUT_CHARS = 256;
 const MAX_CATEGORY_PARTS = 24;
@@ -446,6 +462,7 @@ export function rankTools(targets: ReadonlyMap<string, RegisteredTool>, query: s
         }
     }
     const ranked = includeExactMatches(query, mutation ? curated : orderByIntent(targets, natural, curated), intent);
+    if (ASKS_WHO_TRACKS.test(natural.toLowerCase())) return [RUNNING_TIMERS, ...ranked.filter((name) => name !== RUNNING_TIMERS)];
     if (lookup && !bare && NAMES_A_WRITE.test(natural)) {
         const writer = includeExactMatches(query, rankCurated(targets, natural, true), "mutation")
             .find((name) => riskForTool(name) !== "read");
@@ -494,7 +511,11 @@ export function registerDiscoveryTools(server: McpServer, selection: ToolCategor
             },
         },
         ({ query, limit }) => {
-            const names = rankTools(targets, query).filter(offered).slice(0, limit ?? DEFAULT_SEARCH_LIMIT);
+            const ranked = rankTools(targets, query).filter(offered);
+            const names = ranked.slice(0, limit ?? DEFAULT_SEARCH_LIMIT);
+            // Only names: a model that sees three wrong tools finds the right one here, and asks for it by name.
+            const more = limit === undefined && names[0] !== query
+                ? ranked.slice(DEFAULT_SEARCH_LIMIT, DEFAULT_SEARCH_LIMIT + MORE_NAMES) : [];
             let remainingBytes = MAX_SEARCH_RESULT_BYTES;
             const matches = names.map((tool) => {
                 const operation = tool.startsWith("clockify_api_") ? exactOperations().get(tool) : undefined;
@@ -528,7 +549,7 @@ export function registerDiscoveryTools(server: McpServer, selection: ToolCategor
             const omitted = matches.find((match) => "describe" in match);
             return successResult(
                 SEARCH_TOOL_NAME,
-                { matches },
+                { matches, ...(more.length ? { more } : {}) },
                 undefined,
                 matches.length
                     ? omitted ? { next: [{ tool: SEARCH_TOOL_NAME, args: { query: omitted.tool } }] } : {}

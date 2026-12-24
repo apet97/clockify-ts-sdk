@@ -11,6 +11,8 @@ export interface IssuedConfirmation {
 
 export interface ConfirmationStore {
     issue(scope: ConfirmationScope, preview: unknown): Promise<IssuedConfirmation>;
+    /** The preview behind an unused token of this very call, for the question to the person. The token stays. Undefined: `consume` would refuse it. */
+    read(confirmToken: string, scope: ConfirmationScope): Promise<unknown>;
     consume(confirmToken: string, scope: ConfirmationScope): Promise<unknown>;
 }
 
@@ -109,6 +111,7 @@ export class ConfirmationTokenStore implements ConfirmationStore {
     forBinding(binding: string, validatePreview?: (json: string) => void, owner = binding): ConfirmationStore {
         return {
             issue: (scope, preview) => this.issueBound(scope, preview, binding, validatePreview, owner),
+            read: (token, scope) => this.read(token, scope, binding),
             consume: (token, scope) => this.consume(token, scope, binding),
         };
     }
@@ -162,6 +165,12 @@ export class ConfirmationTokenStore implements ConfirmationStore {
         };
     }
 
+    async read(confirmToken: string, scope: ConfirmationScope, binding?: string): Promise<unknown> {
+        const stored = this.tokens.get(storageKey(binding, confirmToken));
+        const outcome = stored && this.verifyStored(stored, scope);
+        return outcome?.kind === "verified" ? outcome.preview : undefined;
+    }
+
     async consume(confirmToken: string, scope: ConfirmationScope, binding?: string): Promise<unknown> {
         const outcome = this.transitionConsume(confirmToken, scope, binding);
         switch (outcome.kind) {
@@ -186,6 +195,10 @@ export class ConfirmationTokenStore implements ConfirmationStore {
         const stored = this.tokens.get(key);
         if (!stored) return this.expiredKeys.delete(key) ? { kind: "expired" } : { kind: "missing_or_used" };
         this.deleteStored(key, stored);
+        return this.verifyStored(stored, scope);
+    }
+
+    private verifyStored(stored: StoredConfirmation, scope: ConfirmationScope): ConfirmationConsumeOutcome {
         if (this.now() >= stored.expiresAt) return { kind: "expired" };
         if (
             stored.toolName !== scope.toolName ||

@@ -16,9 +16,32 @@ For local stdio, install the MCP package so that the host can run `clockify115-m
 
 The server lists 25 tools by default (lean), whatever the host does for discovery. `CLOCKIFY_MCP_TOOLS=full` lists 167 tools, and `lean,group:reports` adds the five report tools. In lean mode, call `clockify_tools_search` and call the returned tool through `clockify_tools_read` or `clockify_tools_write`. Each "Tested here" note covers only the steps that it names.
 
+## Limit what the assistant may do
+
+A host rule matches the name of the tool that the host calls. The hidden tools all run through `clockify_tools_read` and `clockify_tools_write`, in full mode too. So a rule that blocks `clockify_projects_delete` does not stop the assistant from deleting a project through `clockify_tools_write`. The `confirm_token` does not stop it either, because the assistant holds the token. Only a host that can [ask you](#deletes-ask-you-in-a-host-that-can) does.
+
+- **No deletes.** On the lean list, block `clockify_tools_write` and `clockify_demo_cleanup`. No other listed tool deletes. The workflow tools still log and correct time. They also still create invoices, expenses, time-off requests, assignments and webhooks: block these tools by name if you do not want that.
+- **More tools.** List a group, for example `lean,group:approvals`, and block its unwanted tools by name. Keep `clockify_tools_write` blocked.
+- **No writes.** Set [`CLOCKIFY_MCP_READ_ONLY=true`](../mcp/README.md#read-only-mode).
+
+Do not approve `clockify_tools_write` permanently ("don't ask again"). That approval covers every hidden write, also deletes and role changes. In Claude Code, the two rules go into `permissions.deny` of `settings.json`. `clockify` is the name that you gave the server. [Claude Code permissions](https://code.claude.com/docs/en/permissions)
+
+```json
+{ "permissions": { "deny": ["mcp__clockify__clockify_tools_write", "mcp__clockify__clockify_demo_cleanup"] } }
+```
+
+## Deletes ask you, in a host that can
+
+Before a delete, a role change, an invitation or another privileged write, the server asks the person through the host: it shows the stored preview and one field to confirm. The preview has names and dates for an entry, a project, a client, a task, a plan or the demo cleanup. For some other records it has only the ID: say no, and ask the assistant for the name. The write is sent only after a yes. After a no, or a closed question, nothing is sent and the token is used up. This is MCP form elicitation, so it works when the host declares it. Claude Code and VS Code do.
+
+- **Other hosts.** The `confirm_token` alone confirms, and the host's own permission prompt is the only control. The same holds for a client of an earlier protocol than 2026-07-28 over HTTP, because stateless HTTP cannot ask it.
+- **Runs without a person.** Set `CLOCKIFY_MCP_UNATTENDED=true`. Otherwise nobody answers the question, and no delete goes through.
+
+[Claude Code elicitation](https://code.claude.com/docs/en/mcp#respond-to-mcp-elicitation-requests) · [VS Code MCP support](https://code.visualstudio.com/api/extension-guides/ai/mcp)
+
 ## Claude Code
 
-Local registration: `claude mcp add --transport stdio clockify -- clockify115-mcp`. The single quotes in the remote command let Claude expand the environment reference. A 401 or 403 at connection time shows as a connection failure. By default the host limits upfront descriptions and instructions to 4,096 characters, and descriptions that search loads to 16,384. With tool search, status, search and both executors stay available through their always-load hints. [Claude Code configuration and tool search](https://code.claude.com/docs/en/mcp)
+Local registration: `claude mcp add --transport stdio clockify -- clockify115-mcp`. The single quotes in the remote command let Claude expand the environment reference. A 401 or 403 at connection time shows as a connection failure. By default the host limits upfront descriptions and instructions to 4,096 characters, and descriptions that search loads to 16,384. With tool search, status, search and both executors stay available through their always-load hints. The host writes a text result over 50,000 characters to a file and gives the model only its path. For the entry list, the detailed report and the read executor, the server raises this limit to 100,000 (`anthropic/maxResultSizeChars`): use pages of about 100 entries, or of 50 for a detailed report with many custom fields. [Claude Code configuration and tool search](https://code.claude.com/docs/en/mcp)
 
 ```sh
 claude mcp add --transport http clockify 'https://mcp.example.com/mcp?workspace_id=WORKSPACE' --header 'Authorization: Bearer ${CLOCKIFY_API_KEY}'

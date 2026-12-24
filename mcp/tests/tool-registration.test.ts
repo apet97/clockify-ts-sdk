@@ -38,9 +38,11 @@ function captureServer(): { server: McpServer; registrations: CapturedRegistrati
     const registrations: CapturedRegistration[] = [];
     const server = {
         registerTool: (name: string, config: CapturedRegistration["config"], handler: Handler) => {
-            registrations.push({ name, config, handler });
+            // A real request always has `mcpReq`, and a real server knows its client's capabilities.
+            registrations.push({ name, config, handler: (args, extra) => handler(args, { mcpReq: {}, ...(extra as object) }) });
             return {} as RegisteredTool;
         },
+        server: { getClientCapabilities: () => undefined },
     } as unknown as McpServer;
     return { server, registrations };
 }
@@ -701,7 +703,7 @@ describe("defineGuardedTool", () => {
         };
         data.preview.nested.preserved = "mutated receipt";
 
-        expect(preview).toHaveBeenCalledWith({ tagId: "tag-1" }, {});
+        expect(preview).toHaveBeenCalledWith({ tagId: "tag-1" }, { mcpReq: {} });
 
         const confirmed = await registration.handler(
             { tagId: "tag-1", confirm_token: data.confirm_token },
@@ -716,7 +718,7 @@ describe("defineGuardedTool", () => {
             id: "tag-1",
             nested: { preserved: "original" },
         });
-        expect(execute.mock.calls[0]?.[1]).toEqual({});
+        expect(execute.mock.calls[0]?.[1]).toEqual({ mcpReq: {} });
         expect(execute.mock.calls[0]?.at(2)).toEqual({ tagId: "tag-1" });
         expect(envelope(confirmed)).toMatchObject({ ok: true });
     });

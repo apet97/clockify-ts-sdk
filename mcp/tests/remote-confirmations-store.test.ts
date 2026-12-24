@@ -25,6 +25,21 @@ const BINDING = {
 };
 
 describe("PostgreSQL confirmation store", () => {
+    it("reads a preview for the question to the person, and keeps the token", async () => {
+        const pool = new ConfirmationPool();
+        const store = new PostgresConfirmationStore(pool, keyring(), BINDING);
+        const preview = { action: "delete", about: { person: "Anna" } };
+        const { confirmToken } = await store.issue(scope(), preview);
+
+        await expect(store.read(confirmToken, scope())).resolves.toEqual(preview);
+        await expect(store.read(confirmToken, { ...scope(), toolName: "another_tool" })).resolves.toBeUndefined();
+        const otherClient = new PostgresConfirmationStore(pool, keyring(), { ...BINDING, oauthClientId: "client-two" });
+        await expect(otherClient.read(confirmToken, scope())).resolves.toBeUndefined();
+        await expect(store.read("not-a-token", scope())).resolves.toBeUndefined();
+        await expect(store.consume(confirmToken, scope())).resolves.toEqual(preview);
+        await expect(store.read(confirmToken, scope())).resolves.toBeUndefined();
+    });
+
     it("encrypts an exact preview, consumes it once, and stores only its token hash", async () => {
         const encryption = keyring();
         const pool = new ConfirmationPool();
@@ -299,6 +314,12 @@ class ConfirmationPool implements SqlPool, SqlConnection {
         }
         if (text.startsWith("DELETE FROM mcp_confirmations") && text.includes("RETURNING")) {
             return this.consume(values);
+        }
+        if (text.startsWith("SELECT token_hash") && text.includes("FROM mcp_confirmations")) {
+            const held = [...this.confirmations];
+            const found = this.consume<Row>(values);
+            this.confirmations.splice(0, Infinity, ...held);
+            return found;
         }
         throw new Error(`unexpected confirmation-store SQL: ${text}`);
     }

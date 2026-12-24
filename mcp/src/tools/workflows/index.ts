@@ -226,7 +226,7 @@ export function registerWorkflowTools(server: McpServer, ctx: Context): void {
         {
             title: "Review day",
             description:
-                "Review a day for totals, running timers and missing details.",
+                "Review your own day for totals, running timers and missing details. For other people, use a report.",
             inputSchema: reviewInputSchema({ week: false }),
         },
         async (args) =>
@@ -241,7 +241,7 @@ export function registerWorkflowTools(server: McpServer, ctx: Context): void {
         {
             title: "Review week",
             description:
-                "Review a week for totals, running timers and missing details.",
+                "Review your own week for totals, running timers and missing details. For other people, use a report.",
             inputSchema: reviewInputSchema({ week: true }),
         },
         async (args) =>

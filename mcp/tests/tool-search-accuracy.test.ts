@@ -78,6 +78,23 @@ const FILTER_CASES = [
     ["pending approval requests", "clockify_approvals_list", 1],
 ] as const;
 
+/** Requests about other people. The workflow tools and clockify_entries_list read only the time of the key's owner. */
+const TEAM_CASES = [
+    ["everyone's time entries", "clockify_reports_detailed", 3],
+    ["what did the team work on this week", "clockify_reports_detailed", 3],
+    ["what did my team work on yesterday", "clockify_reports_detailed", 3],
+    ["review the team's timesheets", "clockify_reports_detailed", 3],
+    ["who is tracking time right now", "clockify_api_time_entries_list_in_progress", 1],
+    ["is anyone tracking time now", "clockify_api_time_entries_list_in_progress", 1],
+    ["who is working right now", "clockify_api_time_entries_list_in_progress", 1],
+    ["running timers of all users", "clockify_api_time_entries_list_in_progress", 1],
+    ["stop the running timers of all users", "clockify_timer_stop", 1],
+    ["is my timer running", "clockify_status", 3],
+    ["who is off next week", "clockify_time_off_requests_list", 8],
+    ["publish the team's schedule", "clockify_scheduling_publish", 1],
+    ["submit the team's timesheet for approval", "clockify_approvals_submit", 3],
+] as const;
+
 describe("clockify_tools_search accuracy", () => {
     let client: Client;
     let close = async () => {};
@@ -118,6 +135,23 @@ describe("clockify_tools_search accuracy", () => {
         expect(schemaBytes).toBeLessThanOrEqual(10_000);
     });
 
+    it.each(TEAM_CASES)("%s -> %s (top %i)", async (query, expected, maxRank) => {
+        const result = await client.callTool({ name: SEARCH_TOOL_NAME, arguments: { query, limit: 8 } });
+        const names = (envelope(result).data as { matches: Array<{ tool: string }> }).matches.map(({ tool }) => tool);
+        expect(names.slice(0, maxRank), names.join(", ")).toContain(expected);
+    });
+
+    it("says whose time the review tools and the reports read", async () => {
+        const { tools } = await client.listTools();
+        for (const name of ["clockify_review_day", "clockify_review_week"]) {
+            expect(tools.find((tool) => tool.name === name)?.description, name).toMatch(/\byour own\b.*report/);
+        }
+        for (const kind of ["summary", "detailed", "weekly"]) {
+            const result = await client.callTool({ name: SEARCH_TOOL_NAME, arguments: { query: `clockify_reports_${kind}` } });
+            expect(result.structuredContent, kind).toHaveProperty("data.matches.0.description", expect.stringMatching(/everyone (that )?you may see/i));
+        }
+    });
+
     it("describes the audit threshold and both directions in the discovery schema", async () => {
         const result = await client.callTool({
             name: SEARCH_TOOL_NAME, arguments: { query: "clockify_reports_detailed" },
@@ -143,6 +177,28 @@ describe("clockify_tools_search accuracy", () => {
             "data.matches.0.inputSchema.properties.weeklyFilter.properties.subgroup.description",
             expect.stringMatching(/daily/i),
         );
+    });
+
+    it("names the next five tools, so that every task finds its tool in one search", async () => {
+        const search = async (args: object) => {
+            const data = envelope(await client.callTool({ name: SEARCH_TOOL_NAME, arguments: { ...args } })).data;
+            const { matches, more } = data as { matches: { tool: string }[]; more?: string[] };
+            return { matches: matches.map(({ tool }) => tool), more };
+        };
+        const missed: string[] = [];
+        for (const { task, expected } of selection) {
+            const { matches, more = [] } = await search({ query: task });
+            expect(matches.length, task).toBeLessThanOrEqual(3);
+            expect(more.length, task).toBeLessThanOrEqual(5);
+            expect(new Set([...matches, ...more]).size, task).toBe(matches.length + more.length);
+            if (![...matches, ...more].some((name) => expected.includes(name))) missed.push(task);
+        }
+        expect(missed).toEqual([]);
+        expect((await search({ query: "Retire a time off policy" })).more).toContain("clockify_time_off_policies_archive");
+        // A caller who names a tool or a number gets what it asked for.
+        for (const args of [{ query: "Retire a time off policy", limit: 3 }, { query: "clockify_projects_list" }, { query: "clockify_api_projects_list" }]) {
+            expect(await search(args), JSON.stringify(args)).not.toHaveProperty("more", expect.anything());
+        }
     });
 
     it("prefers a read when equally relevant tools match a non-mutation query", async () => {

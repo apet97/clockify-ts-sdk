@@ -14,6 +14,11 @@ const SCOPE_GRANT: Record<RemoteScope, ScopeGrant> = {
     [REMOTE_SCOPES[2]]: "admin",
 };
 
+/** The scopes a client should ask for. A read-only service runs nothing that needs more than the read scope. */
+export function offeredScopes(readOnly: boolean): RemoteScope[] {
+    return readOnly ? [REMOTE_SCOPES[0]] : [...REMOTE_SCOPES];
+}
+
 export function effectiveScopes(
     tokenScopes: ReadonlySet<string>,
     maxGrant: ScopeGrant,

@@ -11,11 +11,12 @@ import { classifyWriteOutcome, classifyClockifyError, clockifyErrorDetail, isClo
 import { entityId } from "@apet97/clockify115-sdk/operation-receipt";
 import { UnsafeUpdateError } from "@apet97/clockify115-sdk/updates";
 import { clockifyRefusal, resendRefusedWrite } from "@apet97/clockify115-sdk/write-outcome";
-import { fromJsonSchema, type JsonSchemaType } from "@modelcontextprotocol/server";
-import type { CallToolResult, McpServer, RegisteredTool, ServerContext, StandardSchemaWithJSON } from "@modelcontextprotocol/server";
+import { fromJsonSchema, isInputRequiredResult, type JsonSchemaType } from "@modelcontextprotocol/server";
+import type { CallToolResult, InputRequiredResult, McpServer, RegisteredTool, ServerContext, StandardSchemaWithJSON } from "@modelcontextprotocol/server";
 import { z } from "zod";
 
 import { explainsSwitchedOffFeature, FORBIDDEN_HINT, hasRecoveryHint, permissionHint } from "./access-guidance.js";
+import { askPerson, asksPerson, notConfirmed, personsAnswer } from "./ask-person.js";
 import type { Context } from "./client.js";
 import { httpRecoveryHint } from "./http-context.js";
 import { listedInputSchema, memoizeListedSchema } from "./listed-schema.js";
@@ -778,10 +779,23 @@ export function defineGuardedTool<InputArgs extends ZodRawShape = ZodRawShape, P
                             risk,
                             businessArgs: transition.businessArgs,
                         };
+                        // The surface server knows the host: a server for exact operations has no connection of its own.
+                        const asks = asksPerson(delegatingSurface.getStore() ?? server, extra, risk);
+                        const answer = asks ? personsAnswer(extra) : "accept";
+                        if (answer === undefined) {
+                            const pending = await confirmationStore(ctx).read(transition.confirmToken, scope);
+                            if (pending !== undefined) return askPerson(config.title, transition.businessArgs, pending);
+                        }
+                        if (answer === "decline" || answer === "cancel") {
+                            // An answer that comes after the token expired still counts: an error about the token would offer a new preview.
+                            await confirmationStore(ctx).consume(transition.confirmToken, scope).catch(() => undefined);
+                            throw notConfirmed(answer);
+                        }
                         const storedPreview = (await confirmationStore(ctx).consume(
                             transition.confirmToken,
                             scope,
                         )) as Preview;
+                        if (answer !== "accept") throw notConfirmed(answer);
                         let result: CallToolResult;
                         try {
                             result = await handlers.execute(storedPreview, extra, transition.businessArgs);
@@ -840,15 +854,18 @@ async function invokeTool(
     risk: ToolRisk,
     recovery: string | RecoveryHint | RecoveryResolver | undefined,
     args: JsonRecord,
-    handler: () => CallToolResult | Promise<CallToolResult>,
-): Promise<CallToolResult> {
+    handler: () => CallToolResult | InputRequiredResult | Promise<CallToolResult | InputRequiredResult>,
+): Promise<CallToolResult | InputRequiredResult> {
     const startedAt = performance.now();
     let result: CallToolResult | undefined;
     const run = async () => {
         try {
             throwIfRequestAborted();
             await authorizeToolRequest(server, name);
-            result = await handler();
+            const outcome = await handler();
+            // A question to the person is no outcome of the call: nothing is observed until the answer comes.
+            if (isInputRequiredResult(outcome)) return outcome;
+            result = outcome;
         } catch (err) {
             result = err instanceof AmbiguousNameError ? whichRecord(name, err, args) : errorResult(name, err, recovery);
         }
@@ -923,6 +940,13 @@ function listedAs<Output>(checked: StandardSchemaWithJSON<unknown, Output>, list
 }
 
 const alwaysLoad = new Set(["clockify_status", "clockify_tools_search", "clockify_tools_read", "clockify_tools_write"]);
+/**
+ * Claude Code writes a text result over 50,000 characters to a file and gives the model only its path, unless the tool declares
+ * a higher limit. A default page of a detailed report passes 50,000 (91,671 recorded), and so does a page of 100 entries. On the
+ * lean list both run through the read executor.
+ */
+const longResults = new Set(["clockify_entries_list", "clockify_reports_detailed", "clockify_tools_read"]);
+const LONG_RESULT_CHARS = 100_000;
 
 function registrationConfig<InputArgs extends ZodRawShape>(
     server: McpServer,
@@ -954,6 +978,7 @@ function registrationConfig<InputArgs extends ZodRawShape>(
         _meta: {
             ..._meta,
             ...(alwaysLoad.has(name) ? { "anthropic/alwaysLoad": true } : {}),
+            ...(longResults.has(name) ? { "anthropic/maxResultSizeChars": LONG_RESULT_CHARS } : {}),
             ui,
             [RISK_META_KEY]: risk,
             [CONFIRMATION_META_KEY]: confirmation,

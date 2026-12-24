@@ -366,6 +366,7 @@ export function apiKeyStrategy(options: ApiKeyOptions & { maxConcurrentMcpReques
                                 ...(options.timeoutInSeconds === undefined ? {} : { timeoutInSeconds: options.timeoutInSeconds }),
                                 confirmationStore: {
                                     issue: (scope, preview) => boundStore().issue(scope, preview),
+                                    read: (token, scope) => boundStore().read(token, scope),
                                     consume: (token, scope) => boundStore().consume(token, scope),
                                 },
                             }),

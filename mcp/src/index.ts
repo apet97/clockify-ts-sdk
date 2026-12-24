@@ -5,14 +5,15 @@ import { serveStdio, type StdioServerHandle } from "@modelcontextprotocol/server
 import { loadContext, warnStartupDiagnostics } from "./client.js";
 import { resolvesToModule } from "./direct-invocation.js";
 import { buildServer } from "./server.js";
-import { selectReadOnly, selectToolSurface } from "./tools/discovery.js";
+import { selectReadOnly, selectToolSurface, selectUnattended } from "./tools/discovery.js";
 
 export function main(): StdioServerHandle {
     const surface = selectToolSurface(process.env);
     const readOnly = selectReadOnly(process.env);
+    const unattended = selectUnattended(process.env);
     const ctx = loadContext();
     warnStartupDiagnostics(ctx);
-    return serveStdio(() => buildServer(ctx, { statelessToolGroups: surface, readOnly }), {
+    return serveStdio(() => buildServer(ctx, { statelessToolGroups: surface, readOnly, unattended }), {
         legacy: "serve",
         onerror: reportFatalError,
     });

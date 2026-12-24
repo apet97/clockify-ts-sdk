@@ -160,6 +160,7 @@ async function runRequest({ role, profile, request, server, matrix, configDir, t
     const env = mockServerEnv(baseUrl, mock.workspaceId);
     if (toolset === "full") env.CLOCKIFY_MCP_TOOLS = "full";
     else delete env.CLOCKIFY_MCP_TOOLS;
+    env.CLOCKIFY_MCP_UNATTENDED = "true"; // No person answers a question in this run.
     const configFile = path.join(configDir, "mcp-" + request.id + ".json");
     fs.writeFileSync(configFile, JSON.stringify({ mcpServers: { [SERVER_NAME]: { command: process.execPath, args: [server], env } } }, null, 2) + "\n", { mode: 0o600 });
     fs.chmodSync(configFile, 0o600);

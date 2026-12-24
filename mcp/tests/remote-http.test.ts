@@ -49,6 +49,20 @@ describe("Clockify MCP HTTP boundary", () => {
         resolveContext = vi.fn<AuthenticatedContextResolver>(async () => loadContext({}));
     });
 
+    it("asks for the read scope only when it is read-only, and that scope is enough for a read", async () => {
+        const service = makeService({ readOnly: true });
+        const metadata = await service.fetch(request("/.well-known/oauth-protected-resource/mcp"));
+        await expect(metadata.json()).resolves.toMatchObject({ scopes_supported: ["clockify:read"] });
+
+        const read = await service.fetch(request("/mcp", {
+            method: "POST",
+            headers: { authorization: AUTHORIZATION, accept: "application/json, text/event-stream", "content-type": "application/json" },
+            body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "clockify_tools_guide", arguments: {} } }),
+        }));
+        expect(read.status).toBe(200);
+        expect(await read.text()).toContain('"ok":true');
+    });
+
     it("serves path-aware protected-resource and OAuth compatibility metadata", async () => {
         const service = makeService();
 
@@ -1011,6 +1025,7 @@ describe("Clockify MCP HTTP boundary", () => {
                 | "publicUrl"
                 | "trustedIssuer"
                 | "defaultToolCategories"
+                | "readOnly"
             >
         > = {},
     ) {

@@ -17,6 +17,7 @@ import { normalizeWeeklyReport } from "../apps/report-app/normalize-weekly.js";
 import { canonicalReportsAppPaging } from "../apps/report-app/paging.js";
 import { withReportsAppModel } from "../apps/report-app/registration.js";
 import { DEFAULT_PAGE_SIZE, zNumberLike, zTimeViewMode } from "../arg-shapes.js";
+import { clientCapabilities } from "../ask-person.js";
 import type { Context } from "../client.js";
 import { throwIfRequestAborted } from "../request-cancellation.js";
 import { defineTool, InvalidToolArguments, successResult, type SuccessOptions } from "../result.js";
@@ -319,8 +320,7 @@ function reportWindow({ dateRangeStart, dateRangeEnd, extra }: ReportWindowArgs)
  */
 function canRenderReportsApp(server: McpServer, extra: ServerContext): boolean | undefined {
     if (delegatedInvocation.getStore()) return false;
-    const envelope: Record<string, unknown> | undefined = extra.mcpReq.envelope;
-    const caps = envelope?.["io.modelcontextprotocol/clientCapabilities"] ?? server.server.getClientCapabilities();
+    const caps = clientCapabilities(server, extra);
     if (caps === undefined) return undefined;
     if (!caps || typeof caps !== "object" || !("extensions" in caps)) return false;
     const extensions = caps.extensions;
@@ -416,7 +416,7 @@ export function registerReportsTools(server: McpServer, ctx: Context): void {
         "clockify_reports_summary",
         {
             title: "Summary report",
-            description: "Summarize tracked time by up to three groups. Amounts are minor units (cents).",
+            description: "Tracked time of everyone you may see, by up to three groups. Amounts are minor units (cents).",
             inputSchema: {
                 ...reportCore,
                 summaryFilter: summaryFilterSchema,
@@ -461,7 +461,7 @@ export function registerReportsTools(server: McpServer, ctx: Context): void {
         "clockify_reports_detailed",
         {
             title: "Detailed report",
-            description: "List individual time entries in a paginated detailed report. Amounts are minor units (cents).",
+            description: "List the time entries of everyone you may see, in pages. Amounts are minor units (cents).",
             inputSchema: {
                 ...reportCore,
                 detailedFilter: detailedFilterSchema,
@@ -507,7 +507,7 @@ export function registerReportsTools(server: McpServer, ctx: Context): void {
         {
             title: "Weekly report",
             description:
-                "Seven local days. End on day 7 inclusive or 8 exclusive. Timestamps allow T/t, up to 9 fractional digits and optional Z. Amounts are minor units (cents). A day whose time has no amount shows 0 in totalsByDay and in the days of a group: add up children[].days.",
+                "Seven local days of everyone you may see. End on day 7 inclusive or 8 exclusive. The Z of a timestamp is optional. Amounts are minor units (cents). A day whose time has no amount shows 0 in totalsByDay and in the days of a group: add up children[].days.",
             inputSchema: {
                 ...reportCore,
                 weeklyFilter: weeklyFilterSchema,

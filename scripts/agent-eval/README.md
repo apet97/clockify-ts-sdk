@@ -58,7 +58,7 @@ A trial does this:
    that is not loopback.
 3. It writes a temporary config with one MCP server, `c115`: `node <build>/mcp/dist/index.js` with
    `CLOCKIFY_API_KEY=mock-not-a-key`, the mock's workspace ID, `CLOCKIFY_BASE_URL=http://127.0.0.1:<port>/api/v1`,
-   `CLOCKIFY_MCP_TOOLS=<surface>`, and blank `CLOCKIFY_REGION` and `CLOCKIFY_SUBDOMAIN`.
+   `CLOCKIFY_MCP_TOOLS=<surface>`, `CLOCKIFY_MCP_UNATTENDED=true`, and blank `CLOCKIFY_REGION` and `CLOCKIFY_SUBDOMAIN`.
 4. It runs the CLI binary from an empty temporary directory with no shell (so a zsh `claude` alias does not apply). claude
    gets only the `c115` tools. codex runs `exec -s read-only` with the shell tools and web search disabled and
    `model_reasoning_effort="medium"`. Both are told that no human will answer. `harness.args` in the row has the exact
