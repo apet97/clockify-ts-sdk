@@ -693,3 +693,23 @@ CAUGHT     mut-ambiguous-separate-budgets ReadBudgetBounded violated, as require
 CAUGHT     mut-ambiguous-reply-refusal    OutcomeTruthful violated, as required            generated=236 distinct=219 depth=4 1.3s
 CAUGHT     mut-ambiguous-last-reply       OutcomeTruthful violated, as required            generated=1996 distinct=1209 depth=8 1.4s
 ```
+
+## Plan apply, 2026-12-24
+
+These runs follow the repair of the read-back of plan apply (`hidden` in `AmbiguousWrite`) and of its second round (`SharedPlan`), each with `node formal/verify.mjs --only ID`. For the runs of `AmbiguousWrite` they replace the results above. Each ended with exit code 4, because the pins of the changed sources waited for their review.
+
+```text
+PASS       ambiguous-write                all invariants hold                              generated=12236 distinct=5563 depth=23 1.9s
+CAUGHT     planted-resend-after-429       NoDuplicateApplication violated, as required     generated=1983 distinct=1298 depth=7 1.1s
+CAUGHT     mut-ambiguous-hidden-absent    NoDuplicateApplication violated, as required     generated=6934 distinct=3523 depth=12 1.2s
+CAUGHT     mut-ambiguous-hidden-failed    OutcomeTruthful violated, as required            generated=5309 distinct=2830 depth=11 1.6s
+CAUGHT     mut-ambiguous-resend-429       NoBlindResend violated, as required              generated=661 distinct=547 depth=5 1.3s
+CAUGHT     mut-ambiguous-own429-applies   NoDuplicateApplication violated, as required     generated=1399 distinct=924 depth=6 1.4s
+CAUGHT     mut-ambiguous-trust-first-absence NoDuplicateApplication violated, as required     generated=2959 distinct=1711 depth=8 1.1s
+CAUGHT     mut-ambiguous-separate-budgets ReadBudgetBounded violated, as required          generated=5473 distinct=2993 depth=8 1.3s
+CAUGHT     mut-ambiguous-reply-refusal    OutcomeTruthful violated, as required            generated=255 distinct=228 depth=4 1.0s
+CAUGHT     mut-ambiguous-last-reply       OutcomeTruthful violated, as required            generated=3930 distinct=2166 depth=9 1.2s
+PASS       shared-plan                    all invariants hold                              generated=12170 distinct=6974 depth=26 1.5s
+CAUGHT     mut-shared-pending-once        LiveOwnerKept violated, as required              generated=3019 distinct=1954 depth=13 1.3s
+CAUGHT     mut-shared-false-failed        FailedIsTruthful violated, as required           generated=3686 distinct=2347 depth=14 1.4s
+```

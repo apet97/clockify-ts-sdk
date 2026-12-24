@@ -7,7 +7,8 @@
 | Case | Controls |
 | --- | --- |
 | AM-4 resend after 429 | `planted-resend-after-429` (default suite) and `mut-ambiguous-resend-429` send a write again after a 429 with another body, and TLC finds the duplicate. `mut-ambiguous-own429-applies` lets Clockify's own refusal apply the write, to show what the resend depends on. `mut-sdk-resend-429` and `mut-composed-resend-429` do it in each SDK loop, `mut-batch-resend-429` in `batch`. `mut-sdk-ignore-repeat-class` lets `retryMutationMethods` repeat a PUT or DELETE without harmless-write evidence. |
-| Read-back | `mut-ambiguous-trust-first-absence` resends after one empty search. `mut-ambiguous-reply-refusal` reports an answered write as never applied. |
+| Read-back | `mut-ambiguous-trust-first-absence` resends after one empty search. `mut-ambiguous-reply-refusal` reports an answered write as never applied. `mut-ambiguous-hidden-absent` and `mut-ambiguous-hidden-failed` call an update absent whose effect a read does not show: plan apply sends it twice, or reports as not applied what Clockify applied. |
+| Shared journal | `mut-shared-pending-once` and `mut-shared-false-failed` look for a pending record before the first round only. In its second round one worker then settles the live reservation of the other, and the journal says `failed` for a change that Clockify applied. |
 | Harmless repeat | `mut-ambiguous-last-reply` judges a repeated harmless write by its last reply. TLC finds the write that the first attempt applied and that is reported as refused. |
 | Method restrictions | `mut-sdk-opt-in-post` and `mut-sdk-opt-in-patch` let the generated option repeat the wrong method. |
 | Shared budget | `mut-composed-budget` and `mut-ambiguous-separate-budgets` give each loop its own counter. `mut-sdk-borrow-opt-in` uses the composed opt-in in the generated layer. `mut-sdk-disabled-429` ignores the configured status list. |

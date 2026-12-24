@@ -46,6 +46,8 @@ const LINKS_CFG = "sdk/request-links.cfg";
 const COMPOSE = "sdk/WorkPackageComposition.tla";
 const AMBIG = "sdk/AmbiguousWrite.tla";
 const AMBIG_CFG = "sdk/ambiguous-write.cfg";
+const SHARED = "sdk/SharedPlan.tla";
+const SHARED_CFG = "sdk/shared-plan.cfg";
 const CONFIRM = "mcp/RemoteConfirmation.tla";
 const API_KEY = "mcp/ApiKeyConfirmation.tla";
 const VERIFY_KEY = "mcp/KeyVerification.tla";
@@ -87,6 +89,7 @@ const DEFAULT_RUNS = [
     { id: "fault-controls", spec: FAULTS, cfg: FAULTS_CFG, expect: "pass" },
     { id: "iter-pages", spec: ITER, cfg: ITER_CFG, expect: "pass" },
     { id: "ambiguous-write", spec: AMBIG, cfg: AMBIG_CFG, expect: "pass" },
+    { id: "shared-plan", spec: SHARED, cfg: SHARED_CFG, expect: "pass" },
     // Planted bug, checked on every run: TLC must find the duplicate that resending after a 429 of another body
     // (not Clockify's own refusal, which runWrite may resend) causes.
     { id: "planted-resend-after-429", spec: AMBIG, cfg: "sdk/ambiguous-write-resend-429.cfg",
@@ -310,6 +313,14 @@ const MUTANT_RUNS = [
         "AM-4 reverted: a write answered 429 or another 4xx is reported as never applied"),
     m("mut-ambiguous-last-reply", AMBIG, AMBIG_CFG, { LastReplyDecides: "TRUE" }, "OutcomeTruthful",
         "runAttempts does not mark what ends the call: an attempt of a harmless write applied it, the last one got Clockify's own refusal, and the call is reported as never applied"),
+    m("mut-ambiguous-hidden-absent", AMBIG, AMBIG_CFG, { HiddenIsAbsent: "TRUE" }, "NoDuplicateApplication",
+        "readBackChange calls an update not applied whose effect a read does not show, such as the since of the same rate, and plan apply sends it again"),
+    m("mut-ambiguous-hidden-failed", AMBIG, AMBIG_CFG, { HiddenIsAbsent: "TRUE" }, "OutcomeTruthful",
+        "after that false absence the plan reports as not applied an update that Clockify applied"),
+    m("mut-shared-pending-once", SHARED, SHARED_CFG, { PendingCheckedOnce: "TRUE" }, "LiveOwnerKept",
+        "settleOutcome looks for a pending record before its first round only: the second round settles the live reservation of another worker"),
+    m("mut-shared-false-failed", SHARED, SHARED_CFG, { PendingCheckedOnce: "TRUE" }, "FailedIsTruthful",
+        "the second round marks the reservation of another worker as failed, and Clockify then applies the write of that worker"),
     links("core-template", "core keeps template", "AbortReachesTransport", "dispatchTemplate omits the template from keepAbortable"),
     links("core-sent", "core keeps sent", "AbortReachesTransport", "dispatchTemplate omits the attempt from keepAbortable"),
     links("property-request", "passthrough keeps property request", "AbortReachesTransport", "client.fetch() keeps no property Request"),
@@ -1131,6 +1142,7 @@ const ANCHORS = [
         'const reapply = classifyWriteOutcome(error) === "definitely-failed" || isClockifyRateLimitRefusal(error) ||\n            (retry.planReapply429 && promoteApiError(error) instanceof RateLimitError);',
         'const status = reapply ? "failed" : "reconcile";',
         "for (let resent = false; ;) {",
+        'if (record.state === "pending") {\n            const live = env.recoverPending ? abandoned(record) : "A pending write may still have a live owner.";\n            if (live) return { ...outcome, reason: live };',
         "return { ...outcome, reason: CANDIDATE_WAITS, candidate: record.candidate };",
         "const result = await readBackChange(client, workspaceId, env.owner, sent, env.lag, claimed);",
         'if (result.outcome === "applied") {',
@@ -1148,6 +1160,8 @@ const ANCHORS = [
         'case "found": return { outcome: "unknown", reason: CANDIDATE_REASON, candidate: String(found.value.id) };',
         'case "absent": return { outcome: "not-applied" };',
         'case "unreadable": return { outcome: "unknown", reason: found.reason };',
+        'if (!untouched(item, result.value)) return { outcome: "unknown", reason: "Someone else changed the record." };',
+        'return reason === undefined ? { outcome: "not-applied" } : { outcome: "unknown", reason };',
     ]),
     a("wrapper/internal/redirect-not-allowed-error.ts", "CBlockedBeforeSend lacks the status that accompanies a returned redirect", [
         'this.name = "RedirectNotAllowedError";',
@@ -1559,6 +1573,8 @@ const COVERAGE = [
     ["wrapper/lag.ts", "confirmedAbsent", AMBIG, "Search, ConfirmWait"],
     ["wrapper/internal/plan-engine.ts", "dispatch, settleOutcome", AMBIG, "Attempt, DecideWrite, Absent, NoBlindResend, WriteSentAtMostOnce"],
     ["wrapper/internal/plan-readback.ts", "readBackChange, searchCreated", AMBIG, "Search, Absent"],
+    ["wrapper/internal/plan-readback.ts", "undecidable, notShown, unshown, untouched", AMBIG, "Search, NoDuplicateApplication, OutcomeTruthful"],
+    ["wrapper/internal/plan-engine.ts", "dispatch, settleOutcome, settleShared, abandoned", SHARED, "Reserve, Finalize, Round, ReadBack, Settle, LiveOwnerKept, FailedIsTruthful"],
     ["wrapper/internal/name-key.ts", "storedName, withoutEnd", AMBIG, "Search, Absent"],
     ["cli/src/commands/batch.ts", "attempt", AMBIG, "ReadRepeats, DecideRead, DecideWrite"],
     ["wrapper/bulk.ts", "mapBoundedStream, streamBounded, start, pull, onAbort", STREAM, "Pull, PullItem, PullEnd, PullError, Settle, Yield, End, ConsumerNext, ConsumerLeave, ReturnDone, Abort"],

@@ -47,9 +47,20 @@ These properties cover the request loops of the SDK. A caller's resend after Clo
 | `HarmlessRepeatsBounded` | A harmless write is sent at most 1 + `Limit` times for each call, and each resend after a refusal is a new call. |
 | `NoDuplicateApplication` | The client's own repeats never apply a write twice. Requires A16b. |
 | `ReadBudgetBounded` | A read is sent at most 1 + `Limit` times: one budget per call shared by the generated and composed loops, three waits in `batch`, three attempts in the add-on client. |
-| `OutcomeTruthful` | `created` means applied; `notSent`, `refused` and `absent` mean not applied. For a harmless write that covers every attempt of the call, not only the last one. |
+| `OutcomeTruthful` | `created` means applied; `notSent`, `refused` and `absent` mean not applied, also for an update whose effect a read does not show. For a harmless write that covers every attempt of the call, not only the last one. |
 | `AmbiguousEnds` | An ambiguous write, also one whose earlier attempt was the ambiguous one, ends `created` (found by read-back), `absent` (confirmed absent) or `flagged` (possibly committed, unknown or stopped). |
 | `Terminates`, `AmbiguousResolves` | Under weak fairness every call ends, and every ambiguous write reaches one of those three ends. |
+
+## Two workers on one plan
+
+`SharedPlan` follows one change of a plan through two workers that share a journal (`dispatch` and `settleOutcome`).
+
+| Property | Bounded promise |
+| --- | --- |
+| `LiveOwnerKept` | No worker writes over the pending record of an owner that can still finish, in any round. |
+| `FailedIsTruthful` | A change that the journal calls `failed` is not applied, so a later apply may send it. |
+| `ReportsAreTruthful` | A worker reports `applied` only for a change that Clockify applied. |
+| `AppliedOnce` | The two workers together apply the change at most once. |
 
 ## Page walks
 
