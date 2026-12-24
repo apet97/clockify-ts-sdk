@@ -1,32 +1,11 @@
 {
   "schemaVersion": 1,
-  "purpose": "Curated TS MCP, GOCLMCP, and CLI parity mappings that cannot be inferred mechanically; generated SDK paths come only from the codegen receipt.",
+  "purpose": "Curated MCP and CLI parity mappings that cannot be inferred mechanically; generated SDK paths come only from the codegen receipt.",
   "overrides": [
-    {
-      "operationId": "generateAttendanceReport",
-      "goMcp": "clockify_reports_attendance",
-      "reason": "GOCLMCP reports use report-family names instead of generic operation verbs."
-    },
-    {
-      "operationId": "generateDetailedReport",
-      "goMcp": "clockify_reports_detailed",
-      "reason": "GOCLMCP reports use report-family names instead of generic operation verbs."
-    },
     {
       "operationId": "generateDetailedReportV1",
       "tsMcp": "clockify_reports_expense",
-      "goMcp": "clockify_reports_expense",
-      "reason": "Both surfaces use a reports-family tool for the expense detailed report; the generic invoices-adjacent expenses_list inference candidate is a same-resource-family false match (this operation is POST /reports/expenses/detailed, not GET /expenses)."
-    },
-    {
-      "operationId": "generateSummaryReport",
-      "goMcp": "clockify_reports_summary",
-      "reason": "GOCLMCP reports use report-family names instead of generic operation verbs."
-    },
-    {
-      "operationId": "generateWeeklyReport",
-      "goMcp": "clockify_reports_weekly",
-      "reason": "GOCLMCP reports use report-family names instead of generic operation verbs."
+      "reason": "The expense detailed report has its own reports tool; the inference candidate expenses_list is a false match, because this operation is POST /reports/expenses/detailed, not GET /expenses."
     },
     {
       "operationId": "getCreatedEntityInfo",
@@ -44,92 +23,74 @@
       "reason": "The single changeType-routed experimental feed intentionally maps the common audit workflow to the selected generated endpoint."
     },
     {
-      "operationId": "searchAuditLogs",
-      "goMcp": "clockify_audit_logs_search",
-      "reason": "GOCLMCP keeps audit logs plural in the tool name."
-    },
-    {
       "operationId": "filterInvoices",
       "tsMcp": "clockify_invoices_info",
-      "goMcp": "clockify_invoices_info",
-      "reason": "Clockify invoice info search is a filtered list, not the plain invoice list tool; both surfaces route it to the richer POST /invoices/info projection tool."
+      "reason": "A filtered invoice search is POST /invoices/info, not the plain invoice list, so the richer info tool serves it."
     },
     {
       "operationId": "addInvoiceItem",
       "tsMcp": "clockify_invoices_items_add",
-      "goMcp": "clockify_invoices_items_add",
-      "reason": "Both surfaces group invoice item operations under invoices_items; the generic invoices_create inference candidate is a same-family false match."
+      "reason": "The tools group invoice item operations under invoices_items; the generic invoices_create inference candidate is a same-family false match."
     },
     {
       "operationId": "importInvoiceItems",
       "tsMcp": "clockify_invoices_import_time",
-      "goMcp": "clockify_invoices_import_time",
-      "reason": "Import time/expenses into an existing invoice; both surfaces expose it under invoices_import_time."
+      "reason": "Importing time and expenses into an existing invoice has its own tool."
     },
     {
       "operationId": "deleteInvoiceItem",
       "tsMcp": "clockify_invoices_items_delete",
-      "goMcp": "clockify_invoices_items_delete",
-      "reason": "Both surfaces group invoice item operations under invoices_items; the generic invoices_delete inference candidate is a same-family false match."
+      "reason": "The tools group invoice item operations under invoices_items; the generic invoices_delete inference candidate is a same-family false match."
     },
     {
       "operationId": "getInvoicePayments",
       "tsMcp": "clockify_invoices_payments_list",
-      "goMcp": "clockify_invoices_payments_list",
-      "reason": "Both surfaces group invoice payment operations under invoices_payments; the generic invoices_list inference candidate is a same-family false match."
+      "reason": "The tools group invoice payment operations under invoices_payments; the generic invoices_list inference candidate is a same-family false match."
     },
     {
       "operationId": "addInvoicePayment",
       "tsMcp": "clockify_invoices_payments_create",
-      "goMcp": "clockify_invoices_payments_create",
-      "reason": "Both surfaces group invoice payment operations under invoices_payments; the generic invoices_create inference candidate is a same-family false match."
+      "reason": "The tools group invoice payment operations under invoices_payments; the generic invoices_create inference candidate is a same-family false match."
     },
     {
       "operationId": "deleteInvoicePayment",
       "tsMcp": "clockify_invoices_payments_delete",
-      "goMcp": "clockify_invoices_payments_delete",
-      "reason": "Both surfaces group invoice payment operations under invoices_payments; the generic invoices_delete inference candidate is a same-family false match."
+      "reason": "The tools group invoice payment operations under invoices_payments; the generic invoices_delete inference candidate is a same-family false match."
     },
     {
       "operationId": "getExpenseCategories",
       "tsMcp": "clockify_expenses_categories_list",
-      "goMcp": "clockify_expenses_categories_list",
       "reason": "Category tools live under the expenses_categories prefix."
     },
     {
       "operationId": "addExpenseCategory",
       "tsMcp": "clockify_expenses_categories_create",
-      "goMcp": "clockify_expenses_categories_create",
       "reason": "Category tools live under the expenses_categories prefix."
     },
     {
       "operationId": "updateExpenseCategory",
       "tsMcp": "clockify_expenses_categories_update",
-      "goMcp": "clockify_expenses_categories_update",
       "reason": "Category tools live under the expenses_categories prefix."
     },
     {
       "operationId": "deleteExpenseCategory",
       "tsMcp": "clockify_expenses_categories_delete",
-      "goMcp": "clockify_expenses_categories_delete",
       "reason": "Category tools live under the expenses_categories prefix."
     },
     {
       "operationId": "archiveExpenseCategory",
       "tsMcp": "clockify_expenses_categories_archive",
-      "reason": "The TS MCP has an archive helper; GOCLMCP models archive under update/delete style category operations."
+      "reason": "Archiving a category has its own tool."
     },
     {
       "operationId": "changeTimeOffRequestStatus",
       "tsMcp": "clockify_time_off_requests_update_status",
-      "goMcp": "clockify_time_off_requests_update",
-      "reason": "TS MCP names the status transition explicitly; GOCLMCP exposes a generic request update tool plus approve/deny helpers."
+      "reason": "The tool names the status transition explicitly."
     },
     {
       "operationId": "patchWorkspacesWorkspaceIdTimeOffRequestsRequestIdStatus",
       "tsMcp": "clockify_time_off_requests_update_status",
-      "goMcp": "clockify_time_off_requests_update",
-      "reason": "TS MCP names the status transition explicitly; GOCLMCP exposes a generic request update tool plus approve/deny helpers."
+      "reason": "The tool names the status transition explicitly."
     },
     {
       "operationId": "updateBalance",
@@ -139,31 +100,26 @@
     {
       "operationId": "addUsersToGroup",
       "tsMcp": "clockify_groups_add_member",
-      "goMcp": "clockify_groups_add_user",
-      "reason": "TS MCP uses member terminology; GOCLMCP uses user terminology."
+      "reason": "The tools say member where the API says user."
     },
     {
       "operationId": "removeUserFromGroup",
       "tsMcp": "clockify_groups_remove_member",
-      "goMcp": "clockify_groups_remove_user",
-      "reason": "TS MCP uses member terminology; GOCLMCP uses user terminology."
+      "reason": "The tools say member where the API says user."
     },
     {
       "operationId": "getScheduledAssignmentsPerProject",
       "tsMcp": "clockify_scheduling_assignments_list_per_project",
-      "goMcp": "clockify_scheduling_project_totals",
-      "reason": "Project totals POST is the existing per-project assignments list tool; GOCLMCP names it as a scheduling aggregate."
+      "reason": "Project totals POST is the existing per-project assignments list tool."
     },
     {
       "operationId": "getUsersCapacityTotals",
       "tsMcp": "clockify_scheduling_capacity",
-      "goMcp": "clockify_scheduling_capacity",
-      "reason": "GOCLMCP names capacity totals as the capacity workflow."
+      "reason": "Capacity totals are the capacity workflow tool."
     },
     {
       "operationId": "postWorkspacesWorkspaceIdSchedulingAssignmentsUsersTotals",
-      "goMcp": "clockify_scheduling_user_totals",
-      "reason": "Deferred on TS: POST /scheduling/assignments/users/totals returns HTTP 404 (route not bound) on the live API; shipping a tool would 404."
+      "reason": "No tool: POST /scheduling/assignments/users/totals returns HTTP 404 (route not bound) on the live API; shipping a tool would 404."
     },
     {
       "operationId": "updateProjectMemberships",
@@ -173,25 +129,17 @@
     {
       "operationId": "putWorkspacesWorkspaceIdProjectsProjectIdArchive",
       "tsMcp": "clockify_projects_update",
-      "goMcp": "clockify_projects_archive",
       "reason": "The dedicated /projects/{id}/archive route returns 404 on the live API; projects are archived via the project update tool (archived:true)."
     },
     {
       "operationId": "postWorkspacesWorkspaceIdTimeEntries",
       "tsMcp": "clockify_entries_log",
-      "goMcp": "clockify_entries_create",
       "reason": "POST /time-entries is the workflow-first create exposed as clockify_entries_log."
-    },
-    {
-      "operationId": "findWorkspaceUsers",
-      "goMcp": "clockify_users_list",
-      "reason": "GOCLMCP exposes workspace users through the users_list tool."
     },
     {
       "operationId": "getMemberProfile",
       "tsMcp": "clockify_member_profile_get",
-      "goMcp": "clockify_users_profile",
-      "reason": "Member profile lookup; TS names it member_profile_get, GOCLMCP users_profile."
+      "reason": "Member profile lookup is member_profile_get."
     },
     {
       "operationId": "updateMemberProfile",
@@ -206,14 +154,12 @@
     {
       "operationId": "giveUserManagerRole",
       "tsMcp": "clockify_users_grant_role",
-      "goMcp": "clockify_users_role",
-      "reason": "Grant a workspace role to a user; GOCLMCP groups role writes under users_role."
+      "reason": "Grants a workspace role to a user."
     },
     {
       "operationId": "removeUserManagerRole",
       "tsMcp": "clockify_users_revoke_role",
-      "goMcp": "clockify_users_role",
-      "reason": "Revoke a workspace role from a user; GOCLMCP groups role writes under users_role."
+      "reason": "Revokes a workspace role from a user."
     },
     {
       "operationId": "updateUserStatus",

@@ -28,7 +28,6 @@ async function createFixture() {
         "spec/surface/openapi-operations.json",
         "spec/surface/operation-parity.json",
         "spec/surface/mcp-tools.json",
-        "spec/surface/product-surface.json",
         "spec/surface/cli-commands.json",
         "spec/surface/sdk-public-api.json",
         "spec/corrected/clockify.corrected.openapi.yaml",

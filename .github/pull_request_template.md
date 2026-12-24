@@ -24,13 +24,8 @@ Do not paste secrets, customer data, raw live probe captures or private tokens.
 
 <!-- Paste the commands that you ran, or say why the proof is deferred. -->
 
-- [ ] Narrow contract gates: `make ...` (`make help` lists them)
-- [ ] Package gates: `make wrapper-gates`, `make cli-gates`, `make mcp-gates`
-- [ ] Drift: `make readme-tables-drift`, `make docs-quality`, `make contract-gates`
-- [ ] Mock and replay: `make mock-contract`, `make replay-fixtures`
-- [ ] Formal models, for retry, redirect, abort, composition, confirmation or drain code: `make formal-verify`
-- [ ] Packed consumer: `make pack-smoke`
-- [ ] Full proof, when required: `make perfect-full`
+- [ ] While you work: `npm run verify:quick`
+- [ ] Before a push: `npm run verify:full`. It needs Java and the TLC jar. Without them, say which checks you ran and leave the rest to CI.
 - [ ] Live proof, with a sacrificial sandbox only: `make perfect-live`
 
 ## Docs, changelog and support

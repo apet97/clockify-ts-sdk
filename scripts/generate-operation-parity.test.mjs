@@ -4,7 +4,6 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
 import { namingProblems } from "./lib/operation-parity-contract.mjs";
-import { goMcpSource, withoutGoMcpProvenance } from "./lib/operation-parity-provenance.mjs";
 import {
     candidateTools,
     methodAliasKeys,
@@ -113,72 +112,6 @@ for (const [name, [change, ...problems]] of Object.entries(namingCases)) {
         assert.deepEqual(namingProblems(input), problems);
     });
 }
-
-function goMcpFixture(overrides) {
-    return JSON.stringify({
-        sources: {
-            goMcp: {
-                path: "../GOCLMCP/docs/tool-catalog.json",
-                catalogPresent: true,
-                carriedForward: false,
-                carriedFromVerifiedAt: "2026-08-10",
-                ...overrides,
-            },
-        },
-        unrelated: "content stays untouched",
-    });
-}
-
-test("withoutGoMcpProvenance treats catalogPresent/carriedForward as environment noise", () => {
-    const committed = goMcpFixture({ catalogPresent: true, carriedForward: false });
-    const ciComputed = goMcpFixture({ catalogPresent: false, carriedForward: true });
-    assert.equal(withoutGoMcpProvenance(committed), withoutGoMcpProvenance(ciComputed));
-});
-
-test("withoutGoMcpProvenance still catches a hand-forged carriedFromVerifiedAt", () => {
-    const committed = goMcpFixture({ carriedFromVerifiedAt: "2026-08-10" });
-    const forged = goMcpFixture({ carriedFromVerifiedAt: "2020-01-01" });
-    assert.notEqual(withoutGoMcpProvenance(committed), withoutGoMcpProvenance(forged));
-});
-
-test("withoutGoMcpProvenance passes through non-goMcp content and malformed JSON unchanged", () => {
-    assert.equal(withoutGoMcpProvenance(""), "");
-    assert.equal(withoutGoMcpProvenance("not json"), "not json");
-    const noGoMcp = JSON.stringify({ sources: {} });
-    assert.equal(withoutGoMcpProvenance(noGoMcp), `${JSON.stringify({ sources: {} }, null, 2)}\n`);
-});
-
-test("checking on a later day preserves the verified date but still checks the sibling catalog", () => {
-    const pin = { verifiedAt: "2026-08-10", byOperation: { createTag: "clockify_create_tag" } };
-    const catalog = { tools: [{ name: "clockify_create_tag" }] };
-    const today = "2026-08-17";
-    const source = goMcpSource(pin, catalog, false, today);
-    assert.equal(source.verifiedAt, "2026-08-10");
-    assert.equal(source.lookup("createTag", ["clockify_create_tag"]), "clockify_create_tag");
-    assert.equal(source.lookup("createTag", ["alternative"]), null);
-    assert.equal(goMcpSource(pin, catalog, true, today).verifiedAt, today);
-    const changed = goMcpSource(pin, { tools: [] }, false, today);
-    assert.equal(changed.lookup("createTag", ["clockify_create_tag"]), null);
-    assert.throws(() => changed.lookup("createTag", [], "clockify_create_tag"), /Missing Go tool/);
-    for (const write of [true, false]) {
-        const saved = goMcpSource(pin, undefined, write, today);
-        assert.equal(saved.verifiedAt, "2026-08-10");
-        assert.equal(saved.lookup("createTag", []), "clockify_create_tag");
-        assert.equal(saved.lookup("unverified", ["clockify_create_tag"]), null);
-        assert.equal(saved.lookup("toString", []), null);
-    }
-    for (const verifiedAt of ["2026-09-01", "2026-02-31", "", null]) {
-        assert.throws(() => goMcpSource({ ...pin, verifiedAt }, catalog, false, today), /verification date/);
-    }
-});
-
-test("the checked-in parity report matches its independent dated Go selection", () => {
-    const read = name => JSON.parse(readFileSync(new URL("../spec/surface/" + name + ".json", import.meta.url), "utf8"));
-    const { sources, operations } = read("operation-parity");
-    const record = read("go-mcp-verification");
-    assert.equal(sources.goMcp.carriedFromVerifiedAt, record.verifiedAt);
-    assert.deepEqual(record.byOperation, Object.fromEntries(operations.filter(op => op.goMcp).map(op => [op.operationId, op.goMcp])));
-});
 
 function realInventoryOperations() {
     const doc = JSON.parse(

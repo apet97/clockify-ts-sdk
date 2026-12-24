@@ -29001,8 +29001,8 @@
       "caller": {
         "repository": "clockify-ts-sdk",
         "file": "cli/src/commands/expenses.ts",
-        "line": 215,
-        "anchor": "};\n            if (opts.project) fields.projectId = opts.project;"
+        "line": 218,
+        "anchor": "date,\n            };\n            if (opts.project) fields.projectId = opts.project;"
       },
       "wanted": "With project requirements disabled, compare a complete multipart expense with one omitting only file, one omitting only projectId and one omitting both. Read back created expenses."
     },
@@ -29047,7 +29047,7 @@
       "caller": {
         "repository": "clockify-ts-sdk",
         "file": "mcp/src/tools/reports.ts",
-        "line": 82,
+        "line": 74,
         "anchor": "z.boolean(),"
       },
       "wanted": "Compare matched and unmatched values by field type for each report. Number is documented. Test other arms without inferring a closed union."
@@ -29067,7 +29067,7 @@
       "caller": {
         "repository": "clockify-ts-sdk",
         "file": "mcp/src/tools/customFields.ts",
-        "line": 89,
+        "line": 91,
         "anchor": "if (args.required !== undefined) body.required = args.required;"
       },
       "wanted": "Compare omitted, false and true on temporary definitions and inspect fresh workspace list results. This does not establish a server default."
@@ -29154,7 +29154,7 @@
       "caller": {
         "repository": "clockify-ts-sdk",
         "file": "cli/src/commands/sharedReports.ts",
-        "line": 25,
+        "line": 37,
         "anchor": "const buffer = await response.arrayBuffer();"
       },
       "wanted": "For the same private report request JSON, CSV and PDF. Record status, Content-Type and actual format. PDF is a generator dependency only. No direct consumer required XLSX or removal of the wildcard."
@@ -29174,8 +29174,8 @@
       "caller": {
         "repository": "clockify-ts-sdk",
         "file": "mcp/src/tools/timeOff/balances.ts",
-        "line": 68,
-        "anchor": "\"page-size\": args.pageSize ?? DEFAULT_PAGE_SIZE,"
+        "line": 71,
+        "anchor": "ctx.client.balances.getForUser({ workspaceId: ctx.workspaceId, userId, page, \"page-size\": pageSize }),"
       },
       "wanted": "For a test user assigned two policies, compare sizes 1, 2 and a nonnumeric value. Inspect actual page lengths and validation. Decimal digits on the URL cannot alone distinguish TS string and integer types."
     },
@@ -29234,7 +29234,7 @@
       "caller": {
         "repository": "clockify-ts-sdk",
         "file": "mcp/src/tools/customFields.ts",
-        "line": 210,
+        "line": 212,
         "anchor": "projectId: args.projectId,\n                page: args.page ?? 1,\n                \"page-size\": args.pageSize ?? DEFAULT_PAGE_SIZE,"
       },
       "wanted": "Repeat the paging comparison on a single project with multiple associations. Detect ignored parameters by repeated IDs."
@@ -29254,7 +29254,7 @@
       "caller": {
         "repository": "clockify-ts-sdk",
         "file": "wrapper/lookup.ts",
-        "line": 65,
+        "line": 70,
         "anchor": "(page, request) => client.holidays.list({ workspaceId, page, \"page-size\": PAGE_SIZE }, request),"
       },
       "wanted": "With at least two visible holidays compare page-size=1 and pageSize=1 on pages 1 and 2. Check lengths, distinct IDs and Last-Page."
@@ -29274,7 +29274,7 @@
       "caller": {
         "repository": "clockify-ts-sdk",
         "file": "wrapper/timer.ts",
-        "line": 109,
+        "line": 110,
         "anchor": "{ workspaceId, userId, \"in-progress\": true, \"page-size\": paging.running },"
       },
       "wanted": "With a running and a completed entry compare omitted, true, false and invalid text on the same user. Check the returned IDs."
@@ -29336,7 +29336,7 @@
       "caller": {
         "repository": "clockify-ts-sdk",
         "file": "cli/src/commands/users.ts",
-        "line": 152,
+        "line": 153,
         "anchor": "body.workingDays = days;"
       },
       "wanted": "On a disposable profile compare a two-day array and the documented serialized text, read the resulting days after each and restore. Preserve weekday constraints on members."
@@ -29398,7 +29398,7 @@
       "caller": {
         "repository": "clockify-ts-sdk",
         "file": "wrapper/lookup.ts",
-        "line": 84,
+        "line": 89,
         "anchor": "client.customFields.listForWorkspace({ workspaceId, page, \"page-size\": PAGE_SIZE, ...filter }, request),"
       },
       "wanted": "With at least two entries compare pages 1 and 2 at size 1 against the unpaged IDs and Last-Page. Verify any upper bound independently."
@@ -29720,7 +29720,7 @@
       "caller": {
         "repository": "clockify-ts-sdk",
         "file": "cli/src/commands/tasks.ts",
-        "line": 85,
+        "line": 88,
         "anchor": "if (opts.billable !== undefined) body.billable = opts.billable;"
       },
       "wanted": "Create a task whose explicit billable value differs from its parent and compare with an omitted-value control. Verify with GET."
@@ -30174,8 +30174,8 @@
       "caller": {
         "repository": "clockify-ts-sdk",
         "file": "mcp/src/tools/sharedReports.ts",
-        "line": 201,
-        "anchor": "filter: sharedReportFilterSchema.optional().describe(\"The stored filter. Another one is refused.\"),"
+        "line": 204,
+        "anchor": "filter: z.looseObject({}).optional().describe(\"The stored filter. Another one is refused.\"),"
       },
       "wanted": "Change only the date range of a private report and inspect the rendered interval on a fresh read. Compare a name-only control."
     },

@@ -1,8 +1,19 @@
 // Shared parts of whole-reply-probe.mjs and its topics.
+import { mkdirSync } from "node:fs";
 import { homedir } from "node:os";
+import { dirname } from "node:path";
 
-/** The directory that an agent makes while it changes a setting of the workspace. */
-export const LOCK = homedir() + "/clockify-platform/mission/runs/R12/settings.lock";
+/**
+ * The directory that stands while somebody changes a setting of the workspace. settings-session.mjs keeps the baseline of the
+ * settings beside it, so it is not in the temp folder, which a restart empties.
+ */
+export const LOCK = process.env.CLOCKIFY_SETTINGS_LOCK || homedir() + "/.clockify-live/settings.lock";
+export const makeLockFolder = () => mkdirSync(dirname(LOCK), { recursive: true });
+/** Fails with EEXIST while somebody else holds the lock. rmdirSync(LOCK) gives it back. */
+export function takeLock() {
+    makeLockFolder();
+    mkdirSync(LOCK);
+}
 export const PAGE = { "page-size": "200" };
 /** The ID of a record that never existed. */
 export const UNKNOWN = "0123456789abcdef01234567";

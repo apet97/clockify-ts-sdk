@@ -12,7 +12,7 @@ Each row gives a reason, for a probe in `scripts/live`, that the code alone does
 | Promotion after cleanup | A measured row becomes a `probe` row (permission evidence) only after its cleanup is confirmed. |
 | Actor identity | Several users can hold one role, so neither a role label nor a roster position selects an actor. Only the own POST of a role key establishes its identity, and test rosters put a second user with the same role first to prove this. |
 | No private data | A probe records synthetic IDs, statuses, codes and categories. It never keeps response bodies, server text, names, emails, URLs, callback URLs or signing material. |
-| Settings stay manual | A probe never changes a workspace setting: a person changes it in the UI. The probe reads the exact state before the first write and again before it compiles observations, and it arms restoration before the prompt. |
+| Settings stay manual | A probe never changes a workspace setting: a person changes it in the UI. The exceptions are the invoice settings and a person's rate, which a probe changes under the settings lock (`takeLock` in `whole-reply-helpers.mjs`) and writes back. The probe reads the exact state before the first write and again before it compiles observations, and it arms restoration before the prompt. |
 | Test sandboxes | Each `*.test.mjs` sandbox runs the generated SDK, with its serializers, guards and the `beforeRequest` hook of the harness, against an in-memory transport with no socket and no evidence. Its synthetic answers test the control flow of the harness, not Clockify permissions. Records that exist before a sandbox run (a project, assignment, policy, group or entry of the same user) are never targets. |
 
 ## `role-access-probe.mjs`

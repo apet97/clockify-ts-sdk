@@ -63,12 +63,6 @@ const SURFACES = Object.freeze([
         command: "npm",
         args: ["test", "-w", "@apet97/clockify115-mcp", "--", "tests/sandbox.test.ts"],
     },
-    {
-        name: "goclmcp",
-        command: "make",
-        args: ["live-contract-local"],
-        sibling: true,
-    },
 ]);
 
 class LiveProofError extends Error {
@@ -645,9 +639,6 @@ export async function runLiveProof({
             CLOCKIFY_LIVE_WORKSPACE_CONFIRM: workspaceId,
             CLOCKIFY_LIVE_PREFIX: prefix,
             CLOCKIFY_RUN_LIVE_E2E: "1",
-            CLOCKIFY_LIVE_OPTIONAL_DOMAINS: "",
-            CLOCKIFY_LIVE_HIGH_RISK_WORKFLOWS: "",
-            CLOCKIFY_LIVE_HAPPY_PATH_CAMPAIGNS: "",
         };
         for (const surface of SURFACES) {
             let result;
@@ -662,7 +653,7 @@ export async function runLiveProof({
                 try {
                     result = await runSurface({
                         ...surface,
-                        cwd: surface.sibling ? path.resolve(rootDir, "../GOCLMCP") : rootDir,
+                        cwd: rootDir,
                         env: surfaceEnv,
                         signal,
                     });

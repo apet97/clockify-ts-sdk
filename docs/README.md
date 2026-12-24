@@ -34,6 +34,6 @@ Then:
 | [`migration-1.0.md`](./migration-1.0.md) | The breaking changes of SDK 1.0.0, CLI, MCP server and testkit |
 | [`mcp-host-compatibility.md`](./mcp-host-compatibility.md) | MCP setup in Claude, Cursor, VS Code, Codex and other hosts |
 | [`mcp-remote-operations.md`](./mcp-remote-operations.md) | Run the MCP server as a shared HTTP service |
-| [`maintainers/twin-and-spec.md`](./maintainers/twin-and-spec.md) | For maintainers: the twin baseline and `spec:decompose` |
+| [`maintainers/twin-and-spec.md`](./maintainers/twin-and-spec.md) | For maintainers: how to make a recording, the twin baseline and `spec:decompose` |
 | [`../examples/README.md`](../examples/README.md) | Each common job as an SDK script, a CLI command and an MCP tool |
 | [`resources/`](../wrapper/docs/resources/) | Every SDK method, one page per resource |

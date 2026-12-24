@@ -1,12 +1,12 @@
-.PHONY: help perfect-fast perfect-full contract-gates model-gates release-proof formal-verify formal-anchors \
+.PHONY: help contract-gates model-gates release-proof formal-verify formal-anchors \
 	perfect-live live-differential live-harness-tests \
 	mcp-remote-proof mcp-remote-live-proof mcp-container-service-proof \
 	lint pack-snapshot pack-snapshot-check pack-smoke mcpb mcpb-validate mcpb-smoke \
 	sdk-codegen sdk-codegen-sync sdk-wrapper-build mcp-build testkit-build sdk-codegen-drift \
 	sdk-codegen-test codegen-determinism build-determinism generated-edit-check \
-	product-surface product-surface-drift error-docs error-docs-drift error-registry \
+	error-docs error-docs-drift error-registry \
 	troubleshooting troubleshooting-drift openapi-operations openapi-operations-drift \
-	operation-parity operation-parity-drift mcp-tool-manifest mcp-tool-manifest-drift \
+	helper-operations helper-operations-drift operation-parity operation-parity-drift mcp-tool-manifest mcp-tool-manifest-drift \
 	mcp-tool-manifest-drift-run mcp-tool-schemas mcp-schema-parity operation-coverage-run \
 	openapi-lint pagination-coverage service-routing-matrix \
 	official-openapi-drift official-openapi-fetch \
@@ -28,8 +28,6 @@ help:
 	'  make contract-gates   Offline API-truth, package, security, release-workflow and doc checks (CI).' \
 	'  make model-gates      Behaviour model links, generated-output drift, spec corrections and the trap registry (part of contract-gates).' \
 	'  make release-proof    breaking-typecheck, operation coverage, published-surface diff.' \
-	'  make perfect-fast     scripts/verify.mjs fast: codegen, build, lint, type-check, tests, pack snapshot, perf.' \
-	'  make perfect-full     contract-gates + release-proof + scripts/verify.mjs full.' \
 	'  make formal-verify    TLA+ models: formal/sync.test.mjs, then formal/verify.mjs.' \
 	'' \
 	'Local loopback measurements of the built SDK (scripts/qualification/README.md):' \
@@ -39,22 +37,16 @@ help:
 	'  make perfect-live  live-differential  mcp-remote-live-proof' \
 	'' \
 	'Regenerate committed truth surfaces:' \
-	'  npm run regenerate    What follows from the recordings and the behaviour model, in the right order.' \
-	'  node scripts/generate-capabilities.mjs    wrapper/internal/capability-data.ts' \
+	'  npm run regenerate    Every file that follows from the model, the corrected spec, the recordings and the tools, in the right order.' \
 	'  node scripts/live/write-errors-claims.mjs <recording>    testkit/emulator-write-refusals.mjs' \
-	'  make sdk-codegen  product-surface  openapi-operations  operation-parity  mcp-tool-manifest' \
-	'  make mcp-tool-schemas  error-docs  troubleshooting  readme-tables  llms' \
+	'  node scripts/capability-coverage.mjs --refresh    The coverage table of docs/capabilities.md and its report' \
+	'  make pack-snapshot    The lists of packed files (.packsnapshot), after a file was added or removed.' \
 	'' \
 	'Every leaf target is listed in .PHONY above.'
 
-perfect-fast:
-	node scripts/verify.mjs fast
-perfect-full: contract-gates release-proof
-	node scripts/verify.mjs full
-
 contract-gates: \
 	model-gates generated-edit-check openapi-lint pagination-coverage service-routing-matrix \
-	official-openapi-drift openapi-operations-drift operation-parity-drift product-surface-drift helper-operations-drift \
+	official-openapi-drift openapi-operations-drift operation-parity-drift operation-coverage-run helper-operations-drift \
 	generator-comparison \
 	mock-contract testkit-check replay-fixtures cassettes-run fixture-mock-parity \
 	package-contract sdk-public-api examples-contract examples-run snippet-compile \
@@ -154,11 +146,6 @@ helper-operations:
 helper-operations-drift:
 	node --test scripts/generate-helper-operations.test.mjs
 	node scripts/generate-helper-operations.mjs --check
-product-surface:
-	node scripts/generate-product-surface.mjs --write
-product-surface-drift:
-	node --test scripts/generate-product-surface.test.mjs
-	node scripts/generate-product-surface.mjs --check
 mcp-tool-manifest: sdk-wrapper-build
 	cd mcp && node --import tsx scripts/generate-tool-manifest.mjs --write
 mcp-tool-manifest-drift: sdk-wrapper-build
@@ -346,7 +333,7 @@ changelog-drift:
 	node scripts/check-changelog-entry.mjs
 
 ci-contract:
-	node --test scripts/release-workflow-rules.test.mjs scripts/lib/verify-plan.test.mjs scripts/ship.test.mjs \
+	node --test scripts/release-workflow-rules.test.mjs scripts/ship.test.mjs \
 		scripts/verify-quick.test.mjs scripts/test-targets.test.mjs scripts/check-scripts-spaced-path.test.mjs \
 		scripts/lib/script-files.test.mjs scripts/mcpb-artifacts.test.mjs
 

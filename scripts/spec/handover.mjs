@@ -86,7 +86,7 @@ function summarize(value) {
     return text.length>300?{sha256:sha256Hex(text),bytes:Buffer.byteLength(text)}:{value};
 }
 
-// The eight limits of W1-deep §3.3, scoped to the populations they count.
+// What the evidence cannot show, scoped to the populations that each limit counts.
 export function limits(f) {
     return [
         "Recordings can loosen the official schema but cannot tighten it. The "+f.regularities+
@@ -101,9 +101,6 @@ export function limits(f) {
             "not what else it accepts or refuses. So the recording check is strong for replies and weak for requests.",
         "No REST recording of the original corpus keeps an error message, so no correction here rests on one. The supplemental add-on scope recordings do keep message templates.",
         f.emptySuccess+" of "+f.success+" successful replies in the citable rows store no body. They show a status and nothing else.",
-        "The SDK's earlier corrected file differed from the official document on "+f.oldDistance.routes+" of "+f.operations+
-            " routes (parameter sets "+f.oldDistance.parameters+", response sets "+f.oldDistance.responses+", request bodies "+
-            f.oldDistance.requestBody+", security "+f.oldDistance.security+"; groups overlap). Nothing is offered because that file had it.",
         "The official document changes. The "+f.capture.captured+" capture changed the resolved responses of "+f.delta.routes+
             " operations and "+f.delta.schemas+" schemas against the "+f.previous+" capture. Every correction tests the exact "+
             f.capture.captured+" bytes (SHA-256 "+f.capture.raw.sha256+") and fails by itself when that text changes.",

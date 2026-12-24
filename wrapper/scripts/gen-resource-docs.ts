@@ -210,13 +210,9 @@ function parseFields(text: string, interfaceName: string): FieldEntry[] {
     return out;
 }
 
-/** Drops the sentences about the SDK generator and the descriptions that say nothing. */
+/** Drops the descriptions that say nothing. */
 function describe(comment: string): string | undefined {
-    const text = comment
-        .split(/(?<=\.) (?=[A-Z])/)
-        .filter((sentence) => !/GOCLMCP|ensure_path_parameters/.test(sentence))
-        .join(" ");
-    return text === "" || NO_INFORMATION.test(text) ? undefined : text;
+    return comment === "" || NO_INFORMATION.test(comment) ? undefined : comment;
 }
 
 /** The paragraphs of a method comment before its tags. */

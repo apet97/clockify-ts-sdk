@@ -1,5 +1,8 @@
 import assert from "node:assert/strict";
-import { readFileSync, readdirSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import test from "node:test";
 
 import { changesOf, compare, valuesOf } from "./settings-session.mjs";
@@ -94,6 +97,22 @@ test("the names of weeks stay readable in an attendance report, and no name of a
 });
 
 test("only one file names the lock that a settings session holds, so no probe waits for another one", () => {
-    const folder = new URL("./", import.meta.url), lock = ["R12", "settings.lock"].join("/");
+    const folder = new URL("./", import.meta.url), lock = [".clockify-live", "settings.lock"].join("/");
     assert.deepEqual(readdirSync(folder).filter((file) => file.endsWith(".mjs") && readFileSync(new URL(file, folder), "utf8").includes(lock)), ["whole-reply-helpers.mjs"]);
+});
+
+test("a new maintainer can take the settings lock in an empty home folder, and nobody else can take it then", () => {
+    const home = mkdtempSync(join(tmpdir(), "settings-lock-")), helpers = new URL("./whole-reply-helpers.mjs", import.meta.url).href;
+    const take = (lock) => spawnSync(process.execPath, ["--input-type=module", "-e", `const { LOCK, takeLock } = await import(${JSON.stringify(helpers)}); try { takeLock(); } catch (error) { console.log(error.code); } console.log(LOCK);`],
+        { encoding: "utf8", env: { PATH: process.env.PATH, HOME: home, ...(lock && { CLOCKIFY_SETTINGS_LOCK: lock }) } }).stdout.trim().split("\n");
+    try {
+        const [lock] = take();
+        assert.ok(lock.startsWith(home) && existsSync(lock), lock);
+        assert.deepEqual(take(), ["EEXIST", lock]);
+        // Two people on one computer name one lock.
+        const shared = join(home, "shared", "settings.lock");
+        assert.deepEqual([take(shared), take(shared)], [[shared], ["EEXIST", shared]]);
+    } finally {
+        rmSync(home, { recursive: true, force: true });
+    }
 });

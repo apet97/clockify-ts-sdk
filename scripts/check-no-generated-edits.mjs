@@ -77,7 +77,7 @@ if (problems.length > 0) {
     for (const problem of problems) console.error(problem);
     console.error("");
     console.error("Do not hand-edit these paths. Change the corrected spec or the generator, then run make sdk-codegen.");
-    console.error(`If this is a deliberate generated-chain diff, rerun via make perfect-full and set ${BYPASS}=1 only for this guard.`);
+    console.error(`If you changed the generator chain on purpose, set ${BYPASS}=1 for this check only.`);
     process.exit(1);
 }
 

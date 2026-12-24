@@ -1,9 +1,9 @@
 // Topics of whole-reply-probe.mjs about invoices, expenses and expense categories: each operation as every role, its
 // refusals, and the read that shows a change.
-import { mkdirSync, rmdirSync } from "node:fs";
+import { rmdirSync } from "node:fs";
 import { isDeepStrictEqual } from "node:util";
 
-import { ALL_ROLES, HOURS, LOCK, PAGE, UNKNOWN, emptyRange, iso, noTimers, nowPlus, oneOf, pause, span } from "./whole-reply-helpers.mjs";
+import { ALL_ROLES, HOURS, LOCK, PAGE, UNKNOWN, emptyRange, iso, noTimers, nowPlus, oneOf, pause, span, takeLock } from "./whole-reply-helpers.mjs";
 
 const LOWER_ROLES = ["team_manager", "member"];
 
@@ -65,7 +65,7 @@ async function invoiceParts({ call, make, quiet, name }) {
     // The settings of all invoices: an admin writes back what the workspace has, under the lock of the settings.
     const { data: before } = await call("admin", "settings.read", "GET", "/invoices/settings", { all: true });
     for (const role of LOWER_ROLES) await call(role, "settings.read", "GET", "/invoices/settings");
-    mkdirSync(LOCK);
+    takeLock();
     try {
         for (const role of LOWER_ROLES) await call(role, "settings.same", "PUT", "/invoices/settings", { body: sameSettings(before), holdsLock: true });
         await call("admin", "settings.same", "PUT", "/invoices/settings", { body: sameSettings(before), holdsLock: true });

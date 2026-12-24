@@ -47,14 +47,12 @@ const contract = readJson("scripts/contracts/docs-counts-contract.json") ?? {};
 const openapiOps = readJson("spec/surface/openapi-operations.json") ?? {};
 const parity = readJson("spec/surface/operation-parity.json") ?? {};
 const mcpTools = readJson("spec/surface/mcp-tools.json") ?? {};
-const productSurface = readJson("spec/surface/product-surface.json") ?? {};
 const cliCommands = readJson("spec/surface/cli-commands.json") ?? {};
 const sdkApi = readJson("spec/surface/sdk-public-api.json") ?? {};
 
 function eq(label, a, b) {
     if (a !== b) fail(`consistency: ${label} (${a} != ${b})`);
 }
-const tsMcp = productSurface?.packages?.tsMcp ?? {};
 const domainSum = Array.isArray(mcpTools?.domainGroups)
     ? mcpTools.domainGroups.reduce((acc, g) => acc + (g?.count ?? 0), 0)
     : NaN;
@@ -69,9 +67,6 @@ eq(
 eq("mcp totalTools vs workflow+domain", mcpTools?.summary?.totalTools, (mcpTools?.summary?.workflowTools ?? NaN) + (mcpTools?.summary?.domainTools ?? NaN));
 eq("mcp workflowTools count vs array", mcpTools?.summary?.workflowTools, Array.isArray(mcpTools?.workflowTools) ? mcpTools.workflowTools.length : NaN);
 eq("mcp domainTools vs domainGroups sum", mcpTools?.summary?.domainTools, domainSum);
-eq("product-surface declaredToolCount vs mcp totalTools", tsMcp.declaredToolCount, mcpTools?.summary?.totalTools);
-eq("product-surface declaredWorkflowToolCount vs mcp workflowTools", tsMcp.declaredWorkflowToolCount, mcpTools?.summary?.workflowTools);
-eq("product-surface declaredDomainToolCount vs mcp domainTools", tsMcp.declaredDomainToolCount, mcpTools?.summary?.domainTools);
 
 for (const entry of Array.isArray(contract.derivedClaims) ? contract.derivedClaims : []) {
     const text = readRelative(entry.path);

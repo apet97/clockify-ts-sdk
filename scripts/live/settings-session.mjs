@@ -25,7 +25,7 @@ import { isDeepStrictEqual, parseArgs } from "node:util";
 import { roleKeys } from "../sealed/live-walk.mjs";
 import { DEVELOPER_WORKSPACE as ws } from "./developer-recording.mjs";
 import { orderedSettings } from "./reads-probe.mjs";
-import { LOCK } from "./whole-reply-helpers.mjs";
+import { LOCK, makeLockFolder } from "./whole-reply-helpers.mjs";
 import { record, sender } from "./whole-reply-probe.mjs";
 import { states } from "./whole-reply-settings.mjs";
 
@@ -69,6 +69,7 @@ async function main() {
             const changes = changesOf(JSON.parse(readFileSync(BASELINE, "utf8")), settings);
             if (Object.keys(changes).length) throw new Error("the stored baseline differs from the workspace (" + text(changes) + "). Restore the setting, or delete " + BASELINE);
         }
+        makeLockFolder();
         writeFileSync(BASELINE, JSON.stringify(settings, null, 1) + "\n");
         console.log("baseline stored: " + valuesOf(settings).length + " settings");
         return;

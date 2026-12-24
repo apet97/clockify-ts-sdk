@@ -29,7 +29,7 @@ Run them from the repository root. Use Node 22.13 or later.
 | `npm run model:explain -- <claim or action>` | Show a claim with its evidence, for example `updateProject.omit.billable`. |
 | `make docs-quality llms-drift readme-tables-drift error-docs-drift troubleshooting-drift` | Check the links and counts in the documents, and the generated documents. |
 | `make changelog-drift package-contract` | Check the changelog rule and the four package manifests. |
-| `npm run verify:full` | Before a push: codegen, builds, every test, the contract gates and the formal models. It needs much memory and time, Java 11 or newer and the TLC jar (`node formal/verify.mjs` prints the command that installs it). CI runs the same checks. |
+| `npm run verify:full` | Before a push: codegen, builds, lint, every test, the contract gates, the packed file lists and the formal models. It needs much memory and time, Java 11 or newer and the TLC jar (`node formal/verify.mjs` prints the command that installs it). Only CI runs these checks: the coverage floor (`make coverage`), the smoke test of the SDK build and the build of its reference (`npm run build:smoke` and `npm run docs` in `wrapper/`), the generator tests and the determinism of codegen and builds (`make sdk-codegen-test codegen-determinism build-determinism`), the install of the packed packages (`make pack-smoke`), the mutation score checker (`make mutation-ci`), the npm audit, the lint of the workflow files, the secret scan, the MCP container image, macOS and the other Node versions. |
 | `npm run proofs` | List every check with its purpose. `make help` lists the Makefile targets. |
 
 `npm test -w @apet97/clockify115-sdk -- <file>` runs the whole suite first: it does not select one file. On a busy machine, run `VERIFY_MAX_WORKERS=2 npm run verify:quick -- --serial`: two test workers, one step at a time.
@@ -81,7 +81,7 @@ Run them from the repository root. Use Node 22.13 or later.
 | `wrapper/docs/resources/**` | The synced SDK, `wrapper/scripts/gen-resource-docs.ts` | `make sdk-codegen` | none |
 | Tables between markers in the README files | `scripts/update-readme-tables.mjs` | `make readme-tables` | `make readme-tables-drift` |
 
-After a new, changed or deleted recording: `npm run evidence:register`, then `npm run regenerate`. It runs the generators in their order (refusals, roles, model, the build of the SDK that the twin reads, documents, agreement, coverage, live agreement, `llms.txt`) until nothing changes. `make help` names the other generated files.
+`npm run regenerate` runs the generators in their order until nothing changes. Run it after a change of a recording, the model, the corrected spec, an MCP tool, a CLI command or an SDK helper. It writes the files of this table, and also the lists of operations, MCP tools and helpers, the capability data and `spec/handover/`. After a new, changed or deleted recording, run `npm run evidence:register` first. [How to make a recording](docs/maintainers/twin-and-spec.md#make-a-recording).
 
 ## Delivery
 

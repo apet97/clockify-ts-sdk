@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "purpose": "No-regression operation coverage baseline across corrected OpenAPI operations, SDK method stamps, generated MCP operation tools, curated TS MCP tool matches, GOCLMCP exact tool matches, CLI exact command matches, and curated parity overrides. Every operation has an exact MCP tool. Each tsMcp:null row explicitly identifies its exact alternative or explains the curated mapping decision. The goMcpExact floor is a tripwire against unnoticed sibling drift, not a coverage promise. cliExact is an exact pin, not a floor: the CLI's command surface is deliberately curated, so any change to it must be a reviewed contract edit.",
+  "purpose": "No-regression operation coverage baseline across corrected OpenAPI operations, SDK method stamps, generated MCP operation tools, curated TS MCP tool matches, CLI exact command matches, and curated parity overrides. Every operation has an exact MCP tool. Each tsMcp:null row explicitly identifies its exact alternative or explains the curated mapping decision. cliExact is an exact pin, not a floor: the CLI's command surface is deliberately curated, so any change to it must be a reviewed contract edit.",
   "thresholds": {
     "operations": {
       "value": 175,
@@ -27,15 +27,10 @@
       "reason": "no-regression floor for TS MCP operation/tool matches; drops from baseline must be intentional and reviewed",
       "changedOn": "2026-08-10"
     },
-    "goMcpExact": {
-      "value": 80,
-      "reason": "tripwire against unnoticed GOCLMCP sibling drift, not a coverage promise",
-      "changedOn": "2026-08-10"
-    },
     "cliExact": {
-      "value": 63,
-      "reason": "the CLI's 66-command surface (64 leafCommand() leaves + 2 Commander built-ins, --version/help) is deliberately curated, not auto-generated from all 175 operations, so an exact pin forces every CLI leaf addition/removal that changes operation coverage to be a reviewed contract edit -- matching operations/sdkGenerated/sdkExplicitlyNamed/sdkOperationIdDerived, not the append-only goMcpExact/tsMcpExact floors. 62 -> 61 on 2026-11-29: status and stop moved from the workspace-wide GET /time-entries/status/in-progress (403 code 501 for non-admins when onlyAdminsSeeAllTimeEntries is set) to the self-scoped GET /user/{userId}/time-entries?in-progress=true, leaving no CLI leaf on the workspace-wide route 61 -> 63 on 2026-12-10: stop reads the workspace settings (GET /workspaces/{workspaceId}) and repairs a running timer the workspace would refuse to stop (PUT /workspaces/{workspaceId}/time-entries/{timeEntryId}) before it stops it, so both operations now have an exact CLI leaf.",
-      "changedOn": "2026-12-10"
+      "value": 64,
+      "reason": "the CLI's command surface is deliberately curated, not auto-generated from all 175 operations, so an exact pin forces every CLI leaf addition/removal that changes operation coverage to be a reviewed contract edit -- matching operations/sdkGenerated/sdkExplicitlyNamed/sdkOperationIdDerived, not the append-only tsMcpExact floor. 62 -> 61 on 2026-11-29: status and stop moved from the workspace-wide GET /time-entries/status/in-progress (403 code 501 for non-admins when onlyAdminsSeeAllTimeEntries is set) to the self-scoped GET /user/{userId}/time-entries?in-progress=true, leaving no CLI leaf on the workspace-wide route 61 -> 63 on 2026-12-10: stop reads the workspace settings (GET /workspaces/{workspaceId}) and repairs a running timer the workspace would refuse to stop (PUT /workspaces/{workspaceId}/time-entries/{timeEntryId}) before it stops it, so both operations now have an exact CLI leaf. 63 -> 64 on 2026-12-23: approvals list reads the approval requests (GET /workspaces/{workspaceId}/approval-requests).",
+      "changedOn": "2026-12-23"
     },
     "curated": {
       "value": 32,
