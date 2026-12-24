@@ -28,6 +28,7 @@ const LOCAL_DIST_MODULES = [
     "prompts",
     "rate-limit-budget",
     "read-only",
+    "records-in-words",
     "request-cancellation",
     "resources",
     "result",
