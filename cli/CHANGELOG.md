@@ -41,6 +41,8 @@ Next release: 1.0.0, released with SDK 1.0.0, because of the breaking changes be
 
 ### Changed
 
+- The next step of a connection error and the README say how to use a proxy: `NODE_USE_ENV_PROXY=1` beside `HTTPS_PROXY`. Node.js ignores `HTTPS_PROXY` alone, and the error said only to check the proxy.
+- The README says that the Claude Code plugin does not install the CLI and the MCP server, and what to install first.
 - The help of `entries list` names `reports detailed` for the time of other people.
 - An error for a name that exists has the `code` `name_reserved_after_delete` in JSON output. In 0.2.0 it was `invalid_request`.
 - The CLI is built with TypeScript 7.1.2 (before: 7.0.2). The compiler writes the same JavaScript.
@@ -59,12 +61,12 @@ Next release: 1.0.0, released with SDK 1.0.0, because of the breaking changes be
 
 ### Fixed
 
+- `clk115 help projects delete` prints the help of that command. It printed the help of `projects`, also for a word that does not exist. An unknown command after `help` is a usage error (exit 2).
+- The help of `completion` writes the zsh script to a file in `fpath`. It said to append the script to `~/.zshrc`, where completion fails with `command not found: compdef` unless `compinit` ran before it.
 - After a write that Clockify answered with a 4xx, the error gives the next step for that error after the advice to read the record back. For a name that exists it says to look for an archived holder of the name. A row of `batch` does the same. Both gave only the read-back.
 - `reports weekly` shows the hours of every day. Clockify gives 0 for a day whose time has no amount, so the days did not add up to the hours of the week. The command now adds up the days of the groups below ([`report-surface-summary-weekly.json`](../spec/evidence/recordings/report-surface-summary-weekly.json), rows 125 and 128).
 - `stop` says what to do when Clockify refuses to stop a timer because its project was archived after the start: the timer still runs, and `clk115 stop --project <project>` sets another project and stops it. It printed only Clockify's sentence.
 - `stop` with `--project`, `--task`, `--tag` or `--description` warns when Clockify took an archived tag off the timer. It does so for a member and a team manager, and answers 200.
-- `clk115 help projects delete` prints the help of that command. It printed the help of `projects`, also for a word that does not exist. An unknown command after `help` is a usage error (exit 2).
-- The help of `completion` writes the zsh script to a file in `fpath`. It said to append the script to `~/.zshrc`, where completion fails with `command not found: compdef` unless `compinit` ran before it.
 - `timeoff submit --half-day-period FIRST_HALF` asks for half a day also without `--half-day`. It sent `isHalfDay: false`.
 - `clk115 apply` names the change that stopped the plan and the reason, such as `Change "k1" was not applied (entry_approved).`, and says how to go on without it, also after a creation whose outcome stays uncertain. For a refused change it said only that it may have applied.
 - The help of `webhooks recover` says that the deliveries of a recent outage, which Clockify still repeats, need `--status RETRYING`.

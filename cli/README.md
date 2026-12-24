@@ -142,12 +142,12 @@ In `json` and `ndjson`, an error goes to stderr as `{"ok": false, "error": "..."
 - A failed read before a write can be retried when `retryable` is true.
 - A raw response that cannot be printed exits 1 with its HTTP status.
 
-The delete of a project, client or task first archives it or marks it done. If the delete then fails, the command exits
-1. The error has `completedStage` (`archived` or `marked_done`) and a `next` command that shows the record. For clients
 On a terminal, the delete of an active project, client or task asks first, with the name. Every answer but `y` or `yes`
 changes nothing and exits 1. A script is not asked: with `--yes`, with `--json` or `--output ndjson`, or when standard
 input or standard error is not a terminal, the command deletes at once, as every other delete does.
 
+The delete of a project, client or task first archives it or marks it done. If the delete then fails, the command exits
+1. The error has `completedStage` (`archived` or `marked_done`) and a `next` command that shows the record. For clients
 and projects, `archiveAction` is `archived_by_call` or `already_archived`. Your concurrent edits stay.
 
 `status` reports `timerState`. It is `idle` only when Clockify returned a list with no running entry of yours. With
@@ -454,7 +454,12 @@ Each row gets one result line with `index`, `id`, `operation`, `outcome` and `da
 `clk115 skill install` copies the skills of this version, with the references that each `SKILL.md` links to, into
 `.claude/skills`. `--personal` uses your home directory, `--dir` another directory, and `--force` replaces a changed
 skill. The command refuses a skill directory, `references` directory or file that is a symbolic link. The directories
-above can be links. Claude Code can also get the skills and the MCP server as one plugin:
+above can be links.
+
+Claude Code can also get the skills as a plugin that connects the MCP server. The plugin does not install the server or
+the CLI. First install `@apet97/clockify115-cli` and `@apet97/clockify115-mcp`, which gives the commands `clk115` and
+`clockify115-mcp`, and run `clk115 auth login`, as in
+[Connect an agent](../docs/recipes.md#connect-an-agent). Then:
 `/plugin install clockify115 --marketplace apet97/clockify-ts-sdk`.
 
 ## The raw API
