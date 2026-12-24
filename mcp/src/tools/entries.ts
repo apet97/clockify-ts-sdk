@@ -21,6 +21,7 @@ import {
 import { newEntryBillable } from "./billable.js";
 import { droppedFromEntry } from "./kept-flags.js";
 import { pageWithMeta } from "./paging.js";
+import { userRefHelpers } from "./user-refs.js";
 import { checkBounds, instantMs, workedInterval } from "./worked-interval.js";
 
 /** What a person who confirms a deletion has to see: an ID says nothing to them. A caller may delete an entry that they cannot read. */
@@ -34,7 +35,8 @@ async function entryInWords(ctx: Context, timeEntryId: string) {
             projectId ? client.projects.get({ workspaceId, projectId }).catch(() => undefined) : undefined,
         ]);
         return {
-            person: (me?.id === userId ? me?.name : undefined) ?? userId, description: entry.description,
+            person: (me?.id === userId ? me?.name : (await userRefHelpers(ctx).listUsers().catch(() => [])).find(({ id }) => id === userId)?.name) ?? userId,
+            description: entry.description,
             start: timeInterval?.start, end: timeInterval?.end, duration: timeInterval?.duration, project: project?.name ?? projectId,
         };
     } catch {

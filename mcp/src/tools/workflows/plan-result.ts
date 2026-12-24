@@ -1,3 +1,5 @@
+import { clockifyErrorDetail, isClockifyApiError } from "@apet97/clockify115-sdk/errors";
+import { createClockifyLag } from "@apet97/clockify115-sdk/lag";
 import { MutationPlanError, PlanJournalError, previousPlanValues, type PlannedChange, type PlanProgress, type WorkspacePlan } from "@apet97/clockify115-sdk/plan";
 import type { Workspace } from "@apet97/clockify115-sdk/scoped-client";
 
@@ -64,10 +66,31 @@ export function planInWords(plan: WorkspacePlan): { changes: number; each: { cha
 
 type Step = Pick<PlanProgress, "key" | "action" | "status" | "entityId" | "candidate">;
 
+/** MCP clients give a call up after 60 seconds. */
+const ANSWER_WITHIN_MS = 45_000;
+const LONG_WAIT_MS = 10_000;
+
 /**
- * Publishes only progress committed by the SDK. No raw responses, credential data or arbitrary exceptions from a
- * failed subrequest enter the receipt.
+ * After an uncertain create, the SDK waits 5 and 30 seconds to be sure that no record appears, sends the create again, and
+ * does the same after a second uncertain answer. The long wait starts only when it ends in time for the client. Without
+ * it the search has no result, so the step stays uncertain and is not sent again.
  */
+function lagWithinCall() {
+    const started = Date.now();
+    return createClockifyLag({
+        sleep: async (ms) => {
+            if (ms >= LONG_WAIT_MS && Date.now() - started + ms > ANSWER_WITHIN_MS) throw new Error("The wait does not fit into this call.");
+            await new Promise((resolve) => { setTimeout(resolve, ms); });
+        },
+    });
+}
+
+/** Clockify's own sentence about a refused step. Nothing else of a failed request enters the receipt. */
+function clockifySaid(err: unknown): string {
+    return isClockifyApiError(err) && err.statusCode !== undefined && err.statusCode < 500 ? ` Clockify answered ${err.statusCode}: ${clockifyErrorDetail(err)}` : "";
+}
+
+/** Publishes only progress committed by the SDK. */
 export async function executeReviewedPlan(ws: Workspace, plan: WorkspacePlan, budget: number) {
     const changed: ChangeSet = {};
     const results: Step[] = [];
@@ -84,7 +107,7 @@ export async function executeReviewedPlan(ws: Workspace, plan: WorkspacePlan, bu
     };
 
     try {
-        const outcome = await ws.apply(plan, { budget, onProgress });
+        const outcome = await ws.apply(plan, { budget, onProgress, lag: lagWithinCall() });
         if (outcome.complete) {
             const { applied, skipped, unchanged } = outcome;
             return successResult(tool, { plan_id, complete: true, applied, skipped, unchanged, results },
@@ -92,7 +115,7 @@ export async function executeReviewedPlan(ws: Workspace, plan: WorkspacePlan, bu
         }
         const last = outcome.results.at(-1);
         const reconcile = last?.status === "reconcile";
-        const message = reconcile ? "The last mutation may have succeeded. Its outcome must be reconciled." : "A planned change was not applied.";
+        const message = (reconcile ? "The last mutation may have succeeded. Its outcome must be reconciled." : "A planned change was not applied.") + clockifySaid(last?.error);
         return errorResult(tool, new PartialWorkflowError(message, last?.error ?? new GuidedError("conflict", message, {
             retryable: false, hint: "Inspect the affected record. Do not repeat this write.",
         }), changed, { plan_id, complete: false, results }), {

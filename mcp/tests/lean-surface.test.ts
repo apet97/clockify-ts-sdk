@@ -296,8 +296,11 @@ describe("static discovery and delegation", () => {
                 0,
             );
             expect(bytes).toBeLessThanOrEqual(12_000);
+            expect((await search("run a summary report by project for last week")).map((match) => match.inputSchema !== undefined).indexOf(false)).toBe(1);
             const omitted = matches.filter((match) => !match.inputSchema);
             expect(omitted.length).toBeGreaterThan(0);
+            // A match after the first one without a schema is less likely the tool, and its schema would cost as much.
+            expect(matches.slice(matches.indexOf(omitted[0]!))).toEqual(omitted);
             for (const match of omitted) {
                 expect(match.describe).toBe(match.tool);
                 const [exact] = await search(match.tool);
