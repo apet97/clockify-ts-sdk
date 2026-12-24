@@ -27,6 +27,7 @@ import { GuidedError } from "../workspace-diagnostics.js";
 import { collectPagedList, pageWithMeta } from "./paging.js";
 import { clarifyResult } from "./resolve-clarify.js";
 import { resolveOneUser } from "./user-refs.js";
+import { checkBounds } from "./worked-interval.js";
 
 const PUBLICATION_SCAN_PAGES = policy.paging.toolPublish;
 const PUBLISH_NOTICE = "Publishing this window includes all other drafts for the same user.";
@@ -294,6 +295,7 @@ export function registerSchedulingTools(server: McpServer, ctx: Context): void {
         },
         {
             preview: async (args) => {
+                checkBounds(args);
                 const u = await resolveOneUser(ctx, "clockify_scheduling_assignments_create", "schedule", args.userId);
                 if (!u.ok) return u.result;
                 const p = await resolveEntityRef(
@@ -653,6 +655,7 @@ export function registerSchedulingTools(server: McpServer, ctx: Context): void {
         },
         {
             preview: async (args) => {
+                checkBounds(args);
                 const { extra, ...fields } = args;
                 const request = defined({
                     ...extra,
