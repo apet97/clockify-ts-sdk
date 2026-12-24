@@ -30,9 +30,8 @@ const client = createClockifyClient({ apiKey, ...(environment && { environment }
 
 const rows = readFileSync(file, "utf8").split("\n").filter(Boolean).map((line) => JSON.parse(line) as Row);
 // Clockify cuts off the parts of a second, so a row matches its entry by whole seconds.
-const seconds = (time: string | null | undefined) => Math.floor(Date.parse(time ?? "") / 1000);
-const key = (start: string, end: string | null | undefined, description: string | null) =>
-    JSON.stringify([seconds(start), seconds(end), description ?? ""]);
+const seconds = (time: string) => Math.floor(Date.parse(time) / 1000);
+const work = (start: string, description: string | null) => JSON.stringify([seconds(start), description ?? ""]);
 
 const times = rows.flatMap(({ start, end }) => [Date.parse(start), Date.parse(end)]);
 // Clockify reads the bounds of this list in the time zone of the key's owner. These bounds hold the rows in every time zone.
@@ -42,24 +41,35 @@ const range = entryListBounds({
 });
 const { id: userId } = await client.users.getCurrentUser();
 const listEntries = client.timeEntries.listForUser.bind(client.timeEntries);
-const present = new Set<string>();
+// The ends of the entries with the same start and description. A row whose end was corrected finds its old entry here.
+const ends = new Map<string, string[]>();
+const add = (key: string, end: string) => ends.set(key, [...(ends.get(key) ?? []), end]);
 for await (const { timeInterval, description } of iterAll(listEntries, { workspaceId, userId, ...range })) {
-    present.add(key(timeInterval.start, timeInterval.end, description));
+    if (timeInterval.end) add(work(timeInterval.start, description), timeInterval.end);
 }
 
 for (const [index, row] of rows.entries()) {
-    if (present.has(key(row.start, row.end, row.description))) {
+    const key = work(row.start, row.description);
+    const there = ends.get(key) ?? [];
+    if (there.some((end) => seconds(end) === seconds(row.end))) {
         console.log(`row ${index}: already there`);
         continue;
     }
+    if (there.length > 0) {
+        // A second entry beside the first would count the hours twice.
+        console.error(`row ${index}: not sent, already there with the end ${there.join(" and ")}. Correct that entry in Clockify.`);
+        process.exitCode = 1;
+        continue;
+    }
     if (!apply) {
+        add(key, row.end);
         console.log(`row ${index}: would be created`);
         continue;
     }
     try {
         // Clockify's own rate-limit refusal is not applied, so it is sent again after a pause; nothing else is.
         const { id } = await resendRefusedWrite(() => client.timeEntries.create({ workspaceId, body: row }));
-        present.add(key(row.start, row.end, row.description));
+        add(key, row.end);
         console.log(`row ${index}: created ${id}`);
     } catch (error) {
         const unknown = classifyWriteOutcome(error) !== "definitely-failed" && !isClockifyRateLimitRefusal(error);
