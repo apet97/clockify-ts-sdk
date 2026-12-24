@@ -43,7 +43,7 @@ vi.mock("../src/remote/context.js", async () => {
 vi.mock("../src/remote/migrations.js", () => ({ migrateDatabase: async () => [], verifyDatabaseMigrations: async () => {} }));
 vi.mock("../src/remote/confirmations.js", () => ({ pruneExpiredConfirmations: async () => 0 }));
 vi.mock("../src/http.js", async (importOriginal) => {
-    const original = await importOriginal<typeof import("../src/http.js")>();
+    const original = await importOriginal<typeof HttpModule>();
     return {
         ...original,
         createClockifyMcpHttpHandler(options: Parameters<typeof original.createClockifyMcpHttpHandler>[0]) {
@@ -62,6 +62,7 @@ vi.mock("../src/http.js", async (importOriginal) => {
 });
 
 import { main } from "../src/http-main.js";
+import type * as HttpModule from "../src/http.js";
 
 const MODES = {
     "api-key": {
