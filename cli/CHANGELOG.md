@@ -53,6 +53,7 @@ Next release: 1.0.0, released with SDK 1.0.0, because of the breaking changes be
 
 ### Fixed
 
+- The `clockify-sdk` skill names `createClockifyClient` and the import path of each function that it uses. `searchOperations`, `callOperation`, `resendRefusedWrite` and three more are no exports of the package root, so the obvious import failed.
 - The README, the recipe and the marketplace text say that the Claude Code plugin starts an MCP server that you install first. They said that the plugin gives the server itself, so somebody who ran only `/plugin install` had a server that could not start.
 - The `clockify-cli` skill gives the quota of a Free workspace, 30 requests an hour, at `rate_limited`. It stood at `rate_limited_retry_after`, a code that the 429 of Clockify does not give, and without the number.
 - `reports weekly` shows the hours of every day. Clockify gives 0 for a day whose time has no amount, so the days did not add up to the hours of the week. The command now adds up the days of the groups below ([`report-surface-summary-weekly.json`](../spec/evidence/recordings/report-surface-summary-weekly.json), rows 125 and 128).

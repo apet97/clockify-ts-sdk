@@ -11,6 +11,7 @@ npm install @apet97/clockify115-sdk
 
 Until 1.0.0 is released, npm has SDK 0.14.0, without some of the names below. For `main`, run `npm ci && make sdk-codegen && npm run build && npm pack -w wrapper -w testkit` in a checkout and install the `.tgz` files.
 
+`createClockifyClient()` from `@apet97/clockify115-sdk` makes the `client` with the key in `CLOCKIFY_API_KEY`.
 Every API operation is a typed method on a resource, such as `client.projects.list({ workspaceId })`. The client retries
 reads, also after a rate limit, and waits as long as `Retry-After` or `X-RateLimit-Reset` asks, up to one minute. It never
 repeats a write by itself.
@@ -28,7 +29,7 @@ zone code or an import loop:
 ## Find the operation
 
 The catalog has the input schema and the effect of all 175 operations. `callOperation` checks the input before it
-sends anything.
+sends anything. These functions are in `@apet97/clockify115-sdk/operations`.
 
 ```ts sdk-include=operation-catalog.ts
 for (const { name, effect, method, path } of searchOperations("list projects").slice(0, 3)) {
@@ -65,17 +66,16 @@ An update of a finished time entry without `end` turns it into a running timer. 
 const listEntries = client.timeEntries.listForUser.bind(client.timeEntries);
 ```
 
-Clockify reads `start` and `end` of this list in the time zone of the key's owner and ignores the `Z`. For the entries of
-a period, call `ws.entries.inPeriod({ users, period })` on `client.workspace(workspaceId)`, with
-`period: localPeriod("2026-12-15", { timeZone, period: "month" })`. For your own loop, send `entryListBounds(period)` and
-keep the entries that pass `entryStartsIn(entry, period)`. All three are in `@apet97/clockify115-sdk/dates`. The bounds are
-instants with `Z` or an offset, and `end` is exclusive.
+Clockify reads `start` and `end` of this list in the time zone of the key's owner and ignores the `Z`.
+`ws.entries.inPeriod` handles that. For your own loop, send `entryListBounds(period)` and keep the entries that pass
+`entryStartsIn(entry, period)`, both from `@apet97/clockify115-sdk/dates`.
 
 ## Write in bulk
 
 A write that fails without an answer can have applied. Call `classifyWriteOutcome` before you repeat it, and make the
-job recognize the records that it wrote before. A write that Clockify refused for its own rate limit was not applied:
-`resendRefusedWrite` sends it again after a pause.
+job recognize the records that it wrote before. A write that Clockify refused for its rate limit was not applied:
+`resendRefusedWrite` (from `/write-outcome`) sends it again after a pause, and `isClockifyRateLimitRefusal` (from
+`/errors`) recognizes it.
 
 ```ts sdk-include=bulk-import.ts
     } catch (error) {
