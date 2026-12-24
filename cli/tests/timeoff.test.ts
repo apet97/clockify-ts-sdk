@@ -279,7 +279,7 @@ describe("timeoff submit", () => {
     it("asks for half a day when only --half-day-period is given", async () => {
         const { client, calls } = makeClient();
         await makeProgram(registerTimeOffCommand, client).parseAsync([
-            "node", "clk115", "--json", "timeoff", "submit", "--policy", "pol-1", "--start", HOURS_START, "--days", "1", "--half-day-period", "second_half",
+            "node", "clk115", "--json", "timeoff", "submit", "--policy", "0000000000000000000000d1", "--start", HOURS_START, "--days", "1", "--half-day-period", "second_half",
         ]);
         expect(calls.submits[0]?.body).toMatchObject({ timeOffPeriod: { isHalfDay: true, halfDayPeriod: "SECOND_HALF" } });
     });
