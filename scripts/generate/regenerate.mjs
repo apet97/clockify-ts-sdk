@@ -16,14 +16,17 @@ const PASSES = 4;
 
 /**
  * In this order, because each step reads what the steps before it wrote. The build refuses a model that names an older registry of
- * recordings, so the model comes first; the steps that write it read no build. The last step counts the documents.
+ * recordings, so the model comes first; the steps before the build read no build. The list of operations comes before their parity,
+ * which stops at an operation that is not in the list. The last step counts the documents.
  */
 export const STEPS = [
     "npm run --silent model:refusals",
     "npm run --silent model:roles",
     "npm run --silent model:generate",
-    "make -s sdk-wrapper-build",
-    "make -s readme-tables error-docs troubleshooting",
+    "node scripts/spec/spec-corrections.mjs --write",
+    "node scripts/generate-capabilities.mjs",
+    "node scripts/generate-testkit-fixtures.mjs",
+    "make -s sdk-wrapper-build openapi-operations operation-parity mcp-tool-schemas helper-operations readme-tables error-docs troubleshooting",
     "node scripts/emulator-agreement.mjs --write",
     "node scripts/twin/coverage.mjs --write",
     "node scripts/twin/live-agreement.mjs --write",
@@ -73,7 +76,7 @@ function checkoutState() {
 if (isDirectInvocation(process.argv[1], import.meta.filename)) {
     try {
         const files = regenerate();
-        console.log(files.length ? files.length + " files written:\n  " + files.join("\n  ") : "No change: every generated file fits its sources.");
+        console.log(files.length ? files.length + " files written:\n  " + files.join("\n  ") : "No change: every file that these steps write fits its sources.");
     } catch (error) {
         console.error(error.message);
         process.exitCode = 1;

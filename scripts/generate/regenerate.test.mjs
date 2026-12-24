@@ -36,8 +36,18 @@ test("a step that fails stops the run, and the message names it and the way on",
 });
 
 test("each pass builds the SDK after the model, which the build checks, and before the steps that read the build", () => {
-    const build = STEPS.indexOf("make -s sdk-wrapper-build");
-    assert.deepEqual(STEPS.slice(0, build).map(step => step.split(" ").at(-1)), ["model:refusals", "model:roles", "model:generate"]);
+    const build = STEPS.findIndex(step => step.startsWith("make -s sdk-wrapper-build"));
+    assert.deepEqual(STEPS.slice(0, 3).map(step => step.split(" ").at(-1)), ["model:refusals", "model:roles", "model:generate"]);
+    const reads = STEPS.findIndex(step => /emulator|twin/.test(step));
+    assert.ok(build > 2 && build < reads, "build " + build + ", first reader " + reads);
+});
+
+test("a step writes each file that a gate of contract-gates compares with its sources", () => {
+    const makefile = readFileSync(new URL("../../Makefile", import.meta.url), "utf8").replace(/\\\n/g, " "), gates = /^contract-gates:(.*)$/m.exec(makefile)[1].split(/\s+/);
+    const written = STEPS.filter(step => step.startsWith("make ")).flatMap(step => step.split(" ").slice(2));
+    const compared = gates.filter(gate => gate.endsWith("-drift")).map(gate => gate.slice(0, -"-drift".length)).filter(name => new RegExp("^" + name + ":", "m").test(makefile));
+    assert.ok(compared.includes("operation-parity") && compared.includes("readme-tables"), compared.join(", "));
+    assert.deepEqual(compared.filter(name => !written.includes(name)), []);
 });
 
 test("the first pass always builds, so an old build cannot answer that nothing changed", () => {

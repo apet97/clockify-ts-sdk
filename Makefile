@@ -6,7 +6,7 @@
 	sdk-codegen-test codegen-determinism build-determinism generated-edit-check \
 	error-docs error-docs-drift error-registry \
 	troubleshooting troubleshooting-drift openapi-operations openapi-operations-drift \
-	operation-parity operation-parity-drift mcp-tool-manifest mcp-tool-manifest-drift \
+	helper-operations helper-operations-drift operation-parity operation-parity-drift mcp-tool-manifest mcp-tool-manifest-drift \
 	mcp-tool-manifest-drift-run mcp-tool-schemas mcp-schema-parity operation-coverage-run \
 	openapi-lint pagination-coverage service-routing-matrix \
 	official-openapi-drift official-openapi-fetch \
@@ -37,11 +37,10 @@ help:
 	'  make perfect-live  live-differential  mcp-remote-live-proof' \
 	'' \
 	'Regenerate committed truth surfaces:' \
-	'  npm run regenerate    What follows from the recordings and the behaviour model, in the right order.' \
-	'  node scripts/generate-capabilities.mjs    wrapper/internal/capability-data.ts' \
+	'  npm run regenerate    Every file that follows from the model, the corrected spec, the recordings and the tools, in the right order.' \
 	'  node scripts/live/write-errors-claims.mjs <recording>    testkit/emulator-write-refusals.mjs' \
-	'  make sdk-codegen  openapi-operations  operation-parity  mcp-tool-manifest' \
-	'  make mcp-tool-schemas  error-docs  troubleshooting  readme-tables  llms' \
+	'  node scripts/capability-coverage.mjs --refresh    The coverage table of docs/capabilities.md and its report' \
+	'  make pack-snapshot    The lists of packed files (.packsnapshot), after a file was added or removed.' \
 	'' \
 	'Every leaf target is listed in .PHONY above.'
 

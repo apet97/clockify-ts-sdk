@@ -81,7 +81,7 @@ Run them from the repository root. Use Node 22.13 or later.
 | `wrapper/docs/resources/**` | The synced SDK, `wrapper/scripts/gen-resource-docs.ts` | `make sdk-codegen` | none |
 | Tables between markers in the README files | `scripts/update-readme-tables.mjs` | `make readme-tables` | `make readme-tables-drift` |
 
-After a new, changed or deleted recording: `npm run evidence:register`, then `npm run regenerate`. It runs the generators in their order (refusals, roles, model, the build of the SDK that the twin reads, documents, agreement, coverage, live agreement, `llms.txt`) until nothing changes. `make help` names the other generated files.
+`npm run regenerate` runs the generators in their order until nothing changes. Run it after a change of a recording, the model, the corrected spec, an MCP tool, a CLI command or an SDK helper. It writes the files of this table, and also the lists of operations, MCP tools and helpers, the capability data and `spec/handover/`. After a new, changed or deleted recording, run `npm run evidence:register` first. [How to make a recording](docs/maintainers/twin-and-spec.md#make-a-recording).
 
 ## Delivery
 
