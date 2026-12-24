@@ -61641,9 +61641,24 @@
       "$ref": "#/components/schemas/CostRateDtoV1"
      },
      "currency": {
-      "description": "Currency returned by GET /projects/{projectId} with hydrated=true.",
+      "description": "Currency of the project, only in an answer with hydrated=true.",
       "nullable": true,
-      "type": "string"
+      "properties": {
+       "code": {
+        "description": "Currency code.",
+        "example": "USD",
+        "type": "string"
+       },
+       "id": {
+        "description": "Currency identifier.",
+        "type": "string"
+       }
+      },
+      "required": [
+       "code",
+       "id"
+      ],
+      "type": "object"
      },
      "customFields": {
       "description": "Hydrated project custom fields, returned with hydrated=true.",

@@ -15,6 +15,7 @@ Each breaking change since the versions on npm (SDK 0.14.0, CLI 0.2.0, MCP 0.2.0
 | `report.totals.length` or a loop over `totals` of a detailed or weekly report <!-- `totals` of a detailed and a weekly report can be `null` --> | `report.totals ?? []`: Clockify answers `null` for an old period without time. |
 | `row.id`, `row.get_id` or `row.locked` of a detailed or an expense report <!-- The row of an expense report (`ExpenseReportDtoV1 --> | `row._id` and `row.isLocked`, or `detailedRowId(row)`. The old names were always `undefined`. |
 | `totals` of the attendance report as a list <!-- The `totals` of the attendance report are one objec --> | One object: `report.totals?.entriesCount`. |
+| `Project.currency` as text <!-- `Project.currency` is `{ id, code }` or `null`, as  --> | `project.currency?.code`, with `hydrated: true`. |
 | A stream or another value in an upload field, in a project without `@types/node` <!-- An upload field takes --> | `await request.blob()`, or a `Uint8Array`. |
 | `page` or `limit` as a string in `timeOffPolicies.list` and the entity-change lists <!-- `page` of `timeOffPolicies.list`, and `page` and --> | A number: `page: 1`. |
 | `tagIds` and `taskId` in a time-entry delivery payload <!-- The payload types of time-entry deliveries no lo --> | `entry.tags` and `entry.task`. Only `TIME_ENTRY_SPLIT` has the two IDs. |

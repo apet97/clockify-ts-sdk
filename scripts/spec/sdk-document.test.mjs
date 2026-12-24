@@ -85,6 +85,13 @@ test("the totals of an attendance report are one object", () => {
     for (const totals of sent.filter(totals => "capacity" in totals)) for (const key of Object.keys(totals)) assert.ok(properties[key], "totals." + key);
 });
 
+test("the currency of a hydrated project is an object with its ID and its code", () => {
+    const sent = replies("getProjectById", "getWorkspaceProjects").flat().map(project => project.currency).filter(currency => currency != null);
+    assert.ok(sent.length > 20, "recorded currencies: " + sent.length);
+    for (const currency of sent) assert.deepEqual(Object.keys(currency).sort(), ["code", "id"]);
+    assert.deepEqual([schemas.Project.properties.currency.type, schemas.Project.properties.currency.required], ["object", ["code", "id"]]);
+});
+
 test("the role of a listed user takes the values that the recordings show", () => {
     const role = deref(schemas.UserDtoV1.properties.roles.items);
     const recorded = new Set(rows().filter(row => row.operationId === "findWorkspaceUsers" && Array.isArray(row.response))
