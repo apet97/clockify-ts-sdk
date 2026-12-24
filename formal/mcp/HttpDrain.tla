@@ -121,9 +121,8 @@ Sigterm ==
     /\ spc' = "closing"
     /\ UNCHANGED <<deadline, rpc, sock, arrivedAfterDrain, admittedAfterDrain, cut>>
 
-HandlerRunning(r) ==
-    \/ Live(r)
-    \/ rpc[r] \in {"rejected", "failed"} /\ sock[r] = "open"
+\* The handler of a refused request ends before its socket: the rest of the body has a second to arrive.
+HandlerRunning(r) == Live(r)
 
 HandlersIdle ==
     /\ spc = "closing" /\ ~REVERT_F5

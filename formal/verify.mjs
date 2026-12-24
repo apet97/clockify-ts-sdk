@@ -1576,7 +1576,7 @@ const COVERAGE = [
     ["mcp/src/http-main.ts", "shutdown, beginBoundedShutdown, createHandlerTracker, closeServer", DRAIN, "Sigterm, HandlerRunning, HandlersIdle, CloseResolved, CloseFallback, ServiceClose, PoolEnd, Deadline"],
     ["mcp/src/http.ts", "createClockifyMcpHttpHandler, isReady, currentReadiness, setReady, close, dispatchHttpRequest, cachedReadiness", DRAIN, "Arrive, AuthDone, ProbeDone"],
     ["mcp/src/http-mcp-post.ts", "createMcpPostPipeline, handle, serveAdmittedMcpPost", DRAIN, "AuthDone, ProbeDone, DbStep, Work"],
-    ["mcp/src/http-node.ts", "toClockifyMcpNodeHandler", DRAIN, "Arrive, ClientDisconnect, HandlerRunning"],
+    ["mcp/src/http-node.ts", "toClockifyMcpNodeHandler, endRefusedRequest, endStalledResponse", DRAIN, "Arrive, Finish, ClientDisconnect, HandlerRunning"],
 ];
 const COVERED_FILES = [...new Set([...COVERAGE.map(([file]) => file), ...ANCHORS.map(anchor => anchor.file)])];
 // The generated runtime is untracked; generatedRequestMatches ties it to the pinned emitter.
