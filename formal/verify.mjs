@@ -390,6 +390,8 @@ const MUTANT_RUNS = [
         "assumption A6 broken: closeServer's own SHUTDOWN_DEADLINE_MS timer fires before the process.exit(1) deadline"),
     m("mut-no-last-cut", DRAIN, "mcp/drain-current.cfg", { MUT_NoLastCut: "TRUE" }, "IdleDrainEnds",
         "http-main.ts closeServer waits for `closed` without LAST_CONNECTIONS_MS: a client with half a header or a kept socket holds the drain until the deadline"),
+    m("mut-no-body-cut", DRAIN, "mcp/drain-current.cfg", { MUT_NoBodyCut: "TRUE" }, "IdleDrainEnds",
+        "http-main.ts closeServer without LAST_BODIES_MS: a client that never sends the rest of an accepted body holds the drain until the deadline"),
 ];
 
 const DEEP_RUNS = [
@@ -1489,7 +1491,7 @@ const ANCHORS = [
         "if (server) await closeServer(server, handlers);",
         "await service?.close();",
         "await pool?.end();",
-        "const handlerDone = handlers.enter();\n            void nodeHandler(boundedRequest, response).catch(() => {",
+        "const handlerDone = handlers.enter(request);\n            void nodeHandler(boundedRequest, response).catch(() => {",
         "}).finally(handlerDone);",
     ]),
     a("mcp/src/http-main.ts", "process deadline armed synchronously after shutdown() queues the drain (Deadline; A6)", [
@@ -1498,17 +1500,19 @@ const ANCHORS = [
             "            const deadline = setTimeout(() => {",
         "process.exit(1);\n            }, SHUTDOWN_DEADLINE_MS);",
     ]),
-    a("mcp/src/http-main.ts", "closeServer: wait for handlers, then briefly for connections, force-close last (HandlersIdle, CloseResolved, LastCut; F5)", [
-        "active -= 1;\n                if (active > 0) return;",
-        "if (active === 0) return Promise.resolve();",
+    a("mcp/src/http-main.ts", "closeServer: wait for handlers, then briefly for connections, force-close last (HandlersIdle, DropIncomplete, CloseResolved, LastCut; F5)", [
+        "if (!running.delete(request) || running.size > 0) return;",
+        "if (running.size === 0) return Promise.resolve();",
+        "for (const request of running) if (!request.complete) request.destroy();",
         "async function closeServer(server: Server, handlers: HandlerTracker): Promise<void> {\n" +
             "    const closed = new Promise<void>((resolve) => {\n" +
             "        server.close(() => {",
         "server.closeIdleConnections();\n    const lastCut = performance.now() + SHUTDOWN_DEADLINE_MS - LAST_CONNECTIONS_MS;",
         "timer = setTimeout(resolve, ms);",
+        "const lastBodies = setTimeout(() => { handlers.dropIncomplete(); }, LAST_BODIES_MS);",
         "await Promise.race([handlers.idle(), wait(SHUTDOWN_DEADLINE_MS)]);\n        server.closeIdleConnections();",
         "await Promise.race([closed, wait(Math.min(LAST_CONNECTIONS_MS, lastCut - performance.now()))]);",
-        "} finally {\n        clearTimeout(timer);\n    }\n    server.closeAllConnections();\n}",
+        "} finally {\n        clearTimeout(timer);\n        clearTimeout(lastBodies);\n    }\n    server.closeAllConnections();\n}",
     ]),
 ];
 function a(file, model, fragments) {
@@ -1576,7 +1580,7 @@ const COVERAGE = [
     ["mcp/src/remote/context.ts", "createPostgresContextResolver", CONFIRM, "Load"],
     ["mcp/src/remote/sql.ts", "withTransaction", CONFIRM, "IssueLock, IssueCommit, AdminCommit"],
     ["mcp/migrations/001_remote.sql", "mcp_principals, mcp_credentials, mcp_confirmations", CONFIRM, "Row, OwnerMatch"],
-    ["mcp/src/http-main.ts", "shutdown, beginBoundedShutdown, createHandlerTracker, closeServer", DRAIN, "Sigterm, HandlerRunning, HandlersIdle, CloseResolved, LastCut, CloseFallback, ServiceClose, PoolEnd, Deadline"],
+    ["mcp/src/http-main.ts", "shutdown, beginBoundedShutdown, createHandlerTracker, closeServer", DRAIN, "Sigterm, HandlerRunning, HandlersIdle, DropIncomplete, CloseResolved, LastCut, CloseFallback, ServiceClose, PoolEnd, Deadline"],
     ["mcp/src/http.ts", "createClockifyMcpHttpHandler, isReady, currentReadiness, setReady, close, dispatchHttpRequest, cachedReadiness", DRAIN, "Arrive, AuthDone, ProbeDone"],
     ["mcp/src/http-mcp-post.ts", "createMcpPostPipeline, handle, serveAdmittedMcpPost", DRAIN, "AuthDone, ProbeDone, DbStep, Work"],
     ["mcp/src/http-node.ts", "toClockifyMcpNodeHandler, endRefusedRequest, endStalledResponse", DRAIN, "Connect, Arrive, Finish, ClientDisconnect, HandlerRunning"],

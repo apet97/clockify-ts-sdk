@@ -185,6 +185,20 @@ describe.each(Object.keys(MODES) as (keyof typeof MODES)[])("SIGTERM in %s mode"
         expect(await stopped()).toBeLessThan(3_000);
     });
 
+    it("answers a running request whose body arrives late, and does not wait without an end for one that never arrives", async () => {
+        const body = JSON.stringify({ jsonrpc: "2.0", id: 1, method: "initialize", params: {
+            protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "test", version: "1" } } });
+        const late = await open(post(mode.accepted, body.length) + body.slice(0, 20));
+        await open(post(mode.accepted, body.length) + body.slice(0, 20));
+        process.emit("SIGTERM");
+        await new Promise((resolve) => { setTimeout(resolve, 3_000); });
+        expect(log).not.toContain('"phase":"stopped"');
+        late.write(body.slice(20));
+        const [answer] = await once(late, "data") as [Buffer];
+        expect(answer.toString()).toMatch(/^HTTP\/1\.1 200 /);
+        expect(await stopped()).toBeLessThan(4_000);
+    }, 15_000);
+
     it("gives a slow reader the whole answer of a running request, whatever the other connections do", async () => {
         let entered!: () => void;
         let finish!: () => void;

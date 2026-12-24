@@ -146,7 +146,7 @@ These hold whatever a garbage collector takes, at any step, for typed calls, `cl
 | P17 · `NoAdmissionAfterDrain` | Even a request already awaiting readiness cannot become admitted after readiness is revoked. |
 | P18 · `AdmittedRequestsDrain` | The service never force-closes an open admitted connection before its process deadline. A peer can disconnect independently. |
 | P19 · `PoolOutlivesAdmitted` | Pool shutdown never overlaps admitted work that may use it, under A7. |
-| `IdleDrainEnds` | While no handler runs, the drain always has a next step that waits for no client, so it ends before the process deadline. |
+| `IdleDrainEnds` | While no handler runs, or only handlers that wait for a body, the drain always has a next step that waits for no client, so it ends before the process deadline. |
 
 ## API-key admission and previews
 

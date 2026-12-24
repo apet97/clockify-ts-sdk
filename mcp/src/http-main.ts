@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { createServer, type Server } from "node:http";
+import { createServer, type IncomingMessage, type Server } from "node:http";
 import { parseArgs } from "node:util";
 
 import { isParseArgsError, resolvesToModule } from "./direct-invocation.js";
@@ -41,6 +41,8 @@ CLOCKIFY_MCP_UNATTENDED=true asks no person before a delete or a privileged writ
 const SHUTDOWN_DEADLINE_MS = 25_000;
 /** How long a connection may stay open after the last running request of a drain, so that a client can read why it was refused. */
 const LAST_CONNECTIONS_MS = 1_000;
+/** How long the body of a running request may still arrive in a drain. Such a request has changed nothing yet. */
+const LAST_BODIES_MS = 5_000;
 const EXPIRED_CONFIRMATION_CLEANUP_MS = 60_000;
 const EXPIRED_CONFIRMATION_CLEANUP_BATCH = 10_000;
 const DEFAULT_PORT = 3000;
@@ -279,7 +281,7 @@ export async function main(
                 destroy: () => request.destroy(),
                 [Symbol.asyncIterator]: () => request[Symbol.asyncIterator](),
             };
-            const handlerDone = handlers.enter();
+            const handlerDone = handlers.enter(request);
             void nodeHandler(boundedRequest, response).catch(() => {
                 if (!response.destroyed) {
                     try {
@@ -741,32 +743,33 @@ async function listen(server: Server, port: number, host: string): Promise<void>
 }
 
 interface HandlerTracker {
-    enter(): () => void;
+    enter(request: IncomingMessage): () => void;
     idle(): Promise<void>;
+    /** Ends each running request whose body has not arrived. */
+    dropIncomplete(): void;
 }
 
 function createHandlerTracker(): HandlerTracker {
-    let active = 0;
+    const running = new Set<IncomingMessage>();
     let waiters: Array<() => void> = [];
     return {
-        enter() {
-            active += 1;
-            let done = false;
+        enter(request) {
+            running.add(request);
             return () => {
-                if (done) return;
-                done = true;
-                active -= 1;
-                if (active > 0) return;
+                if (!running.delete(request) || running.size > 0) return;
                 const release = waiters;
                 waiters = [];
                 for (const resolve of release) resolve();
             };
         },
         idle() {
-            if (active === 0) return Promise.resolve();
+            if (running.size === 0) return Promise.resolve();
             return new Promise<void>((resolve) => {
                 waiters.push(resolve);
             });
+        },
+        dropIncomplete() {
+            for (const request of running) if (!request.complete) request.destroy();
         },
     };
 }
@@ -785,6 +788,8 @@ async function closeServer(server: Server, handlers: HandlerTracker): Promise<vo
         timer = setTimeout(resolve, ms);
         timer.unref();
     });
+    const lastBodies = setTimeout(() => { handlers.dropIncomplete(); }, LAST_BODIES_MS);
+    lastBodies.unref();
     try {
         await Promise.race([handlers.idle(), wait(SHUTDOWN_DEADLINE_MS)]);
         server.closeIdleConnections();
@@ -793,6 +798,7 @@ async function closeServer(server: Server, handlers: HandlerTracker): Promise<vo
         await Promise.race([closed, wait(Math.min(LAST_CONNECTIONS_MS, lastCut - performance.now()))]);
     } finally {
         clearTimeout(timer);
+        clearTimeout(lastBodies);
     }
     server.closeAllConnections();
 }

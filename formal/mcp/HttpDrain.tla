@@ -12,7 +12,8 @@ CONSTANTS
     MUT_PoolEndFirst,
     MUT_NoHandlerWait,
     MUT_LocalDeadlineFirst,
-    MUT_NoLastCut
+    MUT_NoLastCut,
+    MUT_NoBodyCut
 
 VARIABLES
     lifecycle,
@@ -151,6 +152,16 @@ HandlersIdle ==
     /\ UNCHANGED <<lifecycle, listening, deadline, pool, rpc, drained,
                    arrivedAfterDrain, admittedAfterDrain, cut, poolClosedUnderAdmitted>>
 
+\* LAST_BODIES_MS after SIGTERM. The request has changed nothing, so this is no cut of admitted work.
+DropIncomplete ==
+    /\ spc = "closing" /\ ~MUT_NoBodyCut
+    /\ \E r \in Reqs :
+         /\ rpc[r] = "body"
+         /\ R(r, "failed")
+         /\ sock' = [sock EXCEPT ![r] = IF @ = "open" THEN "destroyed" ELSE @]
+    /\ UNCHANGED <<lifecycle, listening, spc, deadline, pool, drained,
+                   arrivedAfterDrain, admittedAfterDrain, cut, poolClosedUnderAdmitted>>
+
 CloseResolved ==
     /\ spc = IF REVERT_F5 THEN "closing" ELSE "closing_conns"
     /\ \A r \in Reqs : ~Connected(r)
@@ -210,7 +221,7 @@ Next ==
          \/ Connect(r) \/ Arrive(r) \/ AuthDone(r) \/ ProbeDone(r) \/ BodyRead(r)
          \/ DbStep(r, "db1", "work") \/ Work(r) \/ DbStep(r, "db2", "respond")
          \/ Respond(r) \/ Finish(r) \/ ClientDisconnect(r)
-    \/ Sigterm \/ HandlersIdle \/ CloseResolved \/ LastCut \/ CloseFallback \/ ServiceClose \/ PoolEnd
+    \/ Sigterm \/ HandlersIdle \/ DropIncomplete \/ CloseResolved \/ LastCut \/ CloseFallback \/ ServiceClose \/ PoolEnd
     \/ Deadline \/ Quiet
 
 Spec == Init /\ [][Next]_vars
@@ -225,9 +236,9 @@ AdmittedRequestsDrain == ~cut
 
 PoolOutlivesAdmitted == ~poolClosedUnderAdmitted
 
-\* Each of these steps brings the drain nearer to its end, and none waits for a client. So a drain in which no handler runs
-\* ends before the deadline.
-DrainStep == HandlersIdle \/ CloseResolved \/ LastCut \/ ServiceClose \/ PoolEnd
+\* Each of these steps brings the drain nearer to its end, and none waits for a client. So a drain in which no handler runs,
+\* or only handlers that wait for a body, ends before the deadline.
+DrainStep == HandlersIdle \/ DropIncomplete \/ CloseResolved \/ LastCut \/ ServiceClose \/ PoolEnd
 IdleDrainEnds ==
-    (spc \notin {"running", "stopped", "exited"} /\ \A r \in Reqs : ~HandlerRunning(r)) => ENABLED DrainStep
+    (spc \notin {"running", "stopped", "exited"} /\ \A r \in Reqs : ~HandlerRunning(r) \/ rpc[r] = "body") => ENABLED DrainStep
 =============================================================================
