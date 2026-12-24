@@ -146,3 +146,8 @@ test("the roles of a user and the reply to a role grant are typed", async () => 
     expectTypeOf(grant.role!.id).toEqualTypeOf<string | undefined>();
     expectTypeOf(grant.role!.source!.type).toEqualTypeOf<"USER_GROUP" | undefined>();
 });
+
+test("createClockifyClient has no `logging` option: `debug` and `hooks` report the calls", () => {
+    // @ts-expect-error: the option was removed
+    createClockifyClient({ apiKey: "x", logging: { level: "debug" } });
+});

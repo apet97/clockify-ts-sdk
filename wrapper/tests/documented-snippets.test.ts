@@ -109,21 +109,6 @@ describe("README: Logging", () => {
         expect(output).not.toContain(apiKey);
         expect(output).not.toContain("PRIVATE");
     });
-
-    it("says what `logging` does: the SDK sends that logger nothing", async () => {
-        const { lines, console } = recorder();
-        const client = createClockifyClient({
-            apiKey: crypto.randomUUID(),
-            logging: { level: "debug", logger: console },
-            fetch: async () => new Response(null, { status: 403 }),
-        });
-        await client.users.getCurrentUser().catch(() => undefined);
-
-        expect(lines).toEqual([]);
-        expect(readme).toMatch(/`logging` option\. The SDK sends it no request events/);
-        expect(optionsOf(hooksSnippet!)).not.toHaveProperty("logging");
-        expect(read("examples/structured-logging.ts")).not.toMatch(/^\s*logging:/m);
-    });
 });
 
 describe.each([
