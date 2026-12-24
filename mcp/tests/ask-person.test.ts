@@ -193,6 +193,23 @@ describe("a delete or a privileged write asks the person through the host", () =
             expect(lines.join("\n")).toContain(`"Ana Kovac" (${ana.id}); "Bo Chen" (${bo.id})`);
         });
 
+        it("the people whom an exact list takes off the project, and a list that is empty", async () => {
+            const lines = await question(async ({ client, workspaceId, projectId }) => {
+                await client.projects.updateMemberships({ workspaceId, projectId, memberships: [{ userId: cy.id }] });
+                return { tool: "clockify_api_projects_update_memberships", args: { path: { projectId }, body: { memberships: [] } } };
+            });
+            expect(lines).toContain(`removed: "Cy Diaz" (${cy.id})`);
+            expect(lines).toContain("memberships: none");
+        });
+
+        it("the people of a task", async () => {
+            const lines = await question(async ({ client, workspaceId, projectId }) => {
+                const { id } = await client.tasks.create({ workspaceId, projectId, name: "Draft" });
+                return { tool: "clockify_api_tasks_update", args: { path: { projectId, taskId: id }, body: { name: "Draft", assigneeIds: [ana.id] } } };
+            });
+            expect(lines).toContain(`assignee: "Ana Kovac" (${ana.id})`);
+        });
+
         it("several entries: how many, when, whose, and the first of them", async () => {
             const lines = await question(async (run) => {
                 const ids: string[] = [];

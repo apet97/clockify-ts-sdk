@@ -59,8 +59,9 @@ export function notConfirmed(answer: "decline" | "cancel" | undefined): GuidedEr
 
 /** The records that a write names, in words. A preview with `about` has read its record already. */
 export async function recordsOf(ctx: Context, args: unknown, preview: unknown): Promise<RecordsInWords> {
-    const { about, request } = isRecord(preview) ? preview : {};
-    return isRecord(about) ? { lines: [], ids: new Set() } : recordsInWords(ctx, [args, request]);
+    const { about, request, removed } = isRecord(preview) ? preview : {};
+    // A curated preview has the removed people as objects with their names, an exact one has only their IDs.
+    return isRecord(about) ? { lines: [], ids: new Set() } : recordsInWords(ctx, [args, request, { removed: [removed].flat().filter((id) => typeof id === "string") }]);
 }
 
 const MAX_LINES = 20;
@@ -82,8 +83,8 @@ function inWords(args: unknown, preview: unknown, records: RecordsInWords): stri
             for (const item of value) say(item, field, max);
         } else if (isRecord(value)) {
             for (const [key, item] of Object.entries(value)) say(item, key, max);
-        } else if (![value].flat().every((item) => records.ids.has(item as string))) {
-            const text = Array.isArray(value) ? value.join(", ") : typeof value === "string" ? value : JSON.stringify(value);
+        } else if ([value].flat().length === 0 || ![value].flat().every((item) => records.ids.has(item as string))) {
+            const text = Array.isArray(value) ? value.join(", ") || "none" : typeof value === "string" ? value : JSON.stringify(value);
             lines.add(`${field}: ${oneLine(text, max)}`);
         }
     };

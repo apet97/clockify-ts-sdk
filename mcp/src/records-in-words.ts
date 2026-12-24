@@ -22,11 +22,12 @@ export function oneLine(text: string, max: number): string {
 }
 
 const quoted = (text: string | null | undefined) => (text?.trim() ? JSON.stringify(oneLine(text, NAME_CHARS)) : undefined);
-const sentence = (...parts: (string | null | undefined)[]) => parts.filter(Boolean).join(", ") || undefined;
+const sentence = (...parts: (string | false | null | undefined)[]) => parts.filter(Boolean).join(", ") || undefined;
 const money = (minor: number | null | undefined) => (typeof minor === "number" ? toMajor(minor).toFixed(2) : undefined);
 
 /** `timeEntryIds`, `time-entry-ids` and `time_entry_id` are all "time entry". `ids` stands for the field around it. */
-export function recordKind(field: string, around = ""): string | undefined {
+function recordKind(field: string, around = ""): string | undefined {
+    if (field === "removed") return field;
     const name = field === "ids" ? around.replace(/s$/, "Id") : field;
     if (!/(?:Id|[-_]id)s?$/.test(name)) return undefined;
     return name.replace(/[-_]?ids?$/i, "").replace(/[-_]/g, " ").replace(/\B[A-Z]/g, (letter) => ` ${letter.toLowerCase()}`);
@@ -91,7 +92,7 @@ export async function recordsInWords(ctx: Context, values: readonly unknown[]): 
     const group = async (id: string) => quoted((await findUserGroup(client, { workspaceId, userGroupId: id }, options))?.name);
 
     const readers: Readonly<Record<string, (id: string) => Promise<string | undefined>>> = {
-        user: person, project, template: project, category, group, "user group": group,
+        user: person, assignee: person, removed: async (id) => (await person(id)) ?? group(id), project, template: project, category, group, "user group": group,
         entity: (id) => (id === workspaceId ? Promise.resolve("the whole workspace") : role === "PROJECT_MANAGER" ? project(id) : sourceType === "USER_GROUP" ? group(id) : person(id)),
         client: async (id) => quoted((await client.clients.get({ workspaceId, clientId: id }, options)).name),
         task: async (id) => quoted((await client.tasks.get({ workspaceId, projectId, taskId: id }, options)).name),
@@ -136,7 +137,7 @@ export async function recordsInWords(ctx: Context, values: readonly unknown[]): 
         const people = `${owners.slice(0, SHOWN).join(", ")}${owners.length > SHOWN ? ` and ${owners.length - SHOWN} more` : ""}`;
         if (ids.length === 1) return [...shown, `person: ${people}`];
         const starts = rows.flatMap(({ timeInterval }) => timeInterval?.start ?? []).sort();
-        return [`time entries: ${sentence(String(ids.length), starts[0] && `the first starts ${starts[0]}, the last ${starts.at(-1)}`, `of ${people}`)}`, ...shown];
+        return [`time entries: ${sentence(String(ids.length), starts[0] && `the first starts ${starts[0]}, the last ${starts.at(-1)}`, people && `of ${people}`, rows.length < ids.length && `${ids.length - rows.length} could not be read`)}`, ...shown];
     };
 
     const known = found.filter(({ kind }) => kind === "time entry" || Object.hasOwn(readers, kind));
@@ -150,7 +151,7 @@ export async function recordsInWords(ctx: Context, values: readonly unknown[]): 
             return name === undefined ? `${id}, its name could not be read` : `${name} (${id})`;
         }));
         // People stand on one line, because a list of members has many.
-        return kind === "user" ? [`user: ${[...names, ...more].join("; ")}`] : [...names, ...more].map((name) => `${kind}: ${name}`);
+        return ["user", "assignee", "removed"].includes(kind) ? [`${kind}: ${[...names, ...more].join("; ")}`] : [...names, ...more].map((name) => `${kind}: ${name}`);
     }));
     return { lines: blocks.flat(), ids: new Set(known.flatMap(({ ids }) => [...ids])) };
 }
