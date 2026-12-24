@@ -23,7 +23,7 @@
     "mcpOperationTools": 175,
     "tsMcpExact": 141,
     "goMcpExact": 84,
-    "cliExact": 64,
+    "cliExact": 65,
     "curated": 113
   },
   "operations": [
@@ -3762,13 +3762,13 @@
       "tsMcp": "clockify_webhooks_get",
       "exactOperation": "clockify_api_webhooks_get",
       "goMcp": "clockify_webhooks_get",
-      "cli": null,
+      "cli": "webhooks recover",
       "overrideReason": null,
       "parity": {
         "sdkGenerated": true,
         "tsMcpExact": true,
         "goMcpExact": true,
-        "cliExact": false,
+        "cliExact": true,
         "curated": false
       }
     },
