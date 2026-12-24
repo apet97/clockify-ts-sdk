@@ -6040,7 +6040,7 @@
         "type": "object",
         "properties": {
           "week_start": {
-            "description": "YYYY-MM-DD or a relative day (\"last monday\"). Default: today in the account's time zone. Weeks start on the account's first day.",
+            "description": "YYYY-MM-DD or a relative day (\"last monday\"). Default: today in the account's time zone. Weeks start on the account's week start.",
             "type": "string"
           },
           "start": {

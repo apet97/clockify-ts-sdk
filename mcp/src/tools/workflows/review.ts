@@ -20,7 +20,7 @@ const MAX_ISSUE_ROWS = 100;
 const REVIEW_MAX_PAGES = policy.paging.reviewPages;
 
 const DAY_DESCRIPTION = 'YYYY-MM-DD or a relative day ("last monday"). Default: today in the account\'s time zone.';
-const WEEK_DESCRIPTION = `${DAY_DESCRIPTION} Weeks start on the account's first day.`;
+const WEEK_DESCRIPTION = `${DAY_DESCRIPTION} Weeks start on the account's week start.`;
 
 export function reviewInputSchema({ week }: { week: boolean }) {
     return {
