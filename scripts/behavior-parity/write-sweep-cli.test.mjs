@@ -84,7 +84,7 @@ const rows = {
     "clients create": { table: "clients", all: { name: "Sweep client", note: "CN" } },
     "clients delete": {
         given: archive(`/clients/${client.id}`, { name: client.name }), table: "clients", gone: true,
-        all: { id: client.id }, also: () => ({ [`projects/${project.id}`]: { clientId: "", clientName: "" } }),
+        all: { id: client.id, yes: true }, also: () => ({ [`projects/${project.id}`]: { clientId: "", clientName: "" } }),
     },
     "clients update": {
         table: "clients", all: { id: client.id, name: "Renamed", note: "CN", address: "Street 1", archived: true },
@@ -144,7 +144,7 @@ const rows = {
         table: "projects", as: { client: "clientId" }, all: { name: "Sweep project", client: client.id, color: "#FF5722", billable: true },
     },
     "projects delete": {
-        given: archive(`/projects/${project.id}`), table: "projects", gone: true, all: { id: project.id }, also: () => ({ [`tasks/${task.id}`]: GONE }),
+        given: archive(`/projects/${project.id}`), table: "projects", gone: true, all: { id: project.id, yes: true }, also: () => ({ [`tasks/${task.id}`]: GONE }),
     },
     "projects update": {
         given: ({ api }) => api("POST", "/clients", { name: "Other client" }),
@@ -196,7 +196,7 @@ const rows = {
     },
     "tasks delete": {
         given: ({ api }) => api("PUT", `/projects/${project.id}/tasks/${task.id}`, { name: task.name, status: "DONE" }),
-        table: "tasks", gone: true, all: { project: project.id, id: task.id },
+        table: "tasks", gone: true, all: { project: project.id, id: task.id, yes: true },
     },
     "tasks update": {
         table: "tasks", as: { project: "projectId", assignee: "assigneeIds" }, follows: ["assigneeId"],
