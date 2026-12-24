@@ -45,6 +45,16 @@
         "default": "./dist/cjs/index.js"
       }
     },
+    "./api": {
+      "import": {
+        "types": "./dist/esm/src/api/index.d.ts",
+        "default": "./dist/esm/src/api/index.js"
+      },
+      "require": {
+        "types": "./dist/cjs/src/api/index.d.ts",
+        "default": "./dist/cjs/src/api/index.js"
+      }
+    },
     "./create-client": {
       "import": {
         "types": "./dist/esm/create-client.d.ts",

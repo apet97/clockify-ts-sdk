@@ -9,6 +9,7 @@ Next release: 1.0.0, because of the breaking changes below. [`docs/migration-1.0
 
 ### Added
 
+- `@apet97/clockify115-sdk/api` exports the record and request types by name. A package that emits declarations can now export a function that returns an SDK call. TypeScript said that the type of the record "cannot be named".
 - `similarRecords` (`/intents`) lists up to five active records whose name is like one that `resolveIntentRef` did not find.
 - `isBillableWork` (`/timer`) says whether new time on a project or a task should be billable, and `undefined` when it cannot read them. Clockify saves an entry without `billable` as not billable, also on a billable project.
 - `WorkspaceAccess.expenseApprovalPeriod` has the approval period of the expenses. While it differs from the one of the time, Clockify refuses a person's own approval request without a type, and the recovery text of `invalid_request` says to submit the time with the type `TIMESHEET` and the expenses with the type `EXPENSE`.

@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const PACKAGES = {
-    wrapper: { consumer: "sdk", installs: ["wrapper"], use: async (project) => { useSdk(project); await useBehavior(project); } },
+    wrapper: { consumer: "sdk", installs: ["wrapper"], use: async (project) => { useSdk(project); useSdkTypes(project); await useBehavior(project); } },
     cli: { consumer: "cli", installs: ["wrapper", "cli"], use: useCli },
     mcp: { consumer: "mcp", installs: ["wrapper", "mcp"], use: useMcp },
 };
@@ -93,6 +93,37 @@ assert.throws(() => domain.projectId("short"), TypeError);
 assert.equal(typeof sdk.createClockifyClient, "function");
 assert.equal(typeof errors.promoteApiError, "function");
 `);
+}
+
+// The types as a library, a browser app and an older CommonJS project see them: only an installed package shows these errors.
+function useSdkTypes(project) {
+    fs.writeFileSync(path.join(project, "library.ts"), `
+import { createClockifyClient } from "@apet97/clockify115-sdk";
+import type { ChangeFeed } from "@apet97/clockify115-sdk/changes";
+const client = createClockifyClient({ apiKey: "offline" });
+const workspaceId = "0123456789abcdef01234567";
+// A library exports what these calls return without a type of its own.
+export const projects = () => client.projects.list({ workspaceId });
+export const workspace = () => client.workspaces.get({ workspaceId });
+export const start = (time: string) => client.workspace(workspaceId).timeEntries.create({ start: time });
+export async function follow(feed: ChangeFeed) { for await (const change of feed) return change.kind; }
+export const image = (request: Request) => request.blob().then((file) => client.files.uploadImage({ file }));
+// @ts-expect-error a stream is not an upload, also without @types/node
+export const stream = (request: Request) => client.files.uploadImage({ file: request.body });
+`);
+    fs.writeFileSync(path.join(project, "older.cts"), `
+import { projectId } from "@apet97/clockify115-sdk/domain";
+import { iterAll } from "@apet97/clockify115-sdk/iter";
+export = { projectId, iterAll };
+`);
+    const tsc = (name, compilerOptions, file) => {
+        fs.writeFileSync(path.join(project, name), JSON.stringify({ files: [file],
+            compilerOptions: { target: "ES2022", lib: ["ES2023", "DOM", "DOM.Iterable"], strict: true, skipLibCheck: true, types: [], ...compilerOptions } }));
+        run(process.execPath, [path.join(root, "node_modules", "typescript", "bin", "tsc"), "-p", name], { cwd: project });
+    };
+    tsc("tsconfig.library.json", { module: "NodeNext", declaration: true, emitDeclarationOnly: true, outDir: "types" }, "library.ts");
+    tsc("tsconfig.older.json", { module: "CommonJS", moduleResolution: "node10", noEmit: true }, "older.cts");
+    console.log("types ok: declarations of a library, uploads without @types/node and node10 resolution");
 }
 
 // The behaviour subpath: ESM, CommonJS and NodeNext consumers of the real

@@ -22,6 +22,7 @@
       "publicExports": [
         ".",
         "./addon-scopes",
+        "./api",
         "./behavior",
         "./behavior-model.json",
         "./behavior-model.schema.json",
