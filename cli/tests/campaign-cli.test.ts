@@ -554,6 +554,19 @@ it("the built-in transport counts an earlier applied write", async () => {
     expect(JSON.parse(err[0]!)).toMatchObject({ stage: "partially_applied", replaySafe: false, retryable: false });
 });
 
+it("does not call a delete safe to repeat when the archive before it was answered without a record", async () => {
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+        const guarded = guardRead(input);
+        if (guarded) return guarded;
+        const { method } = input as Request;
+        if (method === "GET") return Response.json(clientRecord({ id: "1", name: "Example" }));
+        if (method === "PUT") return new Response(null, { status: 200 });
+        return Response.json({ message: "Too many requests!" }, { status: 429, headers: { "Retry-After": "0" } });
+    });
+    expect(await main(["node", "clk115", "--json", "clients", "delete", "000000000000000000000001"], { loadConfig: () => config, buildClient })).toBe(1);
+    expect(JSON.parse(err[0]!)).toMatchObject({ status: 429, stage: "partially_applied", replaySafe: false, retryable: false });
+});
+
 it("the built-in transport does not count a prerequisite read as the write", async () => {
     vi.spyOn(globalThis, "fetch").mockImplementation(async () => Response.json({ code: 1, message: "No" }, { status: 404 }));
     expect(await main(["node", "clk115", "--json", "clients", "delete", "000000000000000000000001"], { loadConfig: () => config, buildClient })).toBe(1);
@@ -603,7 +616,7 @@ describe("CLI-24 scheduling create", () => {
 });
 
 describe.each(["projects", "clients"])("CLI-25 %s delete", (resource) => {
-    async function failedDelete(archived: boolean, mode: string, putStatus = 200) {
+    async function failedDelete(archived: boolean, mode: string, putStatus = 204) {
         const methods: string[] = [];
         vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
             const guarded = guardRead(input);
@@ -611,7 +624,6 @@ describe.each(["projects", "clients"])("CLI-25 %s delete", (resource) => {
             const { method } = input as Request;
             methods.push(method);
             if (method === "GET") return Response.json(clientRecord({ id: "example", name: "Example", archived, billable: false, public: false }));
-            if (method === "PUT" && putStatus === 200) return Response.json(clientRecord({ id: "example", name: "Example", archived: true }));
             return new Response(null, { status: method === "PUT" ? putStatus : 403 });
         });
         const exit = await main(["node", "clk115", "--output", mode, resource, "delete", "example"], { loadConfig: () => config, buildClient });

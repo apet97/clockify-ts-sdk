@@ -35,7 +35,9 @@ export function isSuccess(status: number): boolean {
 function beginAttempt(command: Command): WriteAttempt {
     const previous = attempts.get(command);
     const attempt: WriteAttempt = {
-        afterAppliedWrite: previous !== undefined && (previous.afterAppliedWrite || previous.progress.kind === "applied"),
+        // A success without a record counts too: the command went on after it, so the whole command is not safe to repeat.
+        afterAppliedWrite: previous !== undefined &&
+            (previous.afterAppliedWrite || previous.progress.kind === "applied" || isSuccess(answeredStatus(previous) ?? 0)),
         progress: { kind: "sent" },
     };
     attempts.set(command, attempt);
