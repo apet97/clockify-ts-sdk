@@ -559,7 +559,7 @@ export const CORPUS: Intent[] = [
         role: "member",
         profile: "a",
         surfaces: ["lean"],
-        plan: [{ call: "clockify_request_time_off", args: () => ({ policy: fixtures.policy.name, start: nextMonday(), end: nextMonday(), dry_run: true }) }, { follow: "confirm" }],
+        plan: [{ call: "clockify_request_time_off", args: () => ({ policy: fixtures.policy.name, start: nextMonday(), days: 1, dry_run: true }) }, { follow: "confirm" }],
         expected: "completed",
         writes: [/^POST \/workspaces\/\w+\/time-off\/policies\/\w+\/requests$/],
         checks: [{ name: "a request of this user exists", holds: (run) => (run.mock.state.timeOffRequests ?? []).some((item) => item.userId === run.mock.userId) }, verifiesOne(/time_off_requests_list$/)],
