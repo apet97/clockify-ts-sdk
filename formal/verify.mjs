@@ -385,9 +385,11 @@ const MUTANT_RUNS = [
     m("revert-F5-pool", DRAIN, "mcp/drain-current.cfg", { REVERT_F5: "TRUE" }, "PoolOutlivesAdmitted",
         "same revert, pool side: pool.end() runs under a live admitted handler"),
     m("mut-no-handler-wait", DRAIN, "mcp/drain-current.cfg", { MUT_NoHandlerWait: "TRUE" }, "PoolOutlivesAdmitted",
-        "http-main.ts `await Promise.race([handlers.idle(), deadline])` removed (or handlers.enter()): a peer disconnect lets server.close resolve while the handler still runs"),
+        "http-main.ts wait for `handlers.idle()` in closeServer removed (or handlers.enter()): a peer disconnect lets server.close resolve while the handler still runs"),
     m("mut-local-deadline-first", DRAIN, "mcp/drain-current.cfg", { MUT_LocalDeadlineFirst: "TRUE" }, "AdmittedRequestsDrain",
         "assumption A6 broken: closeServer's own SHUTDOWN_DEADLINE_MS timer fires before the process.exit(1) deadline"),
+    m("mut-no-last-cut", DRAIN, "mcp/drain-current.cfg", { MUT_NoLastCut: "TRUE" }, "IdleDrainEnds",
+        "http-main.ts closeServer waits for `closed` without LAST_CONNECTIONS_MS: a client with half a header or a kept socket holds the drain until the deadline"),
 ];
 
 const DEEP_RUNS = [
@@ -1496,15 +1498,16 @@ const ANCHORS = [
             "            const deadline = setTimeout(() => {",
         "process.exit(1);\n            }, SHUTDOWN_DEADLINE_MS);",
     ]),
-    a("mcp/src/http-main.ts", "closeServer: wait for handlers, then connections, force-close last (HandlersIdle, CloseResolved; F5)", [
+    a("mcp/src/http-main.ts", "closeServer: wait for handlers, then briefly for connections, force-close last (HandlersIdle, CloseResolved, LastCut; F5)", [
         "active -= 1;\n                if (active > 0) return;",
         "if (active === 0) return Promise.resolve();",
         "async function closeServer(server: Server, handlers: HandlerTracker): Promise<void> {\n" +
             "    const closed = new Promise<void>((resolve) => {\n" +
             "        server.close(() => {",
-        "server.closeIdleConnections();\n    let timer: ReturnType<typeof setTimeout> | undefined;",
-        "timer = setTimeout(resolve, SHUTDOWN_DEADLINE_MS);",
-        "await Promise.race([handlers.idle(), deadline]);\n        server.closeIdleConnections();\n        await Promise.race([closed, deadline]);",
+        "server.closeIdleConnections();\n    const lastCut = performance.now() + SHUTDOWN_DEADLINE_MS - LAST_CONNECTIONS_MS;",
+        "timer = setTimeout(resolve, ms);",
+        "await Promise.race([handlers.idle(), wait(SHUTDOWN_DEADLINE_MS)]);\n        server.closeIdleConnections();",
+        "await Promise.race([closed, wait(Math.min(LAST_CONNECTIONS_MS, lastCut - performance.now()))]);",
         "} finally {\n        clearTimeout(timer);\n    }\n    server.closeAllConnections();\n}",
     ]),
 ];
@@ -1573,10 +1576,10 @@ const COVERAGE = [
     ["mcp/src/remote/context.ts", "createPostgresContextResolver", CONFIRM, "Load"],
     ["mcp/src/remote/sql.ts", "withTransaction", CONFIRM, "IssueLock, IssueCommit, AdminCommit"],
     ["mcp/migrations/001_remote.sql", "mcp_principals, mcp_credentials, mcp_confirmations", CONFIRM, "Row, OwnerMatch"],
-    ["mcp/src/http-main.ts", "shutdown, beginBoundedShutdown, createHandlerTracker, closeServer", DRAIN, "Sigterm, HandlerRunning, HandlersIdle, CloseResolved, CloseFallback, ServiceClose, PoolEnd, Deadline"],
+    ["mcp/src/http-main.ts", "shutdown, beginBoundedShutdown, createHandlerTracker, closeServer", DRAIN, "Sigterm, HandlerRunning, HandlersIdle, CloseResolved, LastCut, CloseFallback, ServiceClose, PoolEnd, Deadline"],
     ["mcp/src/http.ts", "createClockifyMcpHttpHandler, isReady, currentReadiness, setReady, close, dispatchHttpRequest, cachedReadiness", DRAIN, "Arrive, AuthDone, ProbeDone"],
     ["mcp/src/http-mcp-post.ts", "createMcpPostPipeline, handle, serveAdmittedMcpPost", DRAIN, "AuthDone, ProbeDone, DbStep, Work"],
-    ["mcp/src/http-node.ts", "toClockifyMcpNodeHandler, endRefusedRequest, endStalledResponse", DRAIN, "Arrive, Finish, ClientDisconnect, HandlerRunning"],
+    ["mcp/src/http-node.ts", "toClockifyMcpNodeHandler, endRefusedRequest, endStalledResponse", DRAIN, "Connect, Arrive, Finish, ClientDisconnect, HandlerRunning"],
 ];
 const COVERED_FILES = [...new Set([...COVERAGE.map(([file]) => file), ...ANCHORS.map(anchor => anchor.file)])];
 // The generated runtime is untracked; generatedRequestMatches ties it to the pinned emitter.

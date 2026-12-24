@@ -11,7 +11,8 @@ CONSTANTS
     MUT_NoPreProbeCheck,
     MUT_PoolEndFirst,
     MUT_NoHandlerWait,
-    MUT_LocalDeadlineFirst
+    MUT_LocalDeadlineFirst,
+    MUT_NoLastCut
 
 VARIABLES
     lifecycle,
@@ -46,9 +47,25 @@ R(r, l) == rpc' = [rpc EXCEPT ![r] = l]
 
 Closing == spc \in {"closing", "closing_conns"}
 
+\* "partial": nothing or half a header has arrived. "open": a request runs, or the rest of its refused body is awaited.
+\* "kept": the socket is idle, and its client may keep it for as long as it likes.
+Connected(r) == sock[r] \in {"partial", "open", "kept"}
+
+\* What server.closeIdleConnections() reaches.
+IdleClosed == [r \in Reqs |-> IF sock[r] = "kept" THEN "closed" ELSE sock[r]]
+AllDestroyed == [r \in Reqs |-> IF Connected(r) THEN "destroyed" ELSE sock[r]]
+CutsAdmitted == \E r \in Reqs : rpc[r] \in Admitted /\ sock[r] = "open"
+
+Connect(r) ==
+    /\ listening /\ ~Exited /\ rpc[r] = "absent" /\ sock[r] = "none"
+    /\ sock' = [sock EXCEPT ![r] = "partial"]
+    /\ UNCHANGED <<lifecycle, listening, spc, deadline, pool, rpc, drained,
+                   arrivedAfterDrain, admittedAfterDrain, cut, poolClosedUnderAdmitted>>
+
 Arrive(r) ==
     /\ ~Exited /\ rpc[r] = "absent"
-    /\ listening \/ (Closing /\ (ConnectionChurn \/ \E o \in Reqs : sock[o] = "open"))
+    /\ \/ sock[r] = "partial"
+       \/ sock[r] = "none" /\ (listening \/ (Closing /\ (ConnectionChurn \/ \E o \in Reqs : Connected(o))))
     /\ sock' = [sock EXCEPT ![r] = "open"]
     /\ arrivedAfterDrain' = [arrivedAfterDrain EXCEPT ![r] = drained]
     /\ R(r, IF lifecycle = "ready" \/ MUT_NoEntryGate \/ MUT_NoEntryCheck THEN "gate" ELSE "rejected")
@@ -91,7 +108,7 @@ Work(r) ==
 Respond(r) ==
     /\ ~Exited /\ rpc[r] = "respond"
     /\ R(r, "done")
-    /\ sock' = [sock EXCEPT ![r] = IF @ = "open" THEN "closed" ELSE @]
+    /\ sock' = [sock EXCEPT ![r] = IF @ = "open" THEN "kept" ELSE @]
     /\ UNCHANGED <<lifecycle, listening, spc, deadline, pool, drained,
                    arrivedAfterDrain, admittedAfterDrain, cut, poolClosedUnderAdmitted>>
 
@@ -102,9 +119,10 @@ ClientDisconnect(r) ==
     /\ UNCHANGED <<lifecycle, listening, spc, deadline, pool, rpc, drained,
                    arrivedAfterDrain, admittedAfterDrain, cut, poolClosedUnderAdmitted>>
 
+\* The rest of a refused body arrives and the socket stays, or its time ends and the socket is destroyed.
 Finish(r) ==
     /\ ~Exited /\ rpc[r] \in {"rejected", "failed"} /\ sock[r] = "open"
-    /\ sock' = [sock EXCEPT ![r] = "closed"]
+    /\ \E end \in {"kept", "closed"} : sock' = [sock EXCEPT ![r] = end]
     /\ UNCHANGED <<lifecycle, listening, spc, deadline, pool, rpc, drained,
                    arrivedAfterDrain, admittedAfterDrain, cut, poolClosedUnderAdmitted>>
 
@@ -119,7 +137,8 @@ Sigterm ==
     /\ listening' = FALSE
     /\ IF MUT_PoolEndFirst THEN PoolEndingEffect ELSE UNCHANGED <<pool, poolClosedUnderAdmitted>>
     /\ spc' = "closing"
-    /\ UNCHANGED <<deadline, rpc, sock, arrivedAfterDrain, admittedAfterDrain, cut>>
+    /\ sock' = IdleClosed
+    /\ UNCHANGED <<deadline, rpc, arrivedAfterDrain, admittedAfterDrain, cut>>
 
 \* The handler of a refused request ends before its socket: the rest of the body has a second to arrive.
 HandlerRunning(r) == Live(r)
@@ -128,22 +147,33 @@ HandlersIdle ==
     /\ spc = "closing" /\ ~REVERT_F5
     /\ MUT_NoHandlerWait \/ \A r \in Reqs : ~HandlerRunning(r)
     /\ spc' = "closing_conns"
-    /\ UNCHANGED <<lifecycle, listening, deadline, pool, rpc, sock, drained,
+    /\ sock' = IdleClosed
+    /\ UNCHANGED <<lifecycle, listening, deadline, pool, rpc, drained,
                    arrivedAfterDrain, admittedAfterDrain, cut, poolClosedUnderAdmitted>>
 
 CloseResolved ==
     /\ spc = IF REVERT_F5 THEN "closing" ELSE "closing_conns"
-    /\ \A r \in Reqs : sock[r] # "open"
+    /\ \A r \in Reqs : ~Connected(r)
     /\ spc' = "service_close"
     /\ UNCHANGED <<lifecycle, listening, deadline, pool, rpc, sock, drained,
                    arrivedAfterDrain, admittedAfterDrain, cut, poolClosedUnderAdmitted>>
 
+\* LAST_CONNECTIONS_MS after the last handler, whatever the clients do.
+LastCut ==
+    /\ spc = "closing_conns" /\ ~MUT_NoLastCut
+    /\ \E r \in Reqs : Connected(r)
+    /\ sock' = AllDestroyed
+    /\ cut' = (cut \/ CutsAdmitted)
+    /\ spc' = "service_close"
+    /\ UNCHANGED <<lifecycle, listening, deadline, pool, rpc, drained,
+                   arrivedAfterDrain, admittedAfterDrain, poolClosedUnderAdmitted>>
+
 CloseFallback ==
     /\ \/ spc = "closing" /\ REVERT_F5
        \/ Closing /\ ~REVERT_F5 /\ MUT_LocalDeadlineFirst
-    /\ \E r \in Reqs : sock[r] = "open"
-    /\ sock' = [r \in Reqs |-> IF sock[r] = "open" THEN "destroyed" ELSE sock[r]]
-    /\ cut' = (cut \/ \E r \in Reqs : rpc[r] \in Admitted /\ sock[r] = "open")
+    /\ \E r \in Reqs : Connected(r)
+    /\ sock' = AllDestroyed
+    /\ cut' = (cut \/ CutsAdmitted)
     /\ spc' = "service_close"
     /\ UNCHANGED <<lifecycle, listening, deadline, pool, rpc, drained,
                    arrivedAfterDrain, admittedAfterDrain, poolClosedUnderAdmitted>>
@@ -172,15 +202,15 @@ Deadline ==
 Quiet ==
     /\ \/ Exited
        \/ /\ spc = "stopped"
-          /\ \A r \in Reqs : ~Live(r) /\ sock[r] # "open"
+          /\ \A r \in Reqs : ~Live(r) /\ ~Connected(r)
     /\ UNCHANGED vars
 
 Next ==
     \/ \E r \in Reqs :
-         \/ Arrive(r) \/ AuthDone(r) \/ ProbeDone(r) \/ BodyRead(r)
+         \/ Connect(r) \/ Arrive(r) \/ AuthDone(r) \/ ProbeDone(r) \/ BodyRead(r)
          \/ DbStep(r, "db1", "work") \/ Work(r) \/ DbStep(r, "db2", "respond")
          \/ Respond(r) \/ Finish(r) \/ ClientDisconnect(r)
-    \/ Sigterm \/ HandlersIdle \/ CloseResolved \/ CloseFallback \/ ServiceClose \/ PoolEnd
+    \/ Sigterm \/ HandlersIdle \/ CloseResolved \/ LastCut \/ CloseFallback \/ ServiceClose \/ PoolEnd
     \/ Deadline \/ Quiet
 
 Spec == Init /\ [][Next]_vars
@@ -194,4 +224,10 @@ NoAdmissionAfterDrain == ~admittedAfterDrain
 AdmittedRequestsDrain == ~cut
 
 PoolOutlivesAdmitted == ~poolClosedUnderAdmitted
+
+\* Each of these steps brings the drain nearer to its end, and none waits for a client. So a drain in which no handler runs
+\* ends before the deadline.
+DrainStep == HandlersIdle \/ CloseResolved \/ LastCut \/ ServiceClose \/ PoolEnd
+IdleDrainEnds ==
+    (spc \notin {"running", "stopped", "exited"} /\ \A r \in Reqs : ~HandlerRunning(r)) => ENABLED DrainStep
 =============================================================================
