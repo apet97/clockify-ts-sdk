@@ -650,3 +650,33 @@ PASS       confirm-deep                   all invariants hold                   
 total 2007.4s
 exit 0 (all clear)
 ```
+
+## Changed runs of 2026-12-24
+
+The sections above are the record of the revision they name. After it, `WorkPackageComposition`, `WriteRecovery` and `RemoteConfirmation` changed. Every configuration and mutant of these three models and of `ApiKeyConfirmation` ran again, each by itself with `--only`: 12 runs passed, 53 mutants were caught and one run failed. Each run also reported the reviewed-source pins that had drifted. The excerpt has the runs that are new or have another state space.
+
+`confirm-ask-reply` fails on the code of this date. Two questions can be open for one token. After a yes to one, the reply to a no on the other still says that nothing was sent to Clockify, and a closed question offers a new preview of the write that ran. A test with two calls in flight showed the same replies.
+
+```text
+PASS       write-recovery                 all invariants hold                              generated=3489 distinct=100 depth=7 1.7s
+PASS       compose-current                all invariants hold                              generated=373 distinct=246 depth=7 2.1s
+PASS       compose-ambiguous              all invariants hold                              generated=613 distinct=406 depth=7 1.5s
+PASS       confirm-ask                    all invariants hold                              generated=523451 distinct=224674 depth=24 8.2s
+UNEXPECTED confirm-ask-reply              NothingSentIsTruthful VIOLATED                   generated=298212 distinct=135394 depth=14 5.9s
+           shortest trace: Initial -> Load -> IssuePrune -> IssueLock -> IssueCred -> IssueQuota -> IssueCommit -> Load -> Load -> Read -> ConsumeDelete -> Execute -> Answer -> ConsumeDelete
+CAUGHT     mut-ask-act-without-yes        WriteNeedsYes violated, as required              generated=157643 distinct=76131 depth=12 3.4s
+           shortest trace: Initial -> Load -> IssuePrune -> IssueLock -> IssueCred -> IssueQuota -> IssueCommit -> Load -> Read -> Answer -> ConsumeDelete -> Execute
+           break: result.ts runs the write after a no
+CAUGHT     mut-ask-no-keeps-token         NoUsesUpToken violated, as required              generated=81769 distinct=41676 depth=10 2.3s
+           shortest trace: Initial -> Load -> IssuePrune -> IssueLock -> IssueCred -> IssueQuota -> IssueCommit -> Load -> Read -> Answer
+           break: result.ts answers a no without consuming the token
+CAUGHT     mut-write-repeat-used-token    DispatchedWriteRecovery violated, as required    generated=208 distinct=28 depth=3 1.2s
+           shortest trace: Initial -> ErrorResult
+           break: result.ts offerNewPreview removed (d6915251d reverted): a confirmed call that applied nothing offers itself again with its used token
+CAUGHT     mut-write-preview-always       DispatchedWriteRecovery violated, as required    generated=155 distinct=28 depth=3 0.9s
+           shortest trace: Initial -> ErrorResult
+           break: result.ts offerNewPreview without the retryable check: a write that may have applied reads as not applied
+CAUGHT     mut-undoes-used                UsedRecordStays violated, as required            generated=324 distinct=283 depth=6 3.2s
+           shortest trace: Initial -> RunStep -> RunStep -> RunStep -> UndoStep
+           break: compose.ts rollback() ignores `keep`: the client of a project that may exist is deleted, and the project loses it
+```
