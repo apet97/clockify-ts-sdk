@@ -135,11 +135,11 @@ export function buildProgram(services: Services = defaultServices): Command {
     leafCommand(program, "help", "read")
         .argument("[command...]", "The command, such as `projects delete`.")
         .description("Print the help of a command.")
-        .addHelpText("after", "\nExamples:\n" + "  $ clk115 help projects delete\n")
+        .addHelpText("after", "\nExamples:\n  $ clk115 help projects delete\n")
         .action((words: string[]) => {
             let shown: Command = program;
             for (const word of words) {
-                const next = shown.commands.find((command) => command.name() === word);
+                const next = shown.commands.find((item) => item.name() === word);
                 if (next === undefined) shown.error(`error: unknown command '${word}'`, { code: "commander.unknownCommand" });
                 shown = next;
             }
