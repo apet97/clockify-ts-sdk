@@ -973,9 +973,11 @@ if (!verifyClockifyWebhook({ headers: req.headers, expectedToken: secret })) {
 - The scheme is a shared secret, not an HMAC of the body. Treat it as a credential and use HTTPS.
 - Delivery is at least once. A retry has the same body and another `Idempotency-Key`, so deduplicate by the record.
 - `undeliveredWebhookEvents(client, { workspaceId, webhookId })` from `/webhooks` yields the deliveries of the
-  last seven days that have the status `FAILED`. It reads each page and throws if `maxPages` stops it first. A delivery
-  that Clockify still repeats has the status `RETRYING`, for up to 24 hours (stated, not measured). So after a recent
-  outage, pass `status: "RETRYING"` too: the default then yields nothing, although events were missed.
+  last seven days that have the status `FAILED`. It reads each page and throws if `maxPages` stops it first.
+- Clockify documents four repeats of a delivery: after 12 seconds, 10 minutes, 30 minutes and 72 hours. Only the first
+  three are measured. Until the last one the status is `RETRYING`. So after an outage of more than about 40 minutes, pass
+  `status: "RETRYING"` too: the default then yields nothing, although events were missed. To drop repeats, remember a
+  delivery for more than 73 hours.
 
 `webhooks.create` and `webhooks.update` send the callback URL as you give it. For a URL from a user, call
 `assertSafeWebhookUrl(url)` from `/webhooks` first: it throws for a URL without HTTPS, with credentials or with a private
