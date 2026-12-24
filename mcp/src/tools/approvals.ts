@@ -264,7 +264,7 @@ export function registerApprovalsTools(server: McpServer, ctx: Context): void {
             description:
                 "Submit an approval request on behalf of another workspace user for an explicit type. TIMESHEET_AND_EXPENSE submits both in one call and is accepted only on this tool.",
             inputSchema: {
-                userId: z.string().min(1).describe("ID, name or email of the person."),
+                userId: z.string().min(1).describe("ID, name or email."),
                 type: z.enum(APPROVAL_OTHER_TYPES),
                 period: z.enum(APPROVAL_PERIODS).optional(),
                 periodStart: z

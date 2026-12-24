@@ -38,7 +38,7 @@ export const expenseAmount = zNumberLike(
 
 const expenseAmountAndCategory = {
     amount: expenseAmount,
-    categoryId: z.string().min(1).describe("Category id (24-hex) or exact category name."),
+    categoryId: z.string().min(1).describe("ID or name."),
 };
 
 export function totalUnitOf(rows: ReadonlyArray<{ total?: unknown } | null | undefined>): { totalUnit?: "minor" } {
