@@ -1,7 +1,7 @@
 import { afterAll, describe, expect, it } from "vitest";
 
 import { loadContext } from "../src/client.js";
-import { exactOperations } from "../src/exact/catalog.js";
+import { exactOperations, type ExactName } from "../src/exact/catalog.js";
 import { buildServer, registeredToolsFor } from "../src/server.js";
 import { rankTools } from "../src/tools/discovery.js";
 
@@ -141,5 +141,29 @@ describe("exact operations without a curated twin", () => {
 
     it("does not let an enum spelled as an English word outrank the curated collection", () => {
         expect(rankTools(catalog, "holidays")[0]).toBe("clockify_holidays_list");
+    });
+});
+
+describe("the listing of an exact operation", () => {
+    type Schema = { description?: string; properties?: Record<string, Schema>; items?: Schema };
+    const fields = (tool: ExactName) => (exactOperations().get(tool)!.listed as Schema).properties!.body!.properties!;
+
+    it("explains the fields of a filter once, and keeps what each filter says itself", () => {
+        const { clients, currency, attendanceFilter } = fields("clockify_api_reports_attendance");
+        expect(attendanceFilter!.properties!.breakFilters!.items!.properties!.value!.description).toContain("24-hour notation");
+        expect(attendanceFilter!.properties!.workFilters!).toMatchObject({ description: expect.stringContaining("hours multiplied by 100") as string });
+        expect(attendanceFilter!.properties!.workFilters!.items!.properties!.value!).toEqual({ type: "string" });
+        expect(clients!.properties!.ids!.description).toBeDefined();
+        expect(currency!.properties!.ids!.description).toBeUndefined();
+        expect(currency!.description).toBeDefined();
+    });
+
+    it("leaves out words only", () => {
+        const shape = (node: unknown): unknown => {
+            if (Array.isArray(node)) return node.map(shape);
+            if (typeof node !== "object" || node === null) return node;
+            return Object.fromEntries(Object.entries(node).filter(([key, value]) => key !== "description" || typeof value !== "string").map(([key, value]) => [key, shape(value)]));
+        };
+        for (const { method, name, schema, listed } of exactOperations().values()) if (method !== "POST") expect(shape(listed), name).toEqual(shape(schema));
     });
 });

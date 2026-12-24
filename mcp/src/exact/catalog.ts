@@ -48,6 +48,27 @@ function withoutNull(node: unknown): unknown {
     return forms.length === 1 && isObject(forms[0]) ? { ...rest, ...forms[0] } : { ...rest, anyOf: forms };
 }
 
+function withoutWords(properties: Record<string, unknown>): Record<string, unknown> {
+    return Object.fromEntries(Object.entries(properties).map(([name, field]) => {
+        if (!isObject(field)) return [name, field];
+        const { description: _description, ...rest } = field;
+        return [name, rest];
+    }));
+}
+
+/** A shape that a tool has several times, as the filters of a report, explains its fields at the first place only. */
+function explainedOnce(node: unknown, seen = new Set<string>()): unknown {
+    if (Array.isArray(node)) return node.map((item) => explainedOnce(item, seen));
+    if (!isObject(node)) return node;
+    if (isObject(node.properties)) {
+        const { description, ...rest } = node;
+        const shape = JSON.stringify(node.properties), explained = `${shape}${JSON.stringify(description)}`;
+        if (seen.has(shape)) return { ...(seen.has(explained) ? rest : node), properties: withoutWords(node.properties) };
+        seen.add(shape).add(explained);
+    }
+    return Object.fromEntries(Object.entries(node).map(([key, value]) => [key, explainedOnce(value, seen)]));
+}
+
 let catalog: ReadonlyMap<string, ExactOperation> | undefined;
 export function exactOperations(): ReadonlyMap<string, ExactOperation> {
     catalog ??= new Map(
@@ -56,7 +77,7 @@ export function exactOperations(): ReadonlyMap<string, ExactOperation> {
             const { exact: name, curated: curatedTool = null } = mcp;
             const schema = toolSchema(operation);
             // A POST has nothing to clear: null says the same there as leaving the field out, so the listing does not offer it.
-            const listed = operation.method === "POST" ? (withoutNull(schema) as JsonSchemaType) : schema;
+            const listed = explainedOnce(operation.method === "POST" ? withoutNull(schema) : schema) as JsonSchemaType;
             return [name, { ...rest, name, curatedTool, risk, schema, listed }];
         }),
     );

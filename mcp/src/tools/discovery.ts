@@ -230,6 +230,8 @@ const PHRASES: ReadonlyArray<[RegExp, string]> = [
 /** Who tracks time now. No curated tool lists the running timers of other people, and `PHRASES` ranks only curated tools. */
 const RUNNING_TIMERS = "clockify_api_time_entries_list_in_progress";
 const ASKS_WHO_TRACKS = /^(?!.*\b(stop|start|end|switch|my (own )?(timer|entry|entries))\b)(?=.*\b(who|whose|anyone|anybody|everyone|everybody|all users|all members|team|colleagues?|people)\b).*((?<!time )\btracking\b|\bworking\b.*\bnow\b|\b(running|in progress)\b.*\b(timers?|entry|entries)\b|\b(timers?|entry|entries)\b.*\b(running|in progress)\b)/;
+/** The running timers, in the plural: one person has only one. The curated tool of this operation, which lists the caller's entries, comes first. */
+const LISTS_RUNNING = /^(?!.*\b(stop|start|end|switch|my)\b).*\b(running|in[- ]progress) (time )?(timers|entries)\b/;
 
 function singularWords(text: string): string {
     return " " + text.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean)
@@ -465,7 +467,9 @@ export function rankTools(targets: ReadonlyMap<string, RegisteredTool>, query: s
         }
     }
     const ranked = includeExactMatches(query, mutation ? curated : orderByIntent(targets, natural, curated), intent);
-    if (ASKS_WHO_TRACKS.test(natural.toLowerCase())) return [RUNNING_TIMERS, ...ranked.filter((name) => name !== RUNNING_TIMERS)];
+    const running = ASKS_WHO_TRACKS.test(natural.toLowerCase()) ? [RUNNING_TIMERS]
+        : LISTS_RUNNING.test(natural.toLowerCase()) ? ["clockify_entries_list", RUNNING_TIMERS] : [];
+    if (running.length) return [...running, ...ranked.filter((name) => !running.includes(name))];
     if (lookup && !bare && NAMES_A_WRITE.test(natural)) {
         const writer = includeExactMatches(query, rankCurated(targets, natural, true), "mutation")
             .find((name) => riskForTool(name) !== "read");
@@ -520,6 +524,7 @@ export function registerDiscoveryTools(server: McpServer, selection: ToolCategor
             const more = limit === undefined && names[0] !== query
                 ? ranked.slice(DEFAULT_SEARCH_LIMIT, DEFAULT_SEARCH_LIMIT + MORE_NAMES) : [];
             let remainingBytes = MAX_SEARCH_RESULT_BYTES;
+            // After the first schema that does not fit, a later match is described on request too: it is less likely the tool.
             const matches = names.map((tool) => {
                 const operation = tool.startsWith("clockify_api_") ? exactOperations().get(tool) : undefined;
                 const handle = targets.get(tool);
@@ -529,7 +534,7 @@ export function registerDiscoveryTools(server: McpServer, selection: ToolCategor
                 });
                 const size = Buffer.byteLength(JSON.stringify(inputSchema));
                 const includeSchema = names.length === 1 || remainingBytes >= size;
-                if (includeSchema) remainingBytes -= size;
+                remainingBytes = includeSchema ? remainingBytes - size : 0;
                 return {
                     tool,
                     description: operation?.summary ?? handle?.description,
