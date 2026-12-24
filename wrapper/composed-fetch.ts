@@ -132,17 +132,19 @@ export function composedFetch(options: ComposedFetchOptions = {}): typeof fetch 
         const base = { url, method, headers: initHeaders, requestId };
         // The client marks each attempt that it sends and ends it through the signal of the request. Another signal in init would replace that one.
         const timedByClient = init?.signal === undefined && shared !== undefined;
+        if (shared) {
+            // The client loop repeats what no policy here repeats: every attempt without a policy, else one that timed out. The signal of
+            // the attempt can have ended with it, so the loop gives the one of the call. Another composed fetch around this one reports first.
+            const outer = shared.onRepeat;
+            shared.onRepeat = async (cause, delayMs, call) => {
+                await outer?.(cause, delayMs, call);
+                const ctx = { ...base, attempt: shared.spent - 1 };
+                await timedAttempt(method, call, false, signal => reportRetry(signal, hooks, ctx, cause, delayMs));
+            };
+        }
         if (!retryPolicy) {
             const caller = init?.signal === undefined ? request?.signal : init.signal;
             const ctx = { ...base, attempt: shared?.spent ?? 0 };
-            if (shared) {
-                // The signal of this attempt can have ended with it, so the client loop gives the one of the call. Another composed fetch around this one reports first.
-                const outer = shared.onRepeat;
-                shared.onRepeat = async (cause, delayMs, call) => {
-                    await outer?.(cause, delayMs, call);
-                    await timedAttempt(method, call, false, signal => reportRetry(signal, hooks, ctx, cause, delayMs));
-                };
-            }
             return timedAttempt(method, caller, timedByClient, signal => dispatch(input, effectiveRedirect, ctx, hooks, async () => {
                 const response = await baseFetch(input, { ...finalInit, signal });
                 return transport.keepAbortable(response, request, caller);
@@ -289,7 +291,7 @@ async function runWithRetries(
             const response = requireResponse(await baseFetch(sent));
             return transport.keepAbortable(response, template, sent, ...(input instanceof Request ? [input] : []));
         };
-        const ctx = { ...base, attempt };
+        const ctx = { ...base, attempt: budget.spent };
         let cause: RetryContext["cause"];
         let mayHaveApplied: boolean;
         let response: Response | undefined;

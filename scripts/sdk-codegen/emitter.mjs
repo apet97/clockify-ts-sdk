@@ -714,7 +714,7 @@ export interface RepeatBudget {
     mayHaveApplied: boolean;
     /** The request ID of the call. A composed fetch below the client loop sends it with each attempt. */
     requestId?: string;
-    /** Set by a composed fetch that repeats nothing itself: the client loop reports each of its repeats here before it waits. */
+    /** Set by a composed fetch for the attempt that it sends. The client loop reports each repeat of its own here, before it waits. */
     onRepeat?: ((cause: RepeatCause, delayMs: number, signal: AbortSignal) => Promise<void>) | undefined;
 }
 

@@ -100,22 +100,25 @@ it("reports the retries of a raw client.fetch too", async () => {
     expect(onRetry).toHaveBeenCalledTimes(1);
 });
 
-it("reports the repeat of an attempt that timed out", async () => {
+it.each(layers)("reports the repeat of an attempt that timed out, with %s", async (_label, options) => {
     const onRetry = vi.fn();
+    const attempts: number[] = [];
     let sent = 0;
     const client = createClockifyClient({
-        apiKey: "k", timeoutInSeconds: 1, hooks: { onRetry },
+        apiKey: "k", timeoutInSeconds: 1, ...options,
+        hooks: { onRetry, beforeRequest: (ctx) => { attempts.push(ctx.attempt); } },
         fetch: (input) => sent++ > 0 ? Promise.resolve(good()) : new Promise((_resolve, reject) => {
             const { signal } = input as Request;
             signal.addEventListener("abort", () => reject(signal.reason as Error));
         }),
-    });
+    } as CreateClockifyClientOptions);
     const call = client.tags.list({ workspaceId: "w" });
     await vi.runAllTimersAsync();
 
     expect(await call).toEqual([]);
+    expect(attempts).toEqual([0, 1]);
     expect(onRetry).toHaveBeenCalledTimes(1);
-    expect(onRetry).toHaveBeenCalledWith(expect.objectContaining({ cause: { error: expect.any(ClockifyApiTimeoutError) } }));
+    expect(onRetry).toHaveBeenCalledWith(expect.objectContaining({ attempt: 0, nextAttempt: 1, cause: { error: expect.any(ClockifyApiTimeoutError) } }));
 });
 
 it("reports to the hooks of each composed fetch, once", async () => {
