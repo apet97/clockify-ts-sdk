@@ -69,6 +69,7 @@ All notable changes to `@apet97/clockify115-mcp` are documented here. The format
 
 ### Fixed
 
+- The preview of `clockify_api_projects_update_estimate` names an estimate that it keeps also when Clockify lists its fields in another order.
 - A tool that Clockify refuses for its rate limit shows Clockify's whole answer, which names the limit, the period and the plan: `Too many requests! You have reached limit of 30 requests per hour allowed on Free plan.` It said only `Too many requests!`. A write that an hourly limit refused is not sent again.
 - A tool that gets a web page or a cut-off answer in place of JSON says so, and names the likely cause: a proxy or a login page. It used the text as the list or the record.
 - `include_entries` of `clockify_review_day` and `clockify_review_week` shows the entries that have an issue before the others. It returned the first entries of the period, often without any of those.

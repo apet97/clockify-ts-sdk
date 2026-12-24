@@ -28,6 +28,7 @@ import {
 
 import type { Context } from "../client.js";
 import { isRecord } from "../is-record.js";
+import { canonicalJson } from "../orchestration/confirmation.js";
 import { workspacePlan } from "../workspace-diagnostics.js";
 
 // The exact tools take path parameters by the names the update builders' refs use.
@@ -165,7 +166,8 @@ function leftOut(body: unknown, given: unknown, stored: unknown, path = ""): Lef
         const field = path === "" ? key : `${path}.${key}`;
         const [value, held] = [body[key], at(stored, key)];
         if (isRecord(given) && Object.hasOwn(given, key)) return leftOut(value, given[key], held, field);
-        if (JSON.stringify(value) === JSON.stringify(held)) return { carried: [field], changed: [] };
+        // Clockify and the builder order the fields of an estimate differently.
+        if (canonicalJson(value) === canonicalJson(held)) return { carried: [field], changed: [] };
         if (isRecord(value) && isRecord(held)) return { carried: [], changed: leftOut(value, {}, held, field).changed };
         // The builder adds what the record does not have, such as the changeFields of an expense.
         return held === undefined ? none : { carried: [], changed: [field] };

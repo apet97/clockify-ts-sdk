@@ -125,6 +125,8 @@ function businessArgs(tool, all) {
         Object.assign(args.body.timeEstimate, { active: true, type: "MANUAL", estimate: "PT8H" });
         delete args.body.budgetEstimate.estimate;
     }
+    // The input limits refuse an empty list before it is sent.
+    if (tool._meta.operationId === "patchWorkspacesWorkspaceIdTimeEntriesInvoiced" && !all) args.body.timeEntryIds = ["fixture"];
     return args;
 }
 
@@ -181,8 +183,10 @@ let respond;
 // (some builders find the record in a list), gets `replaced.fields`; the listed one also gets `replaced.id`.
 let replaced;
 // Fields Clockify sends in a reply that the corrected spec's reply schema leaves out, so the upstream does not send
-// them. The update builders refuse a record without them.
+// them. The update builders refuse a record without them. The entry gets an end that fits the sample start: Clockify takes at most
+// 999 hours.
 const unlistedReplyFields = {
+    putWorkspacesWorkspaceIdTimeEntriesTimeEntryId: { timeInterval: { start: "2026-01-01T00:00:00Z", end: "2026-01-01T01:00:00Z" } },
     putWorkspacesWorkspaceIdSharedReportsSharedReportId: { visibleToUsers: [], visibleToUserGroups: [] },
     updateTimeOffPolicy: {
         hasExpiration: false,

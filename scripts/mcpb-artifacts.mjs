@@ -9,6 +9,7 @@ const LOCAL_DIST_DIRECTORIES = ["agent-docs", "apps", "exact", "generated", "orc
 const LOCAL_DIST_MODULES = [
     "access-guidance",
     "arg-shapes",
+    "ask-person",
     "bounded-stream",
     "calendar",
     "capability-report",
