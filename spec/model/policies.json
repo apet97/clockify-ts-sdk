@@ -3041,7 +3041,7 @@
       "respondsTo": [
         "delivery.overlap"
       ],
-      "reason": "Limit the ownership interval of a delivery."
+      "reason": "Limit how long a run that sends a stored delivery again owns it. The kit holds a delivery from Clockify for 15 s (DELIVERY_LEASE_MS), so that the next attempt finds the turn of a dead process free."
     },
     {
       "id": "addon.webhookReconcile",

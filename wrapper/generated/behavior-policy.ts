@@ -138,7 +138,7 @@ export const addon = /* @__PURE__ */ deepFreeze({
     "settlementMs": 0,
     /** Bound an incoming webhook or lifecycle payload. Unit: bytes. Policy `addon.incoming`. */
     "incoming": 1048576,
-    /** Limit the ownership interval of a delivery. Unit: milliseconds. Policy `addon.webhookLease`. */
+    /** Limit how long a run that sends a stored delivery again owns it. The kit holds a delivery from Clockify for 15 s (DELIVERY_LEASE_MS), so that the next attempt finds the turn of a dead process free. Unit: milliseconds. Policy `addon.webhookLease`. */
     "webhookLease": 60000,
     /** Bound follow-up processing when another event arrives. Unit: attempts. Policy `addon.webhookReconcile`. */
     "webhookReconcile": 3,
