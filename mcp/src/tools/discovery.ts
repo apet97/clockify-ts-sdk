@@ -244,6 +244,7 @@ function updateCapabilities(name: string, handle: RegisteredTool): string {
 }
 
 const DEFAULT_SEARCH_LIMIT = 3;
+const MORE_NAMES = 5;
 const MAX_SEARCH_RESULT_BYTES = 10_000;
 const MAX_CATEGORY_INPUT_CHARS = 256;
 const MAX_CATEGORY_PARTS = 24;
@@ -510,7 +511,11 @@ export function registerDiscoveryTools(server: McpServer, selection: ToolCategor
             },
         },
         ({ query, limit }) => {
-            const names = rankTools(targets, query).filter(offered).slice(0, limit ?? DEFAULT_SEARCH_LIMIT);
+            const ranked = rankTools(targets, query).filter(offered);
+            const names = ranked.slice(0, limit ?? DEFAULT_SEARCH_LIMIT);
+            // Only names: a model that sees three wrong tools finds the right one here, and asks for it by name.
+            const more = limit === undefined && names[0] !== query
+                ? ranked.slice(DEFAULT_SEARCH_LIMIT, DEFAULT_SEARCH_LIMIT + MORE_NAMES) : [];
             let remainingBytes = MAX_SEARCH_RESULT_BYTES;
             const matches = names.map((tool) => {
                 const operation = tool.startsWith("clockify_api_") ? exactOperations().get(tool) : undefined;
@@ -544,7 +549,7 @@ export function registerDiscoveryTools(server: McpServer, selection: ToolCategor
             const omitted = matches.find((match) => "describe" in match);
             return successResult(
                 SEARCH_TOOL_NAME,
-                { matches },
+                { matches, ...(more.length ? { more } : {}) },
                 undefined,
                 matches.length
                     ? omitted ? { next: [{ tool: SEARCH_TOOL_NAME, args: { query: omitted.tool } }] } : {}

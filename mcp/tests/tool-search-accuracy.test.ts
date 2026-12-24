@@ -176,6 +176,28 @@ describe("clockify_tools_search accuracy", () => {
         );
     });
 
+    it("names the next five tools, so that every task finds its tool in one search", async () => {
+        const search = async (args: object) => {
+            const data = envelope(await client.callTool({ name: SEARCH_TOOL_NAME, arguments: { ...args } })).data;
+            const { matches, more } = data as { matches: { tool: string }[]; more?: string[] };
+            return { matches: matches.map(({ tool }) => tool), more };
+        };
+        const missed: string[] = [];
+        for (const { task, expected } of selection) {
+            const { matches, more = [] } = await search({ query: task });
+            expect(matches.length, task).toBeLessThanOrEqual(3);
+            expect(more.length, task).toBeLessThanOrEqual(5);
+            expect(new Set([...matches, ...more]).size, task).toBe(matches.length + more.length);
+            if (![...matches, ...more].some((name) => expected.includes(name))) missed.push(task);
+        }
+        expect(missed).toEqual([]);
+        expect((await search({ query: "Retire a time off policy" })).more).toContain("clockify_time_off_policies_archive");
+        // A caller who names a tool or a number gets what it asked for.
+        for (const args of [{ query: "Retire a time off policy", limit: 3 }, { query: "clockify_projects_list" }, { query: "clockify_api_projects_list" }]) {
+            expect(await search(args), JSON.stringify(args)).not.toHaveProperty("more", expect.anything());
+        }
+    });
+
     it("prefers a read when equally relevant tools match a non-mutation query", async () => {
         const server = buildServer(loadContext({}));
         try {

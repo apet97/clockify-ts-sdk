@@ -78,6 +78,7 @@ use `"command": "node", "args": ["/absolute/path/to/mcp/dist/index.js"]`. To che
   desktop bundle uses `lean,group:reports`. Lean clients can run the same reports through search.
 - `clockify_tools_search` returns the risk, confirmation policy, input schema and entry point of each match: three matches
   by default, at most eight with `limit`. If a match has `describe`, search for that exact name to get its full schema.
+  `more` holds the names of the next five tools, for a search without `limit`. Search for one by name to get its schema.
 - Pass `{tool, arguments}` to `clockify_tools_read` or `clockify_tools_write`.
 - A direct `tools/call` of a hidden tool fails with JSON-RPC error `-32602`, for example
   `Tool clockify_projects_list disabled`. Call `clockify_tools_read` with
