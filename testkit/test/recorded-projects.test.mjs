@@ -597,6 +597,19 @@ test("a new project whose billable value comes from a model decision carries the
         return [reply.status, reply.headers.get("X-Clockify-Emulator"), reply.headers.get("X-Clockify-Emulator-Decision")];
     };
     const both = "team_manager+project_manager";
+test("only the update of a project takes includeApproved in a rate, because no recording creates one with it", async () => {
+    const twin = createClockifyEmulator({ decisions: "model" }), path = "/workspaces/" + twin.workspaceId + "/projects", [{ id, name }] = twin.state.projects;
+    const send = async (method, to, body) => {
+        const reply = await twin.fetch(to, { method, body: JSON.stringify(body) });
+        return [reply.status, (await reply.json()).parameter];
+    };
+    for (const key of ["hourlyRate", "costRate"]) {
+        const rate = { [key]: { amount: 500, includeApproved: true } };
+        assert.deepEqual(await send("POST", path, { name: "New " + key, isPublic: true, billable: true, ...rate }), [501, "body." + key]);
+        assert.deepEqual(await send("PUT", path + "/" + id, { name, ...rate }), [200, undefined]);
+    }
+});
+
     assert.deepEqual(await create(both, "recorded"), [501, "unknown", null]);
     for (const body of [{}, { isPublic: false }]) assert.deepEqual(await create(both, "model", body), [201, "synthetic", "model"]);
     // A recording has the default of the other roles.

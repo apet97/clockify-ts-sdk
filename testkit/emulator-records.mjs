@@ -352,7 +352,7 @@ function namedRecord({ table, verb, params, body, query, page, headers, source, 
     // A new project also takes the currency of the workspace in its rate (live-everyday-gaps.json rows 36 and 37), and an update takes includeApproved, which
     // changes nothing here (live-open-approved-week.json rows 24 to 35).
     const own = ctx.workspace.currencies?.find(row => row.isDefault)?.code;
-    const rate = (value, named) => value === undefined || (value === null && current) || (only(value, ["amount", "since", named ? "currency" : "includeApproved"]) && [undefined, own].includes(value.currency) &&
+    const rate = (value, named) => value === undefined || (value === null && current) || (only(value, ["amount", "since", ...(named ? ["currency"] : []), ...(current ? ["includeApproved"] : [])]) && [undefined, own].includes(value.currency) &&
         Number.isFinite(value.amount) && value.amount >= 0 && (value.since === undefined || Number.isFinite(Date.parse(value.since))) && [undefined, true, false].includes(value.includeApproved));
     if (projects && !(rate(body.hourlyRate, !current) && rate(body.costRate))) {
         return wants(rate(body.hourlyRate, !current) ? "costRate" : "hourlyRate", "an object with an amount from 0 and an optional since date" +
