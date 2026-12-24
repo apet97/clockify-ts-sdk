@@ -38,9 +38,10 @@ clk115 webhooks recover 64c777ddd3fcab07cfbb210c --forward http://localhost:3000
 
 - Clockify sends a delivery again if the answer is not 2xx, with a different `Idempotency-Key`. The key names an
   attempt, so identify a repeated record by its ID.
-- Clockify keeps its delivery log for 7 days. `recover` reads it, so run it at least weekly.
-- `recover` lists the deliveries with the status `FAILED`. Deliveries of a recent outage that Clockify still repeats have
-  the status `RETRYING`: list them with `--status RETRYING`.
+- Clockify documents four repeats: 12 seconds after the failure, then 10 minutes, 30 minutes and 72 hours later. After an
+  outage of more than about 40 minutes, do not wait three days: run `recover --status RETRYING`.
+- Without `--status`, `recover` lists only the deliveries that Clockify gave up (`FAILED`). Clockify keeps its delivery log
+  for 7 days, so run `recover` for both states within that time.
 
 ## Export every night
 
@@ -129,6 +130,6 @@ Until 1.0.0 is released, npm has SDK 0.14.0, CLI 0.2.0 and MCP 0.2.0, while this
 - Routine writes run in one call: for example logging or fixing time, and changes to projects, tasks, tags, clients, group
   members and a person's working hours. Other writes, such as money, approvals, time off, schedules, webhooks, roles and
   deletes, need a preview and a confirmation token: the agent shows the preview, and a person decides.
-- For Claude Code, one plugin takes the place of the last two lines of the block: it has the skills and starts the server that you
-  installed. In Claude Code, run `/plugin install clockify115 --marketplace apet97/clockify-ts-sdk`.
+- For Claude Code, one plugin takes the place of the last two lines of the block: it has the skills and starts the server
+  that you installed. In Claude Code, run `/plugin install clockify115 --marketplace apet97/clockify-ts-sdk`.
 - Other hosts: [host compatibility](./mcp-host-compatibility.md). Self-hosted HTTP: [remote operations](./mcp-remote-operations.md).

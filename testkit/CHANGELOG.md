@@ -4,6 +4,7 @@
 
 ### Added
 
+- The README says that `unrecorded()` does not list an answer from the behavior model or by inference, and which reply header marks one.
 - The type of `createMockClockifyServer` says that this older mock server accepts requests that Clockify refuses, and to use `createClockifyEmulator`. The examples `plan.mjs` and `intents.mjs` use the emulator.
 - The twin answers these requests as Clockify does (`spec/evidence/recordings/live-everyday-gaps.json`), where it gave a 501:
   - a new shared report with a filter of clients, tasks, tags, user groups or currencies, and with `billable`, `archived`, `description`, `rounding`, `sortOrder`, `approvalState` and the other parts, as a value and as `null`;

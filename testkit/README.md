@@ -85,7 +85,7 @@ All options of `createClockifyEmulator` are optional. `emulateAddon` takes them 
 | `readAfterWrite`, `totalVisibility` | None | A [measured read lag](https://github.com/apet97/clockify-ts-sdk/blob/main/docs/testkit.md#clock-quotas-and-visibility) in place of your own |
 | `faults` | `[]` | [Faults](#inject-a-fault) that are in the queue from the start |
 | `onWebhook` | None, so each delivery fails | The local receiver of webhook deliveries: a function from a Request to a Response |
-| `webhookRetryMs` | The measured waits of 1, 11 and 31 minutes, then every 31 minutes for a day | The wait before each retry in milliseconds. `[]` turns retries off. |
+| `webhookRetryMs` | The measured waits of 1, 11 and 31 minutes, then the documented 72 hours | The wait before each retry in milliseconds. `[]` turns retries off. |
 
 ## Test an add-on offline
 
@@ -147,7 +147,7 @@ assert.equal(await received[3].text(), await hook.text());
 
 **Check what is not recorded**
 
-`local.unrecorded()` lists what the twin could not base on a recording. A test that relies on one of these proves nothing about Clockify.
+`local.unrecorded()` lists what the twin could not base on a recording. A test that relies on one of these proves nothing about Clockify. An answer from the behavior model or by inference is not in this list. Its reply header says so: `X-Clockify-Emulator-Decision: model` or `X-Clockify-Emulator-Evidence: inferred`.
 
 - `kind: "request"`: a refused request.
 - `kind: "delivery"`, with the event, change and reason: the twin made up the body or a part of it, sent the event by the rule of another route, or the add-on was not both installed and active.
