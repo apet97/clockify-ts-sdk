@@ -1173,11 +1173,7 @@ paths:
             type) because this path position collides, at the HTTP routing
             level, with PATCH .../approval-requests/{approvalRequestId}
             (updateApprovalStatus) -- Clockify's own server cannot
-            distinguish the two by name, only by position. GOCLMCP's
-            canonicalize_path_params forces one canonical parameter name per
-            position across sibling methods; pre-naming it here keeps the
-            TIMESHEET/EXPENSE enum intact instead of losing it to the
-            generic path-parameter synthesis in ensure_path_parameters!.
+            distinguish the two by name, only by position.
           example: timesheet
           in: path
           name: approvalRequestId
@@ -16609,6 +16605,7 @@ components:
     CreateTimeEntryRequest:
       properties:
         billable:
+          description: Left out or null, the entry is saved as not billable, also on a billable project. Only a member's own entry takes the flag of the project, where only administrators may change it. `isBillableWork` from `/timer` reads the flag for new time.
           type: boolean
           nullable: true
         customFields:
@@ -18073,6 +18070,9 @@ components:
     ExpenseReportDtoV1:
       description: Represents list of expenses
       properties:
+        _id:
+          description: Expense identifier.
+          type: string
         amount:
           description: Represents expenses amount.
           format: double
@@ -18198,7 +18198,7 @@ components:
           description: Represents expenses file name.
           type: string
         id:
-          description: Represents expenses identifier across the system.
+          description: "Not in any recorded answer: Clockify sends the identifier as `_id`."
           example: 5b715612b079875110791122
           type: string
         invoicingInfo:
@@ -18657,10 +18657,26 @@ components:
     GroupOneDto:
       additionalProperties: true
       properties:
+        _id:
+          description: Identifier of the group. A text for most groups, also a day or a month. A list of identifiers for TAG and USER_GROUP. An object such as {"PROJECT":"...","TIMEENTRY":"..."} for TIMEENTRY below another group. Null for time without a project, task or other group.
+          nullable: true
+          oneOf:
+            - type: string
+            - items:
+                type: string
+              type: array
+            - additionalProperties:
+                type: string
+              type: object
         amount:
-          description: Group amount.
+          description: Amount in minor units (5000 = 50.00). It can have a fraction.
           nullable: true
           type: number
+        amounts:
+          description: The amounts by type, in minor units.
+          items:
+            $ref: "#/components/schemas/AmountDto"
+          type: array
         children:
           description: Nested child groups.
           items:
@@ -18670,6 +18686,9 @@ components:
           description: Client name.
           nullable: true
           type: string
+        currency:
+          description: Currency code.
+          type: string
         days:
           description: Daily totals for the group.
           items:
@@ -18678,9 +18697,6 @@ components:
         duration:
           description: Duration.
           type: number
-        id:
-          description: Group identifier.
-          type: string
         name:
           description: Name.
           type: string
@@ -20838,8 +20854,11 @@ components:
     ReportTagDto:
       additionalProperties: true
       properties:
-        id:
+        _id:
           description: Tag identifier.
+          type: string
+        id:
+          description: "Not in any recorded answer: Clockify sends the identifier as `_id`."
           type: string
         name:
           description: Tag name.
@@ -22285,6 +22304,7 @@ components:
     TimeEntryCreate:
       properties:
         billable:
+          description: Left out or null, the entry is saved as not billable, also on a billable project. Only a member's own entry takes the flag of the project, where only administrators may change it. `isBillableWork` from `/timer` reads the flag for new time.
           type: boolean
           nullable: true
         customFields:
@@ -24287,11 +24307,20 @@ components:
           x-sourceDefault: "##default"
         deliveryEnabled:
           default: false
-          description: Indicates whether webhook delivery is enabled or not. It can be disabled if delivery failed for too many times.
+          description: Indicates whether webhook delivery is enabled or not. It can be disabled if delivery failed for too many times. Clockify calls it deprecated and names disabledReasons instead.
           type: boolean
+        disabledReasons:
+          description: Why Clockify sends nothing to the webhook. Empty when it sends. Some answers leave it out.
+          items:
+            enum:
+              - DELIVERY_FAILURES
+              - PLAN_DOWNGRADE
+              - PERMISSIONS_LOST
+            type: string
+          type: array
         enabled:
           default: false
-          description: Indicates whether webhook is enabled or not.
+          description: Whether the webhook is switched on. It stays true for a webhook that Clockify has stopped. Clockify calls it deprecated and names disabledReasons instead.
           type: boolean
         id:
           description: Represents webhook identifier across the system.
@@ -24304,7 +24333,7 @@ components:
           x-sourceDefault: "##default"
         planEnabled:
           default: false
-          description: Indicates whether webhook is supported by current plan. It can be disabled if number of webhooks exceeds plan limit or if the feature is not supported on current plan.
+          description: Indicates whether webhook is supported by current plan. It can be disabled if number of webhooks exceeds plan limit or if the feature is not supported on current plan. Clockify calls it deprecated and names disabledReasons instead.
           type: boolean
         triggerSource:
           description: Represents a list of trigger sources.

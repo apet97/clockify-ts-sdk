@@ -3409,7 +3409,7 @@
    "op": "replace",
    "path": "/paths/~1workspaces~1{workspaceId}~1approval-requests~1{approvalRequestId}/post/parameters/1/description",
    "was": "e11bc8dc4b10e638",
-   "value": "Represents approval request type. Named approvalRequestId (not\ntype) because this path position collides, at the HTTP routing\nlevel, with PATCH .../approval-requests/{approvalRequestId}\n(updateApprovalStatus) -- Clockify's own server cannot\ndistinguish the two by name, only by position. GOCLMCP's\ncanonicalize_path_params forces one canonical parameter name per\nposition across sibling methods; pre-naming it here keeps the\nTIMESHEET/EXPENSE enum intact instead of losing it to the\ngeneric path-parameter synthesis in ensure_path_parameters!."
+   "value": "Represents approval request type. Named approvalRequestId (not\ntype) because this path position collides, at the HTTP routing\nlevel, with PATCH .../approval-requests/{approvalRequestId}\n(updateApprovalStatus) -- Clockify's own server cannot\ndistinguish the two by name, only by position."
   },
   {
    "op": "order",
@@ -49619,18 +49619,28 @@
   },
   {
    "op": "remove",
-   "path": "/components/schemas/CreateTimeEntryRequest/properties/billable/description",
-   "was": "c12832cb7f1e5fe9"
-  },
-  {
-   "op": "remove",
    "path": "/components/schemas/CreateTimeEntryRequest/properties/billable/default",
    "was": "fcbcf165908dd18a"
+  },
+  {
+   "op": "replace",
+   "path": "/components/schemas/CreateTimeEntryRequest/properties/billable/description",
+   "was": "c12832cb7f1e5fe9",
+   "value": "Left out or null, the entry is saved as not billable, also on a billable project. Only a member's own entry takes the flag of the project, where only administrators may change it. `isBillableWork` from `/timer` reads the flag for new time."
   },
   {
    "op": "add",
    "path": "/components/schemas/CreateTimeEntryRequest/properties/billable/nullable",
    "value": true
+  },
+  {
+   "op": "order",
+   "path": "/components/schemas/CreateTimeEntryRequest/properties/billable",
+   "keys": [
+    "description",
+    "type",
+    "nullable"
+   ]
   },
   {
    "op": "remove",
@@ -54466,6 +54476,14 @@
    ]
   },
   {
+   "op": "add",
+   "path": "/components/schemas/ExpenseReportDtoV1/properties/_id",
+   "value": {
+    "description": "Expense identifier.",
+    "type": "string"
+   }
+  },
+  {
    "op": "order",
    "path": "/components/schemas/ExpenseReportDtoV1/properties/amount",
    "keys": [
@@ -54663,6 +54681,12 @@
    ]
   },
   {
+   "op": "replace",
+   "path": "/components/schemas/ExpenseReportDtoV1/properties/id/description",
+   "was": "fa7766c9288f2d66",
+   "value": "Not in any recorded answer: Clockify sends the identifier as `_id`."
+  },
+  {
    "op": "order",
    "path": "/components/schemas/ExpenseReportDtoV1/properties/id",
    "keys": [
@@ -54785,6 +54809,39 @@
     "description",
     "example",
     "type"
+   ]
+  },
+  {
+   "op": "order",
+   "path": "/components/schemas/ExpenseReportDtoV1/properties",
+   "keys": [
+    "_id",
+    "amount",
+    "approvalRequestId",
+    "billable",
+    "categoryHasUnitPrice",
+    "categoryId",
+    "categoryName",
+    "categoryUnit",
+    "date",
+    "exportFields",
+    "fileId",
+    "fileName",
+    "id",
+    "invoicingInfo",
+    "locked",
+    "notes",
+    "projectColor",
+    "projectId",
+    "projectName",
+    "quantity",
+    "reportName",
+    "time",
+    "userEmail",
+    "userId",
+    "userName",
+    "userStatus",
+    "workspaceId"
    ]
   },
   {
@@ -55572,6 +55629,36 @@
   },
   {
    "op": "remove",
+   "path": "/components/schemas/GroupOneDto/properties/id",
+   "was": "e3c641a5a69adf08"
+  },
+  {
+   "op": "add",
+   "path": "/components/schemas/GroupOneDto/properties/_id",
+   "value": {
+    "description": "Identifier of the group. A text for most groups, also a day or a month. A list of identifiers for TAG and USER_GROUP. An object such as {\"PROJECT\":\"...\",\"TIMEENTRY\":\"...\"} for TIMEENTRY below another group. Null for time without a project, task or other group.",
+    "nullable": true,
+    "oneOf": [
+     {
+      "type": "string"
+     },
+     {
+      "items": {
+       "type": "string"
+      },
+      "type": "array"
+     },
+     {
+      "additionalProperties": {
+       "type": "string"
+      },
+      "type": "object"
+     }
+    ]
+   }
+  },
+  {
+   "op": "remove",
    "path": "/components/schemas/GroupOneDto/properties/amount/example",
    "was": "ad57366865126e55"
   },
@@ -55579,7 +55666,7 @@
    "op": "replace",
    "path": "/components/schemas/GroupOneDto/properties/amount/description",
    "was": "e8c2279a4ca74fb5",
-   "value": "Group amount."
+   "value": "Amount in minor units (5000 = 50.00). It can have a fraction."
   },
   {
    "op": "add",
@@ -55594,6 +55681,17 @@
     "nullable",
     "type"
    ]
+  },
+  {
+   "op": "add",
+   "path": "/components/schemas/GroupOneDto/properties/amounts",
+   "value": {
+    "description": "The amounts by type, in minor units.",
+    "items": {
+     "$ref": "#/components/schemas/AmountDto"
+    },
+    "type": "array"
+   }
   },
   {
    "op": "replace",
@@ -55636,6 +55734,14 @@
    ]
   },
   {
+   "op": "add",
+   "path": "/components/schemas/GroupOneDto/properties/currency",
+   "value": {
+    "description": "Currency code.",
+    "type": "string"
+   }
+  },
+  {
    "op": "replace",
    "path": "/components/schemas/GroupOneDto/properties/days/description",
    "was": "edbf5047dc9396a9",
@@ -55664,25 +55770,6 @@
   {
    "op": "order",
    "path": "/components/schemas/GroupOneDto/properties/duration",
-   "keys": [
-    "description",
-    "type"
-   ]
-  },
-  {
-   "op": "remove",
-   "path": "/components/schemas/GroupOneDto/properties/id/example",
-   "was": "25072f18f7ef0033"
-  },
-  {
-   "op": "replace",
-   "path": "/components/schemas/GroupOneDto/properties/id/description",
-   "was": "24f282275009ac31",
-   "value": "Group identifier."
-  },
-  {
-   "op": "order",
-   "path": "/components/schemas/GroupOneDto/properties/id",
    "keys": [
     "description",
     "type"
@@ -55724,6 +55811,22 @@
    "keys": [
     "description",
     "type"
+   ]
+  },
+  {
+   "op": "order",
+   "path": "/components/schemas/GroupOneDto/properties",
+   "keys": [
+    "_id",
+    "amount",
+    "amounts",
+    "children",
+    "clientName",
+    "currency",
+    "days",
+    "duration",
+    "name",
+    "nameLowerCase"
    ]
   },
   {
@@ -62652,6 +62755,14 @@
    "value": true
   },
   {
+   "op": "add",
+   "path": "/components/schemas/ReportTagDto/properties/_id",
+   "value": {
+    "description": "Tag identifier.",
+    "type": "string"
+   }
+  },
+  {
    "op": "remove",
    "path": "/components/schemas/ReportTagDto/properties/id/example",
    "was": "2d4956a8564922bd"
@@ -62660,7 +62771,7 @@
    "op": "replace",
    "path": "/components/schemas/ReportTagDto/properties/id/description",
    "was": "92ab766c97e9494a",
-   "value": "Tag identifier."
+   "value": "Not in any recorded answer: Clockify sends the identifier as `_id`."
   },
   {
    "op": "order",
@@ -62687,6 +62798,15 @@
    "keys": [
     "description",
     "type"
+   ]
+  },
+  {
+   "op": "order",
+   "path": "/components/schemas/ReportTagDto/properties",
+   "keys": [
+    "_id",
+    "id",
+    "name"
    ]
   },
   {
@@ -66978,6 +67098,7 @@
    "value": {
     "properties": {
      "billable": {
+      "description": "Left out or null, the entry is saved as not billable, also on a billable project. Only a member's own entry takes the flag of the project, where only administrators may change it. `isBillableWork` from `/timer` reads the flag for new time.",
       "type": "boolean",
       "nullable": true
      },
@@ -74398,12 +74519,24 @@
      },
      "deliveryEnabled": {
       "default": false,
-      "description": "Indicates whether webhook delivery is enabled or not. It can be disabled if delivery failed for too many times.",
+      "description": "Indicates whether webhook delivery is enabled or not. It can be disabled if delivery failed for too many times. Clockify calls it deprecated and names disabledReasons instead.",
       "type": "boolean"
+     },
+     "disabledReasons": {
+      "description": "Why Clockify sends nothing to the webhook. Empty when it sends. Some answers leave it out.",
+      "items": {
+       "enum": [
+        "DELIVERY_FAILURES",
+        "PLAN_DOWNGRADE",
+        "PERMISSIONS_LOST"
+       ],
+       "type": "string"
+      },
+      "type": "array"
      },
      "enabled": {
       "default": false,
-      "description": "Indicates whether webhook is enabled or not.",
+      "description": "Whether the webhook is switched on. It stays true for a webhook that Clockify has stopped. Clockify calls it deprecated and names disabledReasons instead.",
       "type": "boolean"
      },
      "id": {
@@ -74419,7 +74552,7 @@
      },
      "planEnabled": {
       "default": false,
-      "description": "Indicates whether webhook is supported by current plan. It can be disabled if number of webhooks exceeds plan limit or if the feature is not supported on current plan.",
+      "description": "Indicates whether webhook is supported by current plan. It can be disabled if number of webhooks exceeds plan limit or if the feature is not supported on current plan. Clockify calls it deprecated and names disabledReasons instead.",
       "type": "boolean"
      },
      "triggerSource": {

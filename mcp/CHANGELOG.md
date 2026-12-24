@@ -56,6 +56,7 @@ All notable changes to `@apet97/clockify115-mcp` are documented here. The format
 
 - `clockify_scheduling_assignments_create` with `published: true` refuses the ID of a person who is not active before it creates anything, as `clockify_scheduling_publish` does.
 - `clockify_webhooks_delivery_diagnose` warns with `webhook_stopped` and the reason when Clockify has stopped the webhook.
+- The Reports App has the ID of each summary and weekly group, tag and expense. It was always null, because Clockify sends `_id`.
 - `clockify_stop_work`, `clockify_switch_work` and `clockify_timer_stop` say what to do when Clockify refuses to stop a timer because its project was archived after the start: the timer still runs, and `clockify_fix_entry` sets another project. They gave only Clockify's sentence, and `clockify_switch_work` then tried to start the next timer.
 - `clockify_invoices_update` changes a note or a date of an invoice with two taxes, or with an item without tax, and leaves its taxes as they are. It refused most of these, and it started to charge a tax that was set but not charged. A new `tax2Percent` is charged as a new `taxPercent` is. The warning `invoice_items_taxed` comes only when the update adds a tax to the items.
 - `clockify_api_projects_update_estimate` refuses to keep a budget on whose amount Clockify hides from the caller. Clockify set it to 0.

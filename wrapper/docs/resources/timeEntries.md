@@ -11,7 +11,7 @@ Add a new time entry
 `CreateTimeEntryRequest`:
 
 - `workspaceId` (`string`, required)
-- `billable` (`boolean | null`, optional)
+- `billable` (`boolean | null`, optional) — see [Common fields](#common-fields)
 - `customFields` (`{ customFieldId?: string; sourceType?: "WORKSPACE" | "PROJECT"; value?: unknown }[] | null`, optional)
 - `description` (`string | null`, optional)
 - `end` (`string | null`, optional)
@@ -126,7 +126,7 @@ Create time entry for a user
 - `userId` (`string`, required)
 - `from-entry` (`string`, optional)
 - `timeViewMode` (`ClockifyApi.TimeViewMode`, optional) — see [Common fields](#common-fields)
-- `billable` (`boolean | null`, optional)
+- `billable` (`boolean | null`, optional) — see [Common fields](#common-fields)
 - `customFields` (`{ customFieldId?: string; sourceType?: "WORKSPACE" | "PROJECT"; value?: unknown }[] | null`, optional)
 - `description` (`string | null`, optional)
 - `end` (`string | null`, optional) — Omit to start a running timer
@@ -183,6 +183,7 @@ Duplicate time entry
 
 ## Common fields
 
+- `billable`: Left out or null, the entry is saved as not billable, also on a billable project. Only a member's own entry takes the flag of the project, where only administrators may change it. `isBillableWork` from `/timer` reads the flag for new time.
 - `start`: Start timestamp in yyyy-MM-ddThh:mm:ssZ format. Optional: omit it (or send {}) to start a running timer at the current server time (201 Created). An empty string is rejected with 400.
 - `timeViewMode`: How times and dates are computed and displayed: TIME_SENSITIVE_VIEW (the server default when omitted) or AGGREGATED_TIME_VIEW. AGGREGATED_TIME_VIEW returns 400 code 501 "Action cannot be performed because Original time view is disabled on workspace." unless the workspace enables Original time view; any other value returns 400.
 

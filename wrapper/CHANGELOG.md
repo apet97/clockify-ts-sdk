@@ -9,6 +9,7 @@ Next release: 1.0.0, because of the breaking changes below. [`docs/migration-1.0
 
 ### Added
 
+- `disabledReasons` on a webhook (`DELIVERY_FAILURES`, `PLAN_DOWNGRADE`, `PERMISSIONS_LOST`): why Clockify stopped it, while `enabled` stays true. `_id` on a tag and on an expense in a report.
 - `similarRecords` (`/intents`) lists up to five active records whose name is like one that `resolveIntentRef` did not find.
 - `isBillableWork` (`/timer`) says whether new time on a project or a task should be billable, and `undefined` when it cannot read them. Clockify saves an entry without `billable` as not billable, also on a billable project.
 - `WorkspaceAccess.expenseApprovalPeriod` has the approval period of the expenses. While it differs from the one of the time, Clockify refuses a person's own approval request without a type, and the recovery text of `invalid_request` says to submit the time with the type `TIMESHEET` and the expenses with the type `EXPENSE`.
@@ -62,6 +63,7 @@ Next release: 1.0.0, because of the breaking changes below. [`docs/migration-1.0
 
 ### Breaking changes
 
+- A group of a summary or weekly report (`GroupOneDto`) has its ID in `_id`, as Clockify sends it; the type declared `id`, which was always undefined. `_id` is a text, a list of IDs for `TAG` and `USER_GROUP`, an object for `TIMEENTRY` below another group, or null. `currency` and `amounts` are declared too. Migration: read `group._id`.
 - The names in a `RecordChange` of the change feed are open: a task status, a user status, an entry type, a feature or a setting is one of the known names or any other `string`, because Clockify adds names. The known names stay in autocomplete, and the request and response types of the API are as before. Migration: give an exhaustive `switch` over such a field a `default` branch, and check a value before you pass it on as the closed type.
 - `ws.work.log` and `ws.work.start` make time on a billable project billable when `billable` is left out. With a task, the task has to be billable too. Clockify saves such an entry as not billable, so the time was on no invoice. They also read the owner of the credential once, and refuse a `userId` of somebody else: Clockify saved that time for the owner. **Migration:** pass `billable: false` for time that stays off, and use `timeEntries.createForUser` for another person.
 - `entriesInPeriod`, `workspace.entries.inPeriod`, `entriesStartingIn`, `entryListBounds` and `entryStartsIn` throw a `RangeError` for a bound that is no instant with `Z` or an offset, such as `2026-12-01` or `2026-12-01T00:00:00`. JavaScript read the date as midnight UTC and the time in the zone of the computer, so a period from `2026-12-01` to `2026-12-31` left out hours of the last day without a word. The first three also refuse an `end` before `start`, before any request. A window that ends at the instant it starts yields nothing and sends nothing. Migration: pass `localPeriod(day, { timeZone, period: "month" })`, or instants whose `end` is the first one after the period.
@@ -96,6 +98,7 @@ Next release: 1.0.0, because of the breaking changes below. [`docs/migration-1.0
 
 ### Changed
 
+- `timeEntries.create` and `createForUser` say at `billable` that an entry without it is saved as not billable, also on a billable project. The description of the type in `approvals.submitWithType` no longer speaks of another project.
 - The comments of `from` and `to` of `invoiceItems.import` say that Clockify reads them on the clock of the calling user and ignores the `Z`, so an instant of another time zone bills the wrong hours.
 - The comment of `totalHoursPerDay` of `scheduling.getUserCapacity` says that it is one page: 50 days without `page-size`, at most 200.
 - `classifyClockifyError` gives `name_reserved_after_delete` when Clockify refuses a project, task, tag, client, group or custom field because the name exists. In 0.14.0 it gave `invalid_request`.

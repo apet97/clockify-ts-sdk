@@ -365,7 +365,7 @@ describe("Reports App widget event handling", () => {
 
 function validSummaryModel(label: string) {
     return normalizeSummaryReport(
-        { groupOne: [{ id: "one", name: label, duration: 3_600 }] },
+        { groupOne: [{ _id: "one", name: label, duration: 3_600 }] },
         { ...RANGE, groups: ["PROJECT"] },
     );
 }

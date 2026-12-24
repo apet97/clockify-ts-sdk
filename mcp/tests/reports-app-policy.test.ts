@@ -82,7 +82,7 @@ describe("Reports App call policy", () => {
 
     it("models explicit widget state transitions and rejects stale direct-call completions", () => {
         const model = normalizeSummaryReport(
-            { groupOne: [{ id: "one", name: "Initial", duration: 3_600 }] },
+            { groupOne: [{ _id: "one", name: "Initial", duration: 3_600 }] },
             {
                 dateRangeStart: "2026-08-01T00:00:00Z",
                 dateRangeEnd: "2026-08-31T23:59:59Z",
@@ -90,7 +90,7 @@ describe("Reports App call policy", () => {
             },
         );
         const refreshedModel = normalizeSummaryReport(
-            { groupOne: [{ id: "two", name: "Refreshed", duration: 7_200 }] },
+            { groupOne: [{ _id: "two", name: "Refreshed", duration: 7_200 }] },
             {
                 dateRangeStart: "2026-08-01T00:00:00Z",
                 dateRangeEnd: "2026-08-31T23:59:59Z",
