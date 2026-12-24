@@ -249,7 +249,7 @@ test("malformed lock files fail closed and are never deleted", () => {
     }
 });
 
-test("all four surfaces run after a failure and cleanup still runs exactly once", async () => {
+test("all three surfaces run after a failure and cleanup still runs exactly once", async () => {
     const dir = mkdtempSync(path.join(tmpdir(), "clockify-live-proof-"));
     const calls = [];
     const cleanupCalls = [];
