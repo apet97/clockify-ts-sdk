@@ -1150,7 +1150,8 @@ import { createClockifyClient } from "@apet97/clockify115-sdk";
 const { createClockifyClient } = require("@apet97/clockify115-sdk");
 ```
 
-Each subpath works in both. `withResponse` from `/with-response` returns `{ data, response, headers, requestId, status }`
+Each subpath works in both, also for the types of a CommonJS project on TypeScript 5 with its default `moduleResolution`.
+`withResponse` from `/with-response` returns `{ data, response, headers, requestId, status }`
 when you need more than the body. Errors pass unchanged.
 
 ```typescript

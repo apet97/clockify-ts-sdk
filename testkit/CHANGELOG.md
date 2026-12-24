@@ -228,6 +228,7 @@ Each item below is also listed, in context, with the change that made it. A test
 
 ### Changes
 
+- Each subpath has its types in a CommonJS project on TypeScript 5 with the default `moduleResolution`, where every subpath was TS2307.
 - The twin works in Jest and in Vitest with `--pool=vmThreads`. It answered 501 to every read there and blamed the role of the caller, because it compared the prototypes of copies that `structuredClone` had made in another context.
 - An import into an invoice in another currency than the workspace has the rate as a number in the currency of the invoice, because Clockify converts nothing (`spec/evidence/recordings/live-open-money.json`). It was a 501. Rates of two currencies, and expenses for an invoice in another currency, stay a 501.
 - The weeks in the list of expenses stand in the order of Clockify, which is not always by date (`spec/evidence/recordings/live-open-expense-days.json` rows 27 and 28, `reads-role-owner-nulls.json` row 9). With more than twelve weeks on a page the order is marked as inferred.
