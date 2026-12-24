@@ -2644,7 +2644,7 @@ describe("create_work_package — transactional rollback (P1-2 compose)", () => 
 
     it("keeps the new client when the answer to the project create is lost, and the repeat uses both records", async () => {
         const ctx = fakeContext();
-        const create = ctx.client.projects.create as (request: unknown) => Promise<unknown>;
+        const { create } = ctx.client.projects as { create: (request: unknown) => Promise<unknown> };
         Object.assign(ctx.client.projects, {
             create: async (request: unknown) => {
                 await create(request);
