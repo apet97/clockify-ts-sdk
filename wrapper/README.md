@@ -623,8 +623,12 @@ console.log(ok.length, failures.length, pacer.stats());
 | Credential | Limit | `requestsPerSecond` | Evidence |
 | --- | --- | --- | --- |
 | API key, Trial workspace | 20 a second, reads and writes together | 15 | Measured on production: a steady 20/s drew 4-11% 429s, 15/s drew none, and the 429s had no `Retry-After` or `X-RateLimit-*`. |
+| API key, Free workspace | 30 an hour | none helps | Documented by Clockify, seen in two runs. The error text names the limit (`clockifyErrorDetail`). |
 | Add-on token | 50 a second per add-on per workspace | 40 | Documented by Clockify, not measured. 40 leaves a margin. |
 | API key, paid plans | not measured | 15 | Raise it while `stats().rateLimited` stays 0. |
+
+On a Free workspace, read time with `client.reports.detailed`: up to 1,000 entries a page and 31 days a request. In both
+runs the reports host still answered after the API host had refused. That was observed, and Clockify does not promise it.
 
 Share one `pacer.fetch` among all clients and workers that use one workspace with one credential. Two pacers at 15/s
 send 30/s, and two processes each send their full rate. The probe used one key on one workspace, so it does not show
