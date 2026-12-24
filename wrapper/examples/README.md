@@ -33,7 +33,7 @@ An example that calls Clockify exits with a message if a variable is missing. `q
 | [`middleware-datadog.ts`](./middleware-datadog.ts) | `composedFetch` hooks via `createClockifyClient` | `beforeRequest`, `afterResponse`, `onError` and `onRetry` hooks that feed a Datadog-style sink. |
 | [`retry-custom.ts`](./retry-custom.ts) | `retryPolicy` | A retry policy with its own `computeDelay` (full jitter) and more retryable status codes. |
 | [`sdk-helper-cookbook.ts`](./sdk-helper-cookbook.ts) | `ensure`, `resolve`, `money`, `dates`, `reports`, `bulk`, `compose` | Pure helpers: idempotent ensure, name resolution, money, date and report bodies, bounded bulk and composition. |
-| [`handle-connection-error.ts`](./handle-connection-error.ts) | `isConnectionError`, `promoteApiError` | Forces a `ClockifyConnectionError` against `127.0.0.1:1` (the same class covers DNS and TLS failures). |
+| [`handle-connection-error.ts`](./handle-connection-error.ts) | `isConnectionError` | Forces a `ClockifyConnectionError` against `127.0.0.1:1` (the same class covers DNS and TLS failures). |
 | [`handle-rate-limit.ts`](./handle-rate-limit.ts) | `retryPolicy`, `isRateLimitError`, `getRateLimitFromError` | A retry policy for 429, and how to read the reset window of a 429. |
 | [`invoice-client.ts`](./invoice-client.ts) | `invoiceUpdate.body` from `/updates` | Builds an invoice `PUT` body that keeps tax and discount. |
 | [`webhook-express.ts`](./webhook-express.ts) | `createWebhookReceiver`, `createTestDelivery` | A typed receiver with one handler per event, tried with a signed and an unsigned delivery. |

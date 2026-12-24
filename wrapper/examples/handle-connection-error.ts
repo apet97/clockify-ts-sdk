@@ -1,4 +1,4 @@
-import { createClockifyClient, isConnectionError, promoteApiError } from "@apet97/clockify115-sdk";
+import { createClockifyClient, isConnectionError } from "@apet97/clockify115-sdk";
 
 async function main(): Promise<void> {
     const client = createClockifyClient({
@@ -10,11 +10,10 @@ async function main(): Promise<void> {
         await client.tags.list({
             workspaceId: process.env.CLOCKIFY_WORKSPACE_ID ?? "x",
         });
-    } catch (raw) {
-        const err = promoteApiError(raw);
+    } catch (err) {
         if (isConnectionError(err)) {
-            console.log("connection failed:", (err as Error).message);
-            console.log("cause:", err instanceof Error ? err.cause : undefined);
+            console.log("connection failed:", err.message);
+            console.log("cause:", err.cause);
             return;
         }
         throw err;
