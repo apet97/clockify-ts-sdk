@@ -3,6 +3,7 @@ import { type ClockifyApi } from "@apet97/clockify115-sdk/requests";
 import { projectUpdate } from "@apet97/clockify115-sdk/updates";
 import type { Command } from "commander";
 
+import { confirmDelete, YES_FLAG, YES_HELP } from "../confirm.js";
 import { ownPartialDelete, PartialDeleteError, UsageError } from "../failure.js";
 import { printObject } from "../output.js";
 import { dispatchedWrite, replacingWrite } from "../write-outcome.js";
@@ -201,8 +202,9 @@ export const registerProjectsCommand: Registrar = (program, services) => {
         .description(
             "Delete a project by ID (archives first; an active project cannot be deleted).",
         )
-        .addHelpText("after", "\nExamples:\n" + "  $ clk115 projects delete project_123\n")
-        .action(async function (this: Command, id: string) {
+        .option(...YES_FLAG)
+        .addHelpText("after", "\nExamples:\n" + "  $ clk115 projects delete project_123\n" + YES_HELP)
+        .action(async function (this: Command, id: string, opts: { yes?: boolean }) {
             const { client, workspaceId, output } = await resolveContext(this, services);
             let archivedByCall = false;
             await archiveThenDeleteProject({
@@ -217,13 +219,14 @@ export const registerProjectsCommand: Registrar = (program, services) => {
                         current,
                     }) => {
                         const target = { workspaceId: currentWorkspaceId, projectId };
+                        const asked = await confirmDelete(`Project "${current.name}" is active. Archive and delete it?`, opts, output);
                         const plan = await workspacePlan(client, currentWorkspaceId);
                         const archived = (project: typeof current) => projectUpdate.body(project, { name: project.name, archived: true }, { plan });
                         await replacingWrite(
                             this,
                             async () => archived(await client.projects.get(target)),
                             (body) => client.projects.update({ ...target, body }),
-                            archived(current),
+                            asked ? undefined : archived(current),
                         );
                         archivedByCall = true;
                     },

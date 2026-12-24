@@ -141,7 +141,7 @@ export const CLOCKIFY_ERROR_CODES = [
             "mcp"
         ],
         "meaning": "No usable HTTP answer came. A write can have applied.",
-        "recovery": "Check network, proxy, DNS, TLS and base URL, then repeat a read with backoff. Read a write back first.",
+        "recovery": "Check network, proxy, DNS, TLS and base URL, then repeat a read with backoff. Read a write back first. Behind a proxy, set NODE_USE_ENV_PROXY=1 beside HTTPS_PROXY (Node.js 22.21 or later in version 22, or 24 or later).",
         "reachable": true
     },
     {

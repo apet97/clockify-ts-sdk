@@ -87,16 +87,20 @@
       "description": "Stop the running timer for the current user. `--id` stops it only if it is that entry; the other options set fields the workspace requires before the stop."
     },
     {
-      "command": "clk115 log <duration> <description> [-p project] [-t task] [--tag tag…] [--billable | --no-billable] [--end iso]",
-      "description": "Log a finished entry. Resolves project, task, and tag names to IDs. Without a flag it is billable when its project is, and its task if it has one. Duration accepts `1h30m`, `90m`, or `PT1H30M`. A plain number is minutes: `8` is 8 minutes, `8h` is 8 hours."
+      "command": "clk115 log <duration> <description> [-p project] [-t task] [--tag tag…] [--billable | --no-billable] [--end time]",
+      "description": "Log a finished entry. Resolves project, task, and tag names to IDs. Without a flag it is billable when its project is, and its task if it has one. Duration accepts `1h30m`, `90m`, or `PT1H30M`. A plain number is minutes: `8` is 8 minutes, `8h` is 8 hours. `--end` is `HH:mm` today or `YYYY-MM-DDTHH:mm` in your Clockify time zone, or an instant with `Z` or an offset."
     },
     {
       "command": "clk115 entries list [--limit N] [--page N] [--from YYYY-MM-DD] [--to YYYY-MM-DD] [--description text] [--time-view-mode mode]",
-      "description": "List time entries for the current user."
+      "description": "List time entries for the current user. The table has names and the time in your Clockify time zone; JSON, NDJSON and CSV have IDs and UTC. For other people use `clk115 reports detailed`."
     },
     {
       "command": "clk115 entries get-many --ids id1,id2 [--hydrated]",
       "description": "Look up several time entries by ID. Hydrated rows include project, task and tag detail."
+    },
+    {
+      "command": "clk115 entries update <id> [-d description] [-p project] [-t task] [--tag tag…] [--billable | --no-billable] [--start time] [--end time]",
+      "description": "Change fields of an entry; the others stay. `--tag` replaces the tags. Another project takes the old task off, unless `--task` names a new one. Times are read as `log --end` reads them, but need a date."
     },
     {
       "command": "clk115 entries delete <id>",
@@ -119,8 +123,8 @@
       "description": "Update a project."
     },
     {
-      "command": "clk115 projects delete <id>",
-      "description": "Delete a project (archives first; an active project cannot be deleted)."
+      "command": "clk115 projects delete <id> [--yes]",
+      "description": "Delete a project (archives first; an active project cannot be deleted). On a terminal it asks before it deletes an active one; `--yes` does not ask."
     },
     {
       "command": "clk115 clients list [--limit N] [--page N] [--name text] [--archived]",
@@ -139,8 +143,8 @@
       "description": "Update a client."
     },
     {
-      "command": "clk115 clients delete <id>",
-      "description": "Delete a client (archives first; an active client cannot be deleted)."
+      "command": "clk115 clients delete <id> [--yes]",
+      "description": "Delete a client (archives first; an active client cannot be deleted). On a terminal it asks before it deletes an active one; `--yes` does not ask."
     },
     {
       "command": "clk115 tasks list <project> [--limit N] [--page N] [--name text]",
@@ -159,8 +163,8 @@
       "description": "Update a task."
     },
     {
-      "command": "clk115 tasks delete <project> <id>",
-      "description": "Delete a task (marks DONE first; an active task cannot be deleted)."
+      "command": "clk115 tasks delete <project> <id> [--yes]",
+      "description": "Delete a task (marks DONE first; an active task cannot be deleted). On a terminal it asks before it deletes an active one; `--yes` does not ask."
     },
     {
       "command": "clk115 tags list [--limit N] [--page N] [--name text] [--archived]",
@@ -228,7 +232,7 @@
     },
     {
       "command": "clk115 expenses create --amount N --category name|id --date YYYY-MM-DD [--user name|id] [--project name|id] [--task name|id] [--notes text] [--billable | --no-billable]",
-      "description": "Create an expense (scalar body; --user defaults to the API-key owner)."
+      "description": "Create an expense (scalar body; --user defaults to the API-key owner). Without a flag it is billable when its project is, and its task if it has one."
     },
     {
       "command": "clk115 expenses update <id> --amount N --category name|id --date YYYY-MM-DD --user name|id [--project name|id] [--task name|id] [--notes text] [--billable | --no-billable]",
@@ -347,8 +351,8 @@
       "description": "Print a shell completion script for zsh, bash, or fish."
     },
     {
-      "command": "clk115 help [command]",
-      "description": "Print per-command help."
+      "command": "clk115 help [command...]",
+      "description": "Print the help of a command, as in `clk115 help projects delete`."
     },
     {
       "command": "clk115 --version",

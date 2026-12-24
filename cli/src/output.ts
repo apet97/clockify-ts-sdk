@@ -41,7 +41,7 @@ function drawTable(head: string[], rows: string[][]): string {
 const TERMINAL_SEQUENCE = /(?:\u001b\[|\u009b)[\u0030-\u003f]*[\u0020-\u002f]*[\u0040-\u007e]|(?:\u001b[\]PX^_]|[\u0090\u0098\u009d\u009e\u009f])[^\u0007\u001b\u009c]*(?:\u0007|\u001b\\|\u009c)?|\u001b[\u0020-\u002f]*[\u0030-\u007e]?/gu;
 const CONTROL_CHARACTER = /[\u0000-\u0008\u000b-\u001f\u007f-\u009f]/gu;
 
-function terminalSafe(text: string): string {
+export function terminalSafe(text: string): string {
     return text.replace(TERMINAL_SEQUENCE, "").replace(CONTROL_CHARACTER, "");
 }
 

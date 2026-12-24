@@ -4,10 +4,10 @@ import type { Command } from "commander";
 import { dispatchedWrite } from "../write-outcome.js";
 
 import {
+    amountColumns,
     clampPageSize,
     DEFAULT_PAGE_LIMIT,
     LISTED_MONEY_HELP,
-    majorUnits,
     PAGE_LIMIT_HELP,
     parseIntArg,
     parseTimeViewMode,
@@ -42,11 +42,7 @@ export const registerInvoicesCommand: Registrar = (program, services) => {
                 number: number ?? "",
                 client: clientName ?? clientId ?? "",
                 currency: currency ?? "",
-                ...(output.mode === "table" ? { amount: majorUnits(amount) } : {
-                    amount: amount ?? 0,
-                    totalMinor: amount ?? null,
-                    amountSource: amount == null ? "unavailable" : "total",
-                }),
+                ...amountColumns(amount, 0, output.mode),
                 status: status ?? "",
                 issued: issuedDate ?? "",
                 due: dueDate ?? "",

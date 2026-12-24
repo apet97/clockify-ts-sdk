@@ -2,6 +2,7 @@ import { type ClockifyApi, type ClockifyRequestBody } from "@apet97/clockify115-
 import { taskUpdate, type TaskUpdateBody } from "@apet97/clockify115-sdk/updates";
 import type { Command } from "commander";
 
+import { confirmDelete, YES_FLAG, YES_HELP } from "../confirm.js";
 import { PartialDeleteError, UsageError } from "../failure.js";
 import { printObject } from "../output.js";
 import { dispatchedWrite, replacingWrite } from "../write-outcome.js";
@@ -195,8 +196,9 @@ export const registerTasksCommand: Registrar = (program, services) => {
         .description(
             "Delete a task by its project and task ID (marks DONE first; an active task cannot be deleted).",
         )
-        .addHelpText("after", "\nExamples:\n" + "  $ clk115 tasks delete project_123 task_456\n")
-        .action(async function (this: Command, project: string, id: string) {
+        .option(...YES_FLAG)
+        .addHelpText("after", "\nExamples:\n" + "  $ clk115 tasks delete project_123 task_456\n" + YES_HELP)
+        .action(async function (this: Command, project: string, id: string, opts: { yes?: boolean }) {
             const { client, workspaceId, output } = await resolveContext(this, services);
             const projectId = await resolveProjectId(client, workspaceId, project);
             const target = { workspaceId, projectId, taskId: id };
@@ -204,11 +206,12 @@ export const registerTasksCommand: Registrar = (program, services) => {
             const changedStatus = taskUpdate.changed(current, { status: "DONE" }).length > 0;
             const body = taskUpdate.body(current, { status: "DONE" });
             if (changedStatus) {
+                const asked = await confirmDelete(`Task "${current.name}" is active. Mark it as done and delete it?`, opts, output);
                 await replacingWrite(
                     this,
                     async () => taskUpdate.body(await client.tasks.get(target), { status: "DONE" }),
-                    (body) => client.tasks.update({ ...target, body }),
-                    body,
+                    (next) => client.tasks.update({ ...target, body: next }),
+                    asked ? undefined : body,
                 );
             }
             try {

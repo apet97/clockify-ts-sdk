@@ -61,6 +61,8 @@ A higher item in this list wins:
    empty value, except `--note`, `--notes`, `--description`, `--address` and the `--visible-to-…` lists.
 2. **Environment variables:** `CLOCKIFY_API_KEY`, `CLOCKIFY_WORKSPACE_ID`, `CLOCKIFY_PROFILE`, `CLOCKIFY_BASE_URL`,
    `CLOCKIFY_REGION`, `CLOCKIFY_SUBDOMAIN`.
+   Behind a proxy, also set `NODE_USE_ENV_PROXY=1` beside `HTTPS_PROXY`: Node.js 22.21 or later in version 22, or 24 or
+   later, then uses the proxy.
 3. **Rc file:** `clockifyrc.json`, then `.clockifyrc.json`, in `$CLOCKIFY_HOME` when it is set, otherwise in your home
    directory.
 
@@ -145,6 +147,11 @@ Its fields:
 `reports`, `shared-reports`, `audit-log`, `api`, `operations` and `batch` wait up to 180 s for the answer to a read. Every
 other request waits 30 s. The CLI sends a read at most three times, then it says `Request timed out`.
 
+On a terminal, the delete of an active project, client or task asks first, with the name. Every answer but `y` or `yes`
+changes nothing and exits 1. With `--yes`, `--json` or `--output ndjson`, or when standard input or standard error is not
+a terminal, it does not ask and deletes at once, as every other delete does. A script that you start on a terminal is
+asked: pass `--yes` there.
+
 The delete of a project, client or task first archives it or marks it done. If the delete then fails, the command exits
 1. The error has `completedStage` (`archived` or `marked_done`) and a `next` command that shows the record. For clients
 and projects, `archiveAction` is `archived_by_call` or `already_archived`. Your concurrent edits stay.
@@ -191,8 +198,8 @@ also for zero rows. `--select` then applies to the NDJSON rows. A complete scan 
 - `expenses list` gives `totalMinor` in minor units (42.50 is `4250` for two decimals) with `amountSource: "total"`.
   Without a total it gives `totalMinor: null`, `amountSource: "unavailable"` and an em dash in the table. The JSON
   `amount` then is the per-unit amount, the quantity or zero.
-- The tables of `expenses list` and `invoices list` show `amount` in major units: `42.50`. JSON, NDJSON and CSV keep
-  Clockify's minor units.
+- The tables and the CSV of `expenses list` and `invoices list` show `amount` in major units: `42.50`. JSON and NDJSON
+  keep Clockify's minor units, and so does the column `totalMinor` of the CSV. Without a total, `amount` in the CSV is empty.
 - `amount` from `invoices list` is also in minor units in JSON. `invoices create` gives no `status` and no `amount`, because
   Clockify's answer to a new invoice has none; run `invoices list` to see them. `invoices list` adds `totalMinor` and
   `amountSource` by the same rules, and its JSON `amount` stays `0` without a total.
@@ -227,25 +234,26 @@ also for zero rows. `--select` then applies to the NDJSON rows. A complete scan 
 | `clk115 skill install [names…] [--dir path] [--personal] [--force]` | Copy agent skills into a directory an agent reads. |
 | `clk115 start [description] [-p project] [-t task] [--tag tag…] [--billable \| --no-billable]` | Start a timer, which ends the one that runs. Resolves project, task, and tag names to IDs. Without a flag it is billable when its project is, and its task if it has one. |
 | `clk115 stop [--id entryId] [-p project] [-t task] [--tag tag…] [-d description]` | Stop the running timer for the current user. `--id` stops it only if it is that entry; the other options set fields the workspace requires before the stop. |
-| `clk115 log <duration> <description> [-p project] [-t task] [--tag tag…] [--billable \| --no-billable] [--end iso]` | Log a finished entry. Resolves project, task, and tag names to IDs. Without a flag it is billable when its project is, and its task if it has one. Duration accepts `1h30m`, `90m`, or `PT1H30M`. A plain number is minutes: `8` is 8 minutes, `8h` is 8 hours. |
-| `clk115 entries list [--limit N] [--page N] [--from YYYY-MM-DD] [--to YYYY-MM-DD] [--description text] [--time-view-mode mode]` | List time entries for the current user. |
+| `clk115 log <duration> <description> [-p project] [-t task] [--tag tag…] [--billable \| --no-billable] [--end time]` | Log a finished entry. Resolves project, task, and tag names to IDs. Without a flag it is billable when its project is, and its task if it has one. Duration accepts `1h30m`, `90m`, or `PT1H30M`. A plain number is minutes: `8` is 8 minutes, `8h` is 8 hours. `--end` is `HH:mm` today or `YYYY-MM-DDTHH:mm` in your Clockify time zone, or an instant with `Z` or an offset. |
+| `clk115 entries list [--limit N] [--page N] [--from YYYY-MM-DD] [--to YYYY-MM-DD] [--description text] [--time-view-mode mode]` | List time entries for the current user. The table has names and the time in your Clockify time zone; JSON, NDJSON and CSV have IDs and UTC. For other people use `clk115 reports detailed`. |
 | `clk115 entries get-many --ids id1,id2 [--hydrated]` | Look up several time entries by ID. Hydrated rows include project, task and tag detail. |
+| `clk115 entries update <id> [-d description] [-p project] [-t task] [--tag tag…] [--billable \| --no-billable] [--start time] [--end time]` | Change fields of an entry; the others stay. `--tag` replaces the tags. Another project takes the old task off, unless `--task` names a new one. Times are read as `log --end` reads them, but need a date. |
 | `clk115 entries delete <id>` | Delete a time entry. |
 | `clk115 projects list [--limit N] [--page N] [--name text] [--archived] [--client name\|id]` | List projects. |
 | `clk115 projects create <name> [--client name\|id] [--color hex] [--billable]` | Create a project. |
 | `clk115 projects get <id>` | Get one project by ID. |
 | `clk115 projects update <id> [--name text] [--client name\|id] [--color hex] [--note text] [--billable \| --no-billable] [--archived\|--no-archived]` | Update a project. |
-| `clk115 projects delete <id>` | Delete a project (archives first; an active project cannot be deleted). |
+| `clk115 projects delete <id> [--yes]` | Delete a project (archives first; an active project cannot be deleted). On a terminal it asks before it deletes an active one; `--yes` does not ask. |
 | `clk115 clients list [--limit N] [--page N] [--name text] [--archived]` | List clients. |
 | `clk115 clients create <name> [--note text]` | Create a client. |
 | `clk115 clients get <id>` | Get one client by ID. |
 | `clk115 clients update <id> [--name text] [--note text] [--address text] [--archived\|--no-archived]` | Update a client. |
-| `clk115 clients delete <id>` | Delete a client (archives first; an active client cannot be deleted). |
+| `clk115 clients delete <id> [--yes]` | Delete a client (archives first; an active client cannot be deleted). On a terminal it asks before it deletes an active one; `--yes` does not ask. |
 | `clk115 tasks list <project> [--limit N] [--page N] [--name text]` | List tasks for a project. |
 | `clk115 tasks create <project> <name> [--billable] [--estimate iso] [--assignee name\|id…]` | Create a task under a project. |
 | `clk115 tasks get <project> <id>` | Get one task by its project and task ID. |
 | `clk115 tasks update <project> <id> [--name text] [--status ACTIVE\|DONE] [--estimate iso] [--billable \| --no-billable] [--assignee name\|id…]` | Update a task. |
-| `clk115 tasks delete <project> <id>` | Delete a task (marks DONE first; an active task cannot be deleted). |
+| `clk115 tasks delete <project> <id> [--yes]` | Delete a task (marks DONE first; an active task cannot be deleted). On a terminal it asks before it deletes an active one; `--yes` does not ask. |
 | `clk115 tags list [--limit N] [--page N] [--name text] [--archived]` | List tags. |
 | `clk115 tags create <name>` | Create a tag. |
 | `clk115 tags get <id>` | Get one tag by ID. |
@@ -262,7 +270,7 @@ also for zero rows. `--select` then applies to the NDJSON rows. A complete scan 
 | `clk115 invoices create --client name\|id --number N --currency USD --issued YYYY-MM-DD --due YYYY-MM-DD [--time-view-mode mode]` | Create an invoice draft. |
 | `clk115 expenses list [--limit N] [--page-size N] [--max-pages N] [--page N] [--offset N] [--with-meta] [--require-complete] [--user name\|id] [--start date] [--end date]` | List your own expenses, or those of one person with `--user`; date bounds are applied client-side across bounded pages. |
 | `clk115 expenses get <id>` | Get one expense by ID. |
-| `clk115 expenses create --amount N --category name\|id --date YYYY-MM-DD [--user name\|id] [--project name\|id] [--task name\|id] [--notes text] [--billable \| --no-billable]` | Create an expense (scalar body; --user defaults to the API-key owner). |
+| `clk115 expenses create --amount N --category name\|id --date YYYY-MM-DD [--user name\|id] [--project name\|id] [--task name\|id] [--notes text] [--billable \| --no-billable]` | Create an expense (scalar body; --user defaults to the API-key owner). Without a flag it is billable when its project is, and its task if it has one. |
 | `clk115 expenses update <id> --amount N --category name\|id --date YYYY-MM-DD --user name\|id [--project name\|id] [--task name\|id] [--notes text] [--billable \| --no-billable]` | Update an expense (full replace of amount, category, date). |
 | `clk115 expenses delete <id>` | Delete an expense. |
 | `clk115 timeoff list [--page N] [--limit N] [[--start date] --end date] [--status APPROVED,PENDING,…] [--user names\|ids]` | List time-off requests of every status, or of the ones in `--status`. `--start` needs `--end`. |
@@ -292,7 +300,7 @@ also for zero rows. `--select` then applies to the NDJSON rows. A complete scan 
 | `clk115 approvals submit-with-type --type TIMESHEET\|EXPENSE --period-start date [--period WEEKLY\|SEMI_MONTHLY\|MONTHLY]` | Submit the current user's approval request with an explicit type. |
 | `clk115 approvals submit-for-user-with-type --user name\|id --type TIMESHEET\|EXPENSE\|TIMESHEET_AND_EXPENSE --period-start date [--period WEEKLY\|SEMI_MONTHLY\|MONTHLY]` | Submit another user's approval request with an explicit type. |
 | `clk115 completion [zsh\|bash\|fish]` | Print a shell completion script for zsh, bash, or fish. |
-| `clk115 help [command]` | Print per-command help. |
+| `clk115 help [command...]` | Print the help of a command, as in `clk115 help projects delete`. |
 | `clk115 --version` | Print CLI version. |
 <!-- END generated:cli-commands -->
 

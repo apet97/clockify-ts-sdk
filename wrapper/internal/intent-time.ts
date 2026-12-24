@@ -1,4 +1,4 @@
-import { resolveInstant, startOfDayIn } from "../dates.js";
+import { localInstant, resolveInstant, startOfDayIn } from "../dates.js";
 
 import type { UnbrandedNumber, UnbrandedString } from "./domain-brand.js";
 import type { DurationSeconds } from "./domain-duration.js";
@@ -43,16 +43,7 @@ function localStart(day: string, time: string | undefined, timeZone: string): nu
     if (typeof time !== "string" || !/^([01]\d|2[0-3]):[0-5]\d(?::[0-5]\d)?$/.test(time)) {
         throw new RangeError("Use HH:mm or HH:mm:ss for local time.");
     }
-    const wall = Date.parse(`${day}T${time}Z`);
-    const candidates = new Set<number>();
-    for (const probe of [wall - DAY_MS, wall, wall + DAY_MS]) {
-        const offset = localWallClock(format, probe) - probe;
-        const instant = wall - offset;
-        if (localWallClock(format, instant) === wall) candidates.add(instant);
-    }
-    if (candidates.size === 0) throw new RangeError("This local time does not exist in the specified time zone.");
-    if (candidates.size > 1) throw new RangeError("Ambiguous local time. Pass start with an explicit UTC offset.");
-    return [...candidates][0]!;
+    return Date.parse(localInstant(`${day}T${time}`, timeZone));
 }
 
 /** A duration alone ends now. An explicit start or a local date anchors the beginning instead. */

@@ -120,14 +120,30 @@ export function buildProgram(services: Services = defaultServices): Command {
         .addHelpText(
             "after",
             "\nExamples:\n" +
-                "  $ clk115 completion zsh >> ~/.zshrc\n" +
-                "  $ clk115 completion bash\n",
+                "  $ clk115 completion zsh > ~/.zfunc/_clk115\n" +
+                "  $ clk115 completion bash\n" +
+                "\nFor zsh, the directory must exist and be in `fpath` before `compinit` runs in ~/.zshrc.\n",
         )
         .action((shell: string) => {
             const output = resolveFlags(program);
             const script = renderCompletion(parseCompletionShell(shell), program);
             if (output.mode === "json" || output.mode === "ndjson") printData(script, output);
             else console.log(script);
+        });
+
+    // The help command that commander adds reads one word, so it printed the help of the group for `help projects delete`.
+    leafCommand(program, "help", "read")
+        .argument("[command...]", "The command, such as `projects delete`.")
+        .description("Print the help of a command.")
+        .addHelpText("after", "\nExamples:\n" + "  $ clk115 help projects delete\n")
+        .action((words: string[]) => {
+            let shown: Command = program;
+            for (const word of words) {
+                const next = shown.commands.find((command) => command.name() === word);
+                if (next === undefined) shown.error(`error: unknown command '${word}'`, { code: "commander.unknownCommand" });
+                shown = next;
+            }
+            shown.outputHelp();
         });
 
     return program;

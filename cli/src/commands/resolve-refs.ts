@@ -107,3 +107,13 @@ export async function entryRefs(
         ...(billable || opts.billable !== undefined ? { billable } : {}),
     };
 }
+
+/**
+ * The warning for a tag that Clockify took off an entry although the update sent it. For a member or a team manager it drops an
+ * archived tag that the entry had already, and answers 200.
+ */
+export function droppedTagWarnings(sent: readonly string[] | null | undefined, stored: { tagIds?: string[] | null }): string[] {
+    if (!Array.isArray(stored.tagIds) && stored.tagIds !== null) return [];
+    const dropped = (sent ?? []).filter((id) => !stored.tagIds?.includes(id));
+    return dropped.length === 0 ? [] : [`Clockify removed tags that the update sent: ${dropped.join(", ")}. For a member or a team manager it drops an archived tag.`];
+}

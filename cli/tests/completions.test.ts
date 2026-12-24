@@ -217,6 +217,7 @@ describe("shell completions", () => {
             "delete",
             "get-many",
             "list",
+            "update",
         ]);
         expect(names(complete(["clk115", "entries", "list", "--"]))).toContain("--limit");
         expect(complete(["clk115", "--output", ""]).sort()).toEqual(["csv", "json", "ndjson", "table"]);
@@ -239,6 +240,7 @@ describe("shell completions", () => {
                 "delete",
                 "get-many",
                 "list",
+                "update",
             ]);
 
             const leafFlags = bashComplete(shellPath, ["clk115", "entries", "list", "--"]);

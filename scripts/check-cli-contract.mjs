@@ -21,8 +21,7 @@ for (const flag of documented.globalFlags) {
     if (!longFlags.includes(flag)) problems.push(`spec/surface/cli-commands.json: the CLI has no global flag ${flag}`);
 }
 
-const BUILT_IN = ["clk115 --version", "clk115 help [command]"];
-const rows = documented.commands.map(({ command }) => command).filter((command) => !BUILT_IN.includes(command));
+const rows = documented.commands.map(({ command }) => command).filter((command) => command !== "clk115 --version");
 const pathOf = (row) => /^clk115((?: [a-z][a-z0-9-]*(?= |$))+)/i.exec(row)?.[1].slice(1);
 for (const row of rows) {
     const leaf = leaves.find((candidate) => candidate.path === pathOf(row));

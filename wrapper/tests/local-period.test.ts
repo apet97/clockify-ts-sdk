@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { dayIn, entriesInPeriod, entriesStartingIn, localPeriod, startOfDayIn } from "../dates.js";
+import { dayIn, entriesInPeriod, entriesStartingIn, localInstant, localPeriod, startOfDayIn } from "../dates.js";
 import { IncompletePagesError, type IterOptions } from "../iter.js";
 
 describe("localPeriod", () => {
@@ -108,6 +108,23 @@ describe("a missing time zone", () => {
         for (const call of [() => localPeriod("2026-11-10", { timeZone }), () => startOfDayIn("2026-11-10", timeZone), () => dayIn(0, timeZone)]) {
             expect(call).toThrow(/^timeZone: .* is not an IANA time zone$/);
         }
+    });
+});
+
+describe("localInstant", () => {
+    it("gives the instant at which the clock of a zone shows a time, in winter and in summer", () => {
+        expect(localInstant("2026-12-01T17:00", "Europe/Belgrade")).toBe("2026-12-01T16:00:00.000Z");
+        expect(localInstant("2026-06-01T17:00:30", "Europe/Belgrade")).toBe("2026-06-01T15:00:30.000Z");
+        expect(localInstant("2026-12-01T00:10", "Pacific/Auckland")).toBe("2026-11-30T11:10:00.000Z");
+    });
+
+    it("refuses a time that the clock skips or shows twice, and anything that is no local time", () => {
+        expect(() => localInstant("2026-03-29T02:30", "Europe/Belgrade")).toThrow(/does not exist in Europe\/Belgrade/);
+        expect(() => localInstant("2026-10-25T02:30", "Europe/Belgrade")).toThrow(/shows it twice/);
+        for (const local of ["2026-02-29T09:00", "2026-06-01T24:00", "2026-06-01T09:00Z", "2026-06-01", "09:00"]) {
+            expect(() => localInstant(local, "Europe/Belgrade"), local).toThrow(RangeError);
+        }
+        expect(() => localInstant("2026-06-01T09:00", "Mars/Olympus")).toThrow(RangeError);
     });
 });
 

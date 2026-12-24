@@ -1380,6 +1380,7 @@ const ANCHORS = [
         "const RATE_LIMIT_WAITS = policy.retry.batchWaits;",
         "const FIRST_WAIT_MS = policy.retry.batchBase;",
         "const LONGEST_WAIT_MS = policy.retry.batchCap;",
+        "const READ_BACK = \"Read the record back. The write may have applied. Do not send this row again.\";",
         "const record = sdk.currentRecord(row.operation, row.input);",
         "for (let waits = 0; ; waits += 1) {",
         "const options = { maxRetries: policy.retry.batchInner, abortSignal: quit.signal };",
@@ -1401,7 +1402,7 @@ const ANCHORS = [
         "stop.abort();",
         "if (quit.signal.aborted) control.cut += 1;",
         "const outcome: Outcome =\n                row.operation.effect === \"read\"\n                    ? \"failed\"\n                    : refused || sdk.classifyWriteOutcome(err) === \"definitely-failed\" ? \"rejected\" : \"unknown\";",
-        "...(outcome === \"unknown\"\n                    ? { recovery: \"Read the record back. The write may have applied. Do not send this row again.\" }",
+        "...(outcome === \"unknown\"\n                    ? { recovery: [READ_BACK, hasOwnAdvice(err) && classified?.recovery]",
     ]),
     a("cli/src/commands/batch.ts", "an unknown outcome stops both modes, and every result is reported (Answer, GiveUp, Report)", [
         'if (result.outcome === "unknown" || (result.outcome !== "ok" && opts.onError === "stop")) stop.abort();\n' +
