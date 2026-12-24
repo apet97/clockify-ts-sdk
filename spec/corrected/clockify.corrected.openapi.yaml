@@ -18658,7 +18658,7 @@ components:
       additionalProperties: true
       properties:
         _id:
-          description: Identifier of the group. A text for most groups, also a day or a month. A list of identifiers for TAG and USER_GROUP. An object such as {"PROJECT":"...","TIMEENTRY":"..."} for TIMEENTRY below another group. Null for time without a project, task or other group.
+          description: Identifier of the group. A text for most groups, also a day or a month. A list of identifiers for TAG and USER_GROUP. An object such as {"PROJECT":"...","TIMEENTRY":"..."} for TIMEENTRY below another group. Null for time without a project, task or tag, an empty text without a client, an empty list without a user group.
           nullable: true
           oneOf:
             - type: string

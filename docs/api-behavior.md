@@ -649,8 +649,8 @@ A project total can disagree with its entries. Check the entries and the total b
 - A detailed report names its rows `timeEntries` or `timeentries`. `detailedEntries` reads both.
 - A summary report takes one to three groups.
 - A group of a summary or weekly report has its ID in `_id`, not in `id`. For `TAG` and `USER_GROUP` it is a list of IDs,
-  for `TIMEENTRY` below another group an object such as `{"PROJECT": "...", "TIMEENTRY": "..."}`, and null for time
-  without that project, task or tag.
+  for `TIMEENTRY` below another group an object such as `{"PROJECT": "...", "TIMEENTRY": "..."}`. It is null for time
+  without a project, task or tag, an empty text without a client and an empty list without a user group.
 - A detailed report or export can run for minutes. Set `timeoutInSeconds` for one that needs more than the 180 s of a
   read.
 - The audit log takes at most 31 days and needs both `actions` and `authors`.
@@ -1099,9 +1099,10 @@ The last two events of a split came 2 to 19 ms apart, so do not rely on their or
 - [Clockify's help page](https://clockify.me/help/administration/api-webhook-settings) (read 2026-12-24) names four
   retries: 12 seconds after the failure, 10 minutes later, 30 minutes later and 72 hours later. The first three fit the
   measured gaps. The fourth is documented, not measured (claim `delivery.redelivery-window`).
-- So a receiver that is down for more than about 40 minutes gets nothing more for three days. After such an outage read
-  the missed deliveries yourself: `undeliveredWebhookEvents` or `clk115 webhooks recover`, once with `FAILED` and once
-  with `RETRYING`, within the seven days that the log keeps. To drop repeats, remember a delivery for more than 73 hours.
+- So an event whose first four attempts all fail, in an outage of more than about 40 minutes, comes again only three days
+  later. New events still arrive. After such an outage read the missed deliveries yourself: `undeliveredWebhookEvents` or
+  `clk115 webhooks recover`, once with `FAILED` and once with `RETRYING`, within the seven days that the log keeps. To
+  drop repeats, remember a delivery for more than 73 hours.
 - After many failures Clockify stops a webhook. Then `disabledReasons` has `DELIVERY_FAILURES` and `deliveryEnabled` is
   false, while `enabled` stays true ([recording](../spec/evidence/recordings/webhook-redelivery.json)). The number of
   failures, and how to switch the webhook on again, are not documented.
