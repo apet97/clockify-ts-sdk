@@ -219,14 +219,14 @@ export const registerProjectsCommand: Registrar = (program, services) => {
                         current,
                     }) => {
                         const target = { workspaceId: currentWorkspaceId, projectId };
-                        await confirmDelete(`Project "${current.name}" is active. Archive and delete it?`, opts, output);
+                        const asked = await confirmDelete(`Project "${current.name}" is active. Archive and delete it?`, opts, output);
                         const plan = await workspacePlan(client, currentWorkspaceId);
                         const archived = (project: typeof current) => projectUpdate.body(project, { name: project.name, archived: true }, { plan });
                         await replacingWrite(
                             this,
                             async () => archived(await client.projects.get(target)),
                             (body) => client.projects.update({ ...target, body }),
-                            archived(current),
+                            asked ? undefined : archived(current),
                         );
                         archivedByCall = true;
                     },

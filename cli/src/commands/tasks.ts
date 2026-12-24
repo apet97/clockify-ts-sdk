@@ -206,12 +206,12 @@ export const registerTasksCommand: Registrar = (program, services) => {
             const changedStatus = taskUpdate.changed(current, { status: "DONE" }).length > 0;
             const body = taskUpdate.body(current, { status: "DONE" });
             if (changedStatus) {
-                await confirmDelete(`Task "${current.name}" is active. Mark it as done and delete it?`, opts, output);
+                const asked = await confirmDelete(`Task "${current.name}" is active. Mark it as done and delete it?`, opts, output);
                 await replacingWrite(
                     this,
                     async () => taskUpdate.body(await client.tasks.get(target), { status: "DONE" }),
-                    (body) => client.tasks.update({ ...target, body }),
-                    body,
+                    (next) => client.tasks.update({ ...target, body: next }),
+                    asked ? undefined : body,
                 );
             }
             try {

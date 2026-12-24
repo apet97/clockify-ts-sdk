@@ -7,7 +7,7 @@ import { twinCli } from "./twin-cli.js";
 afterEach(() => vi.restoreAllMocks());
 
 /** A terminal, or a pipe, whose person has typed `keys` before the question. */
-function terminal(keys: string, { stdin = true, stderr = true } = {}) {
+function terminal(keys: string, { stdin = true, stderr = true, meanwhile = () => {} } = {}) {
     const input = Object.assign(new PassThrough(), { isTTY: stdin, setRawMode: () => input });
     vi.spyOn(process, "stdin", "get").mockReturnValue(input as unknown as typeof process.stdin);
     const before = Object.getOwnPropertyDescriptor(process.stderr, "isTTY");
@@ -15,7 +15,10 @@ function terminal(keys: string, { stdin = true, stderr = true } = {}) {
     const printed: string[] = [];
     const write = vi.spyOn(process.stderr, "write").mockImplementation((chunk) => {
         printed.push(String(chunk));
-        if (String(chunk).includes("[y/N]")) input.write(keys);
+        if (String(chunk).includes("[y/N]")) {
+            meanwhile();
+            input.write(keys);
+        }
         return true;
     });
     return {
@@ -87,6 +90,16 @@ describe.each(questions)("%s delete on a terminal", (kind, question) => {
         expect(code).toBe(0);
         expect(kept[kind]()).toBeUndefined();
     });
+});
+
+it.each(["projects", "clients", "tasks"] as const)("%s delete keeps what another client changed while the question stood", async (kind) => {
+    const { cli, client, kept, args } = await records();
+    vi.spyOn(client[kind], "delete").mockRejectedValue(new Error("no answer"));
+    const tty = terminal("y\r", { meanwhile: () => void Object.assign(kept[kind]()!, { name: "Renamed" }) });
+    const { code } = await cli(...args[kind]);
+    tty.close();
+    expect(code).toBe(1);
+    expect(kept[kind]()).toMatchObject({ name: "Renamed", ...(kind === "tasks" ? { status: "DONE" } : { archived: true }) });
 });
 
 it("projects delete does not ask about a project that is archived already", async () => {

@@ -175,12 +175,12 @@ export const registerClientsCommand: Registrar = (program, services) => {
                         client.clients.get({ workspaceId: currentWorkspaceId, clientId }),
                     archive: async ({ workspaceId: currentWorkspaceId, id: clientId, current }) => {
                         const target = { workspaceId: currentWorkspaceId, clientId };
-                        await confirmDelete(`Client "${current.name}" is active. Archive and delete it?`, opts, output);
+                        const asked = await confirmDelete(`Client "${current.name}" is active. Archive and delete it?`, opts, output);
                         await replacingWrite(
                             this,
                             async () => clientUpdate.body(await client.clients.get(target), { archived: true }),
                             (body) => client.clients.update({ ...target, body }),
-                            clientUpdate.body(current, { archived: true }),
+                            asked ? undefined : clientUpdate.body(current, { archived: true }),
                         );
                         archivedByCall = true;
                     },
