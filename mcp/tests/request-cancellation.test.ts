@@ -134,9 +134,10 @@ describe("MCP request cancellation", () => {
         let captured: RegisteredHandler | undefined;
         const server = {
             registerTool: (_name: string, _config: unknown, callback: RegisteredHandler) => {
-                captured = callback;
+                captured = (args, extra) => callback(args, { mcpReq: {}, ...(extra as object) });
                 return { executor: callback };
             },
+            server: { getClientCapabilities: () => undefined },
         } as unknown as McpServer;
         const execute = vi.fn(async () => successResult("clockify_tags_delete", { deleted: true }));
         defineGuardedTool(

@@ -71,7 +71,7 @@ function inWords(args: unknown, preview: unknown): string[] {
             for (const [key, item] of Object.entries(value)) say(item, key);
         } else {
             // One line for each field: the text of a record cannot add lines of its own to the question.
-            const text = (Array.isArray(value) ? value.join(", ") : String(value)).replace(/[\p{C}\p{Z}]+/gu, " ").trim();
+            const text = (Array.isArray(value) ? value.join(", ") : typeof value === "string" ? value : JSON.stringify(value)).replace(/[\p{C}\p{Z}]+/gu, " ").trim();
             lines.add(`${field}: ${text.length > MAX_VALUE_CHARS ? `${text.slice(0, MAX_VALUE_CHARS)}...` : text}`);
         }
     };
