@@ -4,6 +4,7 @@ import { Session } from "node:inspector";
 import { syncBuiltinESMExports } from "node:module";
 import { tmpdir } from "node:os";
 import { join, relative } from "node:path";
+import { performance } from "node:perf_hooks";
 import { after, test } from "node:test";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
@@ -53,4 +54,16 @@ test("an unchanged model is taken as it was kept, and a changed or missing file 
         assert.deepEqual(loadEmulatorModel(kept).data, derived);
         assert.deepEqual(stored(), { files, data });
     }
+});
+
+test("a process that started before its code was edited keeps no model", () => {
+    const late = pathToFileURL(join(folder, "late.json"));
+    // A start in 1970 is before the last edit of every module.
+    Object.defineProperty(performance, "timeOrigin", { value: 0, configurable: true });
+    try {
+        assert.deepEqual(loadEmulatorModel(late).data, derived);
+    } finally {
+        delete performance.timeOrigin;
+    }
+    assert.equal(fs.existsSync(late), false);
 });

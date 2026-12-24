@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
-import { mkdirSync, readFileSync, readdirSync, renameSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, readdirSync, renameSync, statSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
+import { performance } from "node:perf_hooks";
 import { fileURLToPath } from "node:url";
 import { entryReceipts, fieldReceipts, operationIndex, partition } from "../scripts/emulator-agreement-recordings.mjs";
 import { isDeepStrictEqual } from "./entry-shapes.mjs";
@@ -32,7 +33,7 @@ function modelCode() {
     const { metafile } = buildSync({ absWorkingDir: fileURLToPath(root), entryPoints: ["testkit/emulator-model.mjs", ...sdkModules],
         bundle: true, write: false, metafile: true, outdir: "unused", platform: "node", format: "esm", logLevel: "silent" });
     const probes = readdirSync(new URL("scripts/live/", root)).filter((name) => name.endsWith(".mjs"));
-    return new Set([...Object.keys(metafile.inputs), ...probes.map((name) => "scripts/live/" + name)]);
+    return [...Object.keys(metafile.inputs), ...probes.map((name) => "scripts/live/" + name)];
 }
 
 function keptModel(kept) {
@@ -63,9 +64,11 @@ export function loadEmulatorModel(kept = new URL("node_modules/.cache/twin-model
     let data = keptModel(kept);
     if (!data) {
         used.clear();
-        for (const file of modelCode()) read(file);
+        const code = modelCode();
+        for (const file of code) read(file);
         data = deriveModel(sdk);
-        keepModel(kept, data);
+        // This process can hold the old text of a module that was edited since it started, under the hash of the new text.
+        if (code.every((file) => statSync(new URL(file, root)).mtimeMs < performance.timeOrigin)) keepModel(kept, data);
     }
     return { canPerform, files: sdk.CAPABILITY_SOURCES, workspaceProfiles: sdk.CAPABILITY_PROFILES, data };
 }
