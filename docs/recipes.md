@@ -78,7 +78,7 @@ for (let page = 1; ; page += 1) {
 - The reports host reads a date range as wall-clock time in `timeZone`, or else in the time zone of the user.
 - A role that may not see amounts gets a 403. `runTimeReport` from `@apet97/clockify115-sdk/reports` then asks again without
   them, as the CLI does.
-- Free workspaces have a small hourly quota. Keep pages large and run one export at a time.
+- A Free workspace has 30 requests an hour. Keep pages large and run one export at a time.
 - On a schedule, keep the key in the scheduler's secret store and pass it as `CLOCKIFY_API_KEY`.
 
 ## Import in bulk
