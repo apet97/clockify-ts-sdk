@@ -303,7 +303,7 @@ test("emitted request runtime shares replay-safe typed and passthrough execution
         // AM-4: a 429 body never decides whether a call is repeated. It is read in one place, after that decision, and says
         // only whether the refused attempt may have applied its write.
         assert.equal(requestRuntime.match(/isClockifyRateLimitBody\(JSON\.parse/g)?.length, 1);
-        assert.match(requestRuntime, /if \(canRetry\(\) && shouldRetryResponse\(response, repeatable, RETRYABLE_STATUS_CODES\)\) \{\s*const mayHaveApplied = await answerMayHaveApplied\(response, read, signal\);\s*return \{ kind: "retry"/);
+        assert.match(requestRuntime, /if \(canRetry\(\) && shouldRetryResponse\(response, repeatable, RETRYABLE_STATUS_CODES\)\) \{\s*const mayHaveApplied = await answerMayHaveApplied\(response, read, signal\);\s*return repeatAfter\(/);
         assert.match(requestRuntime, /export function repeatClass\(/);
         assert.doesNotMatch(requestRuntime, /response\.text\(\)|copy\.json\(\)/);
         assert.match(requestRuntime, /validateMaxRetries\(/);

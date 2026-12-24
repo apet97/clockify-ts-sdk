@@ -1101,7 +1101,8 @@ const client = createClockifyClient({
 - Read a clone of the response, as in `await response.clone().json()`, or the caller cannot read the body.
   Read or cancel each clone that you make: while one is unread, `await response.body.cancel()` does not end, and the
   connection stays open as long as somebody holds the answer.
-- A retry event needs a `retryPolicy`. Without one, each retry of the generated client looks like one more request.
+- `onRetry` runs before the wait for the next attempt. The attempts of one call share a `requestId` and count from
+  `attempt: 0`.
 - `otelHooks({ startSpan })` from `/otel-hooks` gives span attributes of the OpenTelemetry HTTP conventions (v1.27,
   stable) with your tracer. The SDK does not depend on `@opentelemetry/api`.
 - `composedFetch({ hooks, retryPolicy })` from `/composed-fetch` adds the same layer to another client.

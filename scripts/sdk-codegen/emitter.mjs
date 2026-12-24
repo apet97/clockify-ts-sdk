@@ -712,7 +712,13 @@ export interface RepeatBudget {
     spent: number;
     /** An attempt of this write was sent and not refused before the last one, so the write may have been applied. */
     mayHaveApplied: boolean;
+    /** The request ID of the call. A composed fetch below the client loop sends it with each attempt. */
+    requestId?: string;
+    /** Set by a composed fetch that repeats nothing itself: the client loop reports each of its repeats here before it waits. */
+    onRepeat?: ((cause: RepeatCause, delayMs: number, signal: AbortSignal) => Promise<void>) | undefined;
 }
+
+export type RepeatCause = { response: Response } | { error: unknown };
 
 const REPEAT_BUDGET = Symbol.for("@apet97/clockify115-sdk.repeatBudget");
 
@@ -732,7 +738,7 @@ interface ExecuteRequestOptions {
 
 type ExecuteOutcome<T> =
     | { kind: "complete"; value: T }
-    | { kind: "retry"; delayMs: number; mayHaveApplied: boolean };
+    | { kind: "retry"; delayMs: number; mayHaveApplied: boolean; report?: () => Promise<void> | undefined };
 
 class FinalResponseError {
     constructor(readonly cause: unknown) {}
@@ -869,6 +875,7 @@ async function runAttempts<T>(
             budget.spent++;
             cancelUpload(pending);
             pending = undefined;
+            await outcome.report?.();
             await abortableDelay(outcome.delayMs, template.signal);
         }
     } catch (cause) {
@@ -901,15 +908,19 @@ async function executeRequest<T>(
     const send = (attempt: Request): Promise<Response> => {
         if (options.readsWholeBody) latch(attempt, READS_WHOLE_BODY, true);
         latch(attempt, REPEAT_BUDGET, budget);
+        budget.onRepeat = undefined;
         return fetchFn(attempt);
     };
+
+    const repeatAfter = (cause: RepeatCause, delayMs: number, mayHaveApplied: boolean): ExecuteOutcome<T> =>
+        ({ kind: "retry", delayMs, mayHaveApplied, report: () => budget.onRepeat?.(cause, delayMs, template.signal) });
 
     return runAttempts<T>(template, budget, async (attempt, canRetry, nextRequest) => {
         try {
             return await dispatchTemplate(send, template, nextRequest, deadline, async (response, signal): Promise<ExecuteOutcome<T>> => {
                 if (canRetry() && shouldRetryResponse(response, repeatable, RETRYABLE_STATUS_CODES)) {
                     const mayHaveApplied = await answerMayHaveApplied(response, read, signal);
-                    return { kind: "retry", delayMs: retryDelayMs(response, attempt), mayHaveApplied };
+                    return repeatAfter({ response }, retryDelayMs(response, attempt), mayHaveApplied);
                 }
                 try {
                     return { kind: "complete", value: await consume(response, signal) };
@@ -925,7 +936,7 @@ async function executeRequest<T>(
             if (!read && cause instanceof ClockifyApiTimeoutError && cause.statusCode !== undefined) throw cause;
             assertNotAborted(template.signal);
             if (!repeatable || !canRetry()) throw cause;
-            return { kind: "retry", delayMs: retryDelayMs(undefined, attempt), mayHaveApplied: failureMayHaveApplied(cause, read) };
+            return repeatAfter({ error: cause }, retryDelayMs(undefined, attempt), failureMayHaveApplied(cause, read));
         }
     });
 }

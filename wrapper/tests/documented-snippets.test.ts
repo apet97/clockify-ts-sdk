@@ -74,7 +74,7 @@ describe("README: Logging", () => {
         expect(lines[3]?.args[1]).toMatchObject({ method: "POST", error: expect.stringContaining("connect failed") });
     });
 
-    it("reports a retry as one more response when no retryPolicy is set", async () => {
+    it("reports the default retry too, when no retryPolicy is set", async () => {
         vi.useFakeTimers();
         const { lines, console } = recorder();
         const replies = [new Response(null, { status: 503 }), Response.json({ id: "u" })];
@@ -88,8 +88,7 @@ describe("README: Logging", () => {
         await vi.runAllTimersAsync();
         await read;
 
-        expect(lines.map(({ args }) => args[0])).toEqual(["clockify.response", "clockify.response"]);
-        expect(readme).toMatch(/A retry event needs a `retryPolicy`/);
+        expect(lines.map(({ args }) => args[0])).toEqual(["clockify.response", "clockify.retry", "clockify.response"]);
     });
 
     it("prints debug lines without a header or a credential-shaped query value", async () => {

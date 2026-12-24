@@ -112,10 +112,12 @@ export function composedFetch(options: ComposedFetchOptions = {}): typeof fetch 
             initHeaders.set(USER_AGENT_HEADER, userAgentValue);
         }
 
-        let requestId = initHeaders.get(REQUEST_ID_HEADER) ?? undefined;
-        if (requestId === undefined && requestIdFn) {
-            requestId = requestIdFn();
+        const shared = transport.repeatBudget(input);
+        let requestId = initHeaders.get(REQUEST_ID_HEADER) ?? shared?.requestId;
+        if (requestId === undefined && requestIdFn) requestId = requestIdFn();
+        if (requestId !== undefined) {
             initHeaders.set(REQUEST_ID_HEADER, requestId);
+            if (shared) shared.requestId = requestId;
         }
 
         const redirect = init?.redirect ?? request?.redirect ?? "manual";
@@ -129,10 +131,19 @@ export function composedFetch(options: ComposedFetchOptions = {}): typeof fetch 
 
         const base = { url, method, headers: initHeaders, requestId };
         // The client marks each attempt that it sends and ends it through the signal of the request. Another signal in init would replace that one.
-        const timedByClient = init?.signal === undefined && transport.repeatBudget(input) !== undefined;
+        const timedByClient = init?.signal === undefined && shared !== undefined;
         if (!retryPolicy) {
             const caller = init?.signal === undefined ? request?.signal : init.signal;
-            return timedAttempt(method, caller, timedByClient, signal => dispatch(input, effectiveRedirect, { ...base, attempt: 0 }, hooks, async () => {
+            const ctx = { ...base, attempt: shared?.spent ?? 0 };
+            if (shared) {
+                // The signal of this attempt can have ended with it, so the client loop gives the one of the call. Another composed fetch around this one reports first.
+                const outer = shared.onRepeat;
+                shared.onRepeat = async (cause, delayMs, call) => {
+                    await outer?.(cause, delayMs, call);
+                    await timedAttempt(method, call, false, signal => reportRetry(signal, hooks, ctx, cause, delayMs));
+                };
+            }
+            return timedAttempt(method, caller, timedByClient, signal => dispatch(input, effectiveRedirect, ctx, hooks, async () => {
                 const response = await baseFetch(input, { ...finalInit, signal });
                 return transport.keepAbortable(response, request, caller);
             }, signal));
@@ -302,15 +313,25 @@ async function runWithRetries(
             cause = { error };
         }
         const delayMs = computeRetryDelay(attempt, response, policy);
-        const nextAttempt = attempt + 1;
-        await safeHook(signal, hooks?.onRetry, { ...ctx, cause, nextAttempt, delayMs });
-        await safeHook(signal, hooks?.onMetric, {
-            name: "retry.count",
-            value: nextAttempt,
-            attributes: { method: base.method, reason: response ? String(response.status) : "network_error" },
-        });
+        await reportRetry(signal, hooks, ctx, cause, delayMs);
         return { kind: "retry", delayMs, mayHaveApplied };
     }));
+}
+
+async function reportRetry(
+    signal: AbortSignal,
+    hooks: ComposedFetchHooks | undefined,
+    ctx: RequestContext,
+    cause: RetryContext["cause"],
+    delayMs: number,
+): Promise<void> {
+    const nextAttempt = ctx.attempt + 1;
+    await safeHook(signal, hooks?.onRetry, { ...ctx, cause, nextAttempt, delayMs });
+    await safeHook(signal, hooks?.onMetric, {
+        name: "retry.count",
+        value: nextAttempt,
+        attributes: { method: ctx.method, reason: "response" in cause ? String(cause.response.status) : "network_error" },
+    });
 }
 
 function validateRetryPolicy(policy: ReturnType<typeof mergeRetryPolicy>): void {
