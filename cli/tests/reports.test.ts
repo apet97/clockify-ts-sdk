@@ -426,9 +426,21 @@ describe("report output", () => {
             expect(lines).toHaveLength(5);
             for (const line of lines) {
                 const cells = line.split(",");
-                expect(days.reduce((sum, index) => sum + Number(cells[index]), 0)).toBeCloseTo(Number(cells[names.indexOf("hours")]), 1);
+                expect(days.reduce((sum, index) => sum + Number(cells[index]), 0)).toBeCloseTo(Number(cells[names.indexOf("hours")]), 2);
             }
             if (group === "PROJECT") expect(names.slice(0, 2)).toEqual(["client", "project"]);
+        });
+
+        it("prints hours that add up to the total also for short entries", async () => {
+            const call = (id: string) => ({ ...entry, _id: id, timeInterval: { ...entry.timeInterval, duration: 1200 } });
+            const data = { totals: [{ totalTime: 36_000 }], timeentries: Array.from({ length: 30 }, (_, index) => call(String(index))) };
+            const [head = "", ...lines]: string[] = await report("detailed", data, "--output", "csv");
+            const column = head.split(",").indexOf("hours");
+            const sum = lines.reduce((hours, line) => hours + Number(line.split(",")[column]), 0);
+            expect(sum.toFixed(2)).toBe("10.00");
+
+            logSpy.mockClear();
+            expect((await report("detailed", data)).join("\n")).toContain("Total: 10 hours");
         });
 
         it.each([["summary", { totals, groupOne: [website, app] }], ["attendance", { totals: [], entities: rows }]])("%s prints rows, not JSON, as a table", async (command, data) => {

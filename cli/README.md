@@ -110,7 +110,8 @@ Do not set `baseUrl` for normal Clockify use. It is for tests against a mock or 
   `-`, `@`, the full-width form of one of them, a tab or a line break. A line break in a cell is a line feed. An empty
   cell that is alone on its line is `""`.
 - `clk115 reports` prints a table or CSV with one row for each entry or group, and a table has the total below it. The
-  columns are names, `hours` as a decimal number and one amount for each currency, such as `amount USD` with `150.50`.
+  columns are names, `hours` as a number with up to four decimals and one amount for each currency, such as `amount USD`
+  with `150.50`.
   With several `--groups`, each has a column and a row is one group of the last level. A project has its client in the
   column before it. `reports weekly` has the hours of
   each day. `reports attendance` prints Clockify's rows, with durations in seconds. Other commands print Clockify's answer, one line per record.
