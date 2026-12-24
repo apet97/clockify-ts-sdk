@@ -525,6 +525,13 @@ describe("entries update", () => {
         expect((await unassigned.read()).billable).toBe(false);
     });
 
+    // live-open-entries-and-projects.json row 29: the update of a member answers 200 without the archived tag that the entry had.
+    it("says that Clockify took an archived tag off the entry", async () => {
+        const { update, warnings, send, before } = await loggedEntry();
+        send.mockResolvedValueOnce({ ...before, tagIds: [] } as never);
+        expect(warnings(await update("-d", "After"))).toEqual([expect.stringContaining(`Clockify removed tags that the update sent: ${before.tagIds?.[0]}.`)]);
+    });
+
     it.each([
         ["no option", []],
         ["a time without a day", ["--end", "17:00"]],
