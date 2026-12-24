@@ -152,6 +152,21 @@ describe("the skills", () => {
         expect(named.sort()).toEqual(updates.filter((name) => name.endsWith("Update")).sort());
     });
 
+    it("say where each function that they use is imported from", async () => {
+        const skill = read("cli/plugin/skills/clockify-sdk/SKILL.md");
+        const subpaths = Object.entries(packages.get("@apet97/clockify115-sdk")!.exports ?? {}).filter(([, target]) => typeof target === "object");
+        const modules = await Promise.all(subpaths.map(async ([name]) =>
+            [name.slice(1), Object.keys((await import(`@apet97/clockify115-sdk${name.slice(1)}`)) as object)] as const));
+        const root = modules.find(([name]) => name === "")![1];
+        const used = new Set([...skill.matchAll(/(?<![.\w])([a-z]\w+)\(|`([a-z]\w+)`/g)].map(([, called, named]) => called ?? named ?? ""));
+        expect(used).toContain("createClockifyClient");
+        const unplaced = [...used].filter((name) => !root.includes(name)).filter((name) => {
+            const homes = modules.filter(([, names]) => names.includes(name)).map(([subpath]) => subpath);
+            return homes.length > 0 && !homes.some((subpath) => new RegExp(`(?:sdk|\`)${subpath}\``).test(skill));
+        });
+        expect(unplaced).toEqual([]);
+    });
+
     it("state the size of the catalog", () => {
         for (const page of PAGES) {
             for (const [, count] of read(page).matchAll(/\b(\d+) (?:public Clockify )?operations/g)) expect(Number(count)).toBe(operations().size);
@@ -284,6 +299,12 @@ describe("the Claude plugin", () => {
         const [{ name, source }] = marketplace.plugins as [{ name: string; source: string }];
         expect(name).toBe(plugin.name);
         expect(existsSync(path.join(ROOT, source, ".claude-plugin/plugin.json"))).toBe(true);
+    });
+
+    it("is offered with what it needs: it starts a server that has to be there", () => {
+        const offer = read("cli/README.md").split("\n\n").find((paragraph) => paragraph.includes("/plugin install")) ?? "";
+        expect(offer).toContain("`@apet97/clockify115-mcp`");
+        expect(offer).toContain("`clk115 auth login`");
     });
 
     it("starts the server through the keychain and holds no credential", () => {

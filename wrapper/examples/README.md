@@ -52,7 +52,7 @@ An example that calls Clockify exits with a message if a variable is missing. `q
 | [`first-health-check.ts`](./first-health-check.ts) | `clockifyHealth`, `client.projects.list` | Confirms authentication and read access to the workspace before anything else. |
 | [`list-all-projects.ts`](./list-all-projects.ts) | `iterAll`, `client.projects.list` | Reads every page of projects. The SDK stops on the `Last-Page` header. |
 | [`operation-catalog.ts`](./operation-catalog.ts) | `searchOperations`, `operationInputProblems`, `callOperation` | Finds an operation by words, checks the input against its schema and calls it by name. Runs against a mock. |
-| [`nightly-export.ts`](./nightly-export.ts) | `resolvePeriod`, `detailedFilter`, `detailedEntries` | Writes each entry of yesterday's detailed report as NDJSON. Runs against a mock. |
+| [`nightly-export.ts`](./nightly-export.ts) | `resolvePeriod`, `detailedFilter`, `detailedEntries` | Writes each entry of yesterday's detailed report as NDJSON. Yesterday is a day in the account's time zone. Runs against a mock. |
 | [`per-request-overrides.ts`](./per-request-overrides.ts) | `requestOptions` (timeout, maxRetries, abortSignal, headers) | A short timeout, no retries for one call, cancellation and one extra header. |
 
 ### Write to the workspace

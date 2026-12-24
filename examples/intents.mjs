@@ -1,13 +1,10 @@
-import { fileURLToPath } from "node:url";
-
 import { createClockifyClient } from "@apet97/clockify115-sdk/create-client";
 
-import { createMockClockifyServer } from "../testkit/index.mjs";
+import { createClockifyEmulator } from "../testkit/emulator.mjs";
 
-const matrix = fileURLToPath(new URL("../spec/evidence/role-access-matrix.json", import.meta.url));
-const sandbox = createMockClockifyServer({ roleProfile: { matrix, role: "owner", profile: "a" } });
+const sandbox = createClockifyEmulator({ rateLimit: false });
 try {
-    const client = createClockifyClient({ apiKey: "mock", baseUrl: await sandbox.listen() });
+    const client = createClockifyClient({ apiKey: "offline", fetch: sandbox.fetch });
     const ws = await client.workspace(sandbox.workspaceId).withSettings("owner");
     const project = await ws.projects.ensure("Handover");
     const reused = await ws.projects.ensure("Handover");

@@ -46,6 +46,14 @@ test("an example importing an entry point the SDK does not export cannot be inde
     assert.throws(()=>render({read}),/imports \.\/report-query, which the SDK does not export/);
 });
 
+test("an example without a row in examples/README.md cannot be indexed",()=>{
+    const read=path=>{
+        const text=readFileSync(join(ROOT,path),"utf8");
+        return path==="examples/README.md"?text.replace(/^.*`node examples\/plan\.mjs`.*\n/m,""):text;
+    };
+    assert.throws(()=>render({read}),/examples\/README\.md has no row for plan\.mjs/);
+});
+
 test("a policy the index needs must exist in the model",()=>{
     const read=perturbed("spec/model/behavior-model.json",model=>{
         model.policies.policies=model.policies.policies.filter(p=>p.id!=="paging.walk");

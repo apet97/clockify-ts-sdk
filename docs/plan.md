@@ -9,6 +9,7 @@ import { loadWorkspaceCaller } from "@apet97/clockify115-sdk/workspace-access";
 const caller = await loadWorkspaceCaller(client, workspaceId);
 const ws = client.workspace(workspaceId).withContext(caller.context);
 const changes: WorkspaceChange[] = [
+    // Add `billable: true` for time that you invoice. Without it, the entry is not billable, also on a billable project.
     { key: "hours-42", action: "timeEntries.create", body: {
         projectId, start: "2026-03-10T09:00:00Z", end: "2026-03-10T10:00:00Z", description: "Planning",
     } },
