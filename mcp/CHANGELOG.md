@@ -21,6 +21,7 @@ All notable changes to `@apet97/clockify115-mcp` are documented here. The format
 
 ### Added
 
+- The [guide for hosts](../docs/mcp-host-compatibility.md#limit-what-the-assistant-may-do) says which tools to block so that an assistant cannot delete anything. A host rule for one tool, such as `clockify_projects_delete`, does not cover the same action through `clockify_tools_write`, and no page said so.
 - `clockify_time_off_policies_list` takes `status` (`ACTIVE`, `ARCHIVED`, `ALL`). It left archived policies out without a word, so nobody found the ID to reactivate one.
 - `clockify_groups_list_members`, `clockify_groups_add_member` and `clockify_groups_remove_member` take the name of the group, and the person by name or email. `clockify_groups_list_members` answered that a group given by name has no members.
 - `clockify_users_list` takes `name`: a part of a name, or an email.

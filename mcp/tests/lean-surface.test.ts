@@ -1,3 +1,5 @@
+import { readFile } from "node:fs/promises";
+
 import { Client, InMemoryTransport } from "@modelcontextprotocol/client";
 import { describe, expect, it, vi } from "vitest";
 
@@ -99,6 +101,20 @@ describe("static discovery and delegation", () => {
                 expect(JSON.stringify(result.structuredContent)).not.toMatch(/"(?:\$ref|\$defs|definitions)":/);
             }
         } finally { await close(); }
+    });
+    it("lists only two tools that can delete, the two that the guide for hosts tells people to block", async () => {
+        const { client, close } = await session();
+        try {
+            const deleting = (await client.listTools()).tools
+                .filter((tool) => tool._meta?.[RISK_META_KEY] === "destructive" || tool._meta?.[RISK_META_KEY] === "privileged" || tool.annotations?.destructiveHint)
+                .map((tool) => tool.name);
+            expect(deleting.sort()).toEqual(["clockify_demo_cleanup", "clockify_tools_write"]);
+            const guide = await readFile(new URL("../../docs/mcp-host-compatibility.md", import.meta.url), "utf8");
+            const [, deny] = /"deny": (\[.*?\])/.exec(guide)!;
+            expect((JSON.parse(deny!) as string[]).sort()).toEqual(deleting.map((name) => `mcp__clockify__${name}`));
+        } finally {
+            await close();
+        }
     });
     it("lists a static lean surface and keeps the read executor safe to auto-approve", async () => {
         const lean = await session();
