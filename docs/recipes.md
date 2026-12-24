@@ -47,19 +47,22 @@ clk115 webhooks recover 64c777ddd3fcab07cfbb210c --forward http://localhost:3000
 From the shell, one CSV file per day. One page holds at most 1,000 entries, and a warning says when it is full:
 
 ```sh
-clk115 reports detailed --from 2026-01-01 --to 2026-01-01 --page-size 1000 --output csv > entries.csv
+clk115 reports detailed --period yesterday --page-size 1000 --output csv > entries.csv
 ```
 
 From code, every page of yesterday's detailed report as NDJSON:
 
 ```ts sdk-include=nightly-export.ts
-const range = resolvePeriod(new Date(), "yesterday");
+// "Yesterday" is the day before today in the account's time zone, as in the web app. resolvePeriod counts days in UTC.
+const { settings } = await client.users.getCurrentUser();
+const timeZone = settings?.timeZone ?? "UTC";
+const range = resolvePeriod(new Date(`${dayIn(new Date(), timeZone)}T12:00:00Z`), "yesterday");
 let exported = 0;
 for (let page = 1; ; page += 1) {
     const report = await client.reports.detailed({
         workspaceId,
         ...range,
-        timeZone: "UTC",
+        timeZone,
         detailedFilter: detailedFilter({ page, pageSize: PAGE_SIZE }),
     });
     const entries = detailedEntries(report);
