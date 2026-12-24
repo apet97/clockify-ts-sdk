@@ -92,6 +92,15 @@ test("the currency of a hydrated project is an object with its ID and its code",
     assert.deepEqual([schemas.Project.properties.currency.type, schemas.Project.properties.currency.required], ["object", ["code", "id"]]);
 });
 
+test("a custom field value on an entry has a type of the field, not of the place that set it", () => {
+    const kinds = new Set(replies().flat().flatMap(entry => entry?.timeInterval ? entry.customFieldValues ?? [] : []).map(value => value.type).filter(Boolean));
+    assert.ok(kinds.has("TXT") && kinds.has("DROPDOWN_SINGLE"), [...kinds].join());
+    for (const name of ["TimeEntriesCustomFieldValueDto", "CustomFieldValueDtoV1"]) {
+        const declared = deref(schemas[name].properties.type).enum;
+        assert.deepEqual([...kinds].filter(kind => !declared?.includes(kind)), [], name);
+    }
+});
+
 test("the role of a listed user takes the values that the recordings show", () => {
     const role = deref(schemas.UserDtoV1.properties.roles.items);
     const recorded = new Set(rows().filter(row => row.operationId === "findWorkspaceUsers" && Array.isArray(row.response))

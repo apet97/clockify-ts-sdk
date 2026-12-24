@@ -51215,17 +51215,28 @@
   },
   {
    "op": "remove",
+   "path": "/components/schemas/CustomFieldValueDtoV1/properties/type/type",
+   "was": "e9e5c1c9e4f62773"
+  },
+  {
+   "op": "remove",
+   "path": "/components/schemas/CustomFieldValueDtoV1/properties/type/description",
+   "was": "5a7ea39055142553"
+  },
+  {
+   "op": "remove",
+   "path": "/components/schemas/CustomFieldValueDtoV1/properties/type/example",
+   "was": "619a370f394ca07b"
+  },
+  {
+   "op": "remove",
    "path": "/components/schemas/CustomFieldValueDtoV1/properties/type/default",
    "was": "12ae32cb1ec02d01"
   },
   {
-   "op": "order",
-   "path": "/components/schemas/CustomFieldValueDtoV1/properties/type",
-   "keys": [
-    "description",
-    "example",
-    "type"
-   ]
+   "op": "add",
+   "path": "/components/schemas/CustomFieldValueDtoV1/properties/type/$ref",
+   "value": "#/components/schemas/CustomFieldType"
   },
   {
    "op": "remove",
@@ -66839,12 +66850,7 @@
       "type": "string"
      },
      "type": {
-      "enum": [
-       "WORKSPACE",
-       "PROJECT",
-       "TIMEENTRY"
-      ],
-      "type": "string"
+      "$ref": "#/components/schemas/CustomFieldType"
      },
      "value": {
       "nullable": true

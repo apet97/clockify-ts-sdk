@@ -17087,9 +17087,7 @@ components:
           example: 64c777ddd3fcab07cfbb210c
           type: string
         type:
-          description: Represents a custom field value source type.
-          example: WORKSPACE
-          type: string
+          $ref: "#/components/schemas/CustomFieldType"
         value:
           description: Represents custom field value.
           example: 20231211-12345
@@ -22147,11 +22145,7 @@ components:
         timeEntryId:
           type: string
         type:
-          enum:
-            - WORKSPACE
-            - PROJECT
-            - TIMEENTRY
-          type: string
+          $ref: "#/components/schemas/CustomFieldType"
         value:
           nullable: true
       type: object
