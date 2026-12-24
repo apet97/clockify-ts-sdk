@@ -247,7 +247,7 @@ test("a member logs one hour", async (t) => {
 
 The listener binds a free port on 127.0.0.1, and the URL includes `/api/v1`. Use a new emulator for each test. Assert on `local.state`, `local.fixtures` and `local.requests`. Extra `seed` records add projects, clients, tags, tasks, entries or custom fields.
 
-Use `seedWorkspace`, the older mock server, only for what `createClockifyEmulator` does not have: the scenarios `dst` and `multiple-currencies`, and `reportRounding`. It does not follow all recordings: it refuses a member's report with amounts in other words than Clockify.
+Do not test your code against `createMockClockifyServer`, the older mock server: it accepts requests that Clockify refuses, such as a second tag with the same name. Use `seedWorkspace`, the same server with seeded records, only for what `createClockifyEmulator` does not have: the scenarios `dst` and `multiple-currencies`, and `reportRounding`. It does not follow all recordings: it refuses a member's report with amounts in other words than Clockify.
 
 Seeded dates are relative to the UTC day of `now`. `seedWorkspace` and `createClockifyEmulator` pin `now` to `2026-12-16T12:00:00Z`. `createMockClockifyServer({ roleProfile })` without `roleProfile.now` reads the wall clock. A test that asserts dates passes `now`, for example `roleProfile: { matrix, role: "owner", now: "2026-12-16T12:00:00Z" }`. Here `matrix` is the content or the path of [`role-access-matrix.json`](https://github.com/apet97/clockify-ts-sdk/blob/main/spec/evidence/role-access-matrix.json), which the package does not contain. `seedWorkspace({ role, now })` needs no matrix.
 

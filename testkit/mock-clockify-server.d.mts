@@ -48,6 +48,10 @@ export interface MockClockifyServer {
     close(): Promise<void>;
 }
 
+/**
+ * The older mock server. It accepts requests that Clockify refuses, such as a second tag with the same name or an entry
+ * that ends before it starts, so a green test against it says little about Clockify. Use `createClockifyEmulator`.
+ */
 export function createMockClockifyServer(options?: {
     workspaceId?: string;
     userId?: string;
