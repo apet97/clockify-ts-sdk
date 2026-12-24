@@ -39,7 +39,7 @@ function category(type: unknown): ReportAmountType {
  * Preserve fractional wire amounts (see spec/evidence/fixtures/shared-report.data.json).
  */
 export function reportAmounts(
-    totals: readonly (ClockifyApi.TimeEntryReportTotals | null)[] | undefined,
+    totals: readonly (ClockifyApi.TimeEntryReportTotals | null)[] | null | undefined,
     rows: readonly unknown[] = [],
 ): ReportAmountBreakdown {
     const codes = new Set<string>();

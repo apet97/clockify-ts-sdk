@@ -159,7 +159,7 @@ function timeTotals(data: ClockifyApi.WeeklyReportResponse["totals"]): ReportTim
     };
 }
 
-function result<Request, Data extends { totals?: (ClockifyApi.TimeEntryReportTotals | null)[] }>(
+function result<Request, Data extends { totals?: (ClockifyApi.TimeEntryReportTotals | null)[] | null }>(
     run: TimeReportRun<Request, Data>, rows?: readonly unknown[],
 ): ReportResult<Request, Data> {
     return { ...run, totals: provenTotals(timeTotals(run.data.totals), (run.request as { amountShown?: unknown }).amountShown), amounts: reportAmounts(run.data.totals, rows) };

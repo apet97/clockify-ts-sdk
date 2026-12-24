@@ -162,8 +162,10 @@ const fieldsOf = lists => Object.entries(lists).flatMap(([schema, names]) => nam
 // Clockify accepts null there in a change, and the answer then shows another value or nothing of the field: `billable: null` makes a project
 // non-billable and `status: null` a custom field INACTIVE. The SDK keeps refusing it. Where the answer shows null, the document declares it.
 // A publication answers with an empty body. For `userFilter: null` Clockify published the drafts of both people (live-plan-forms.json rows 77 to
-// 79), and no row shows what null does for `viewType` and `notifyUsers` (rows 61 and 62).
+// 79), and no row shows what null does for `viewType` and `notifyUsers` (rows 61 and 62). For an `estimate` of null Clockify stores a budget
+// of 0 and keeps the stored time (live-open-estimate-without-amount.json rows 17 and 25), so the SDK refuses it.
 const notNoValue = fieldsOf({
+    EstimateWithOptionsRequest: "estimate", TimeEstimateRequest: "estimate",
     BulkEditTimeEntryRequest: "billable", ClientUpdate: "archived", PublishAssignmentsRequest: "notifyUsers userFilter viewType", RateRequest: "since", TimeEntryUpdate: "billable customFields tagIds type",
     TaskUpdateRequest: "assigneeIds billable budgetEstimate estimate status userGroupIds", UpdateBalanceAssignmentV1Request: "balanceChange dateRange note",
     SharedReportUpdate: "isPublic", UpdateBalanceRequest: "note value", UpdateCustomFieldRequest: "allowedValues onlyAdminCanEdit required status type",
