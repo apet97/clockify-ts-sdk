@@ -3,6 +3,7 @@ import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { isDeepStrictEqual } from "node:util";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const PACKAGES = ["wrapper", "cli", "mcp", "testkit"];
@@ -30,10 +31,23 @@ const changed = [
     ...(baseRef ? git("diff", "--name-only", `${baseRef}...HEAD`) : []),
 ];
 
+/** Nobody who installs a package gets its development dependencies, so their update needs no entry. */
+function onlyDevDependenciesChanged(manifest) {
+    const base = baseRef ? git("merge-base", baseRef, "HEAD")[0] : "HEAD";
+    const before = spawnSync("git", ["show", `${base}:${manifest}`], { encoding: "utf8" });
+    const file = path.join(git("rev-parse", "--show-toplevel")[0], manifest);
+    if (before.status !== 0 || !fs.existsSync(file)) return false;
+    const [was, is] = [before.stdout, fs.readFileSync(file, "utf8")].map((text) => ({ ...JSON.parse(text), devDependencies: null }));
+    return isDeepStrictEqual(was, is);
+}
+
 const failures = [];
 for (const name of PACKAGES) {
     const changelog = `${name}/CHANGELOG.md`;
-    const touched = changed.some((file) => file.startsWith(`${name}/`) && file !== changelog);
+    const manifest = `${name}/package.json`;
+    const touched = changed.some(
+        (file) => file.startsWith(`${name}/`) && file !== changelog && !(file === manifest && onlyDevDependenciesChanged(manifest)),
+    );
     if (touched && !changed.includes(changelog)) {
         failures.push(`${name}: user-visible package files changed but ${changelog} did not`);
     }
