@@ -160,12 +160,13 @@ export function registerTasksTools(server: McpServer, ctx: Context): void {
                 billable: z.boolean().optional(),
                 estimate: z.string().optional(),
                 status: z.enum(["ACTIVE", "DONE"]).optional().describe("ACTIVE | DONE."),
-                assigneeIds: zStringList(z.array(z.string())).optional(),
+                assigneeIds: zStringList(z.array(z.string())).optional().describe("IDs or names."),
             },
             idempotent: true,
         },
         async (args) => {
             const { projectId, taskId, ...patch } = args;
+            if (patch.assigneeIds) patch.assigneeIds = await resolveUserIds(ctx, patch.assigneeIds);
             const target = { workspaceId: ctx.workspaceId, projectId, taskId };
             const current = await ctx.client.tasks.get(target);
             const body = taskUpdate.body(current, patch);

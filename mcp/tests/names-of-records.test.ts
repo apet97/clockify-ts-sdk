@@ -92,6 +92,21 @@ describe("a team that gets a task", () => {
             expect(run.twin.state.tasks.find(({ name }) => name === "Copy")).toMatchObject({ assigneeIds: team.map(({ id }) => id) });
             expect(run.twin.requests.filter(({ action }) => action === "users.list")).toHaveLength(reads);
         });
+
+    it("can change by name too", async () => {
+        const run = await office(team), projectId = await run.newProject("Website"), taskId = await run.newTask(projectId, "Copy");
+        await run.write("clockify_tasks_update", { projectId, taskId, assigneeIds: ["Person 2", "person3@example.com"] });
+        expect(run.twin.state.tasks.find(({ id }) => id === taskId)).toMatchObject({ assigneeIds: [team[1]!.id, team[2]!.id] });
+    });
+});
+
+it("an invoice moves to another client by the name of the client", async () => {
+    const run = await office(), gamma = await run.newClient("Gamma");
+    await run.newClient("Beta");
+    await run.write("clockify_invoices_create", { clientId: "Beta", number: "INV-7", currency: "USD", issuedDate: "2026-12-01", dueDate: "2026-12-15" });
+    const { id: invoiceId } = run.twin.state.invoices.find(({ number }) => number === "INV-7")!;
+    await run.write("clockify_invoices_update", { invoiceId, clientId: "Gamma" });
+    expect(run.twin.state.invoices.find(({ id }) => id === invoiceId)).toMatchObject({ clientId: gamma });
 });
 
 it("a request for expenses alone is in the list of approvals, and its preview says whose it is", async () => {
