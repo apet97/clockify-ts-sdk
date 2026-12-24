@@ -14,9 +14,6 @@ import { HANDOVER, handoverFiles } from "./handover.mjs";
 import { CITABLE, LIMITS, evidenceFindings, ineffectiveSiblings, modelOperations, quotedLine, recordedFacts, wireEquality } from "./offer.mjs";
 import { delta, loadCapture } from "./official.mjs";
 import { buildSdkSpec, namesProblems } from "./sdk-spec.mjs";
-import { createHash } from "node:crypto";
-import { canonical } from "./schema.mjs";
-import { wireForm } from "./wire-form.mjs";
 import { isDirectInvocation } from "../lib/script-files.mjs";
 
 const finding=(check,f)=>new Finding({check,ran:true,...f});
@@ -81,13 +78,6 @@ function claimSet(root,operations) {
 function handoverFacts({capture,input,proposal,corpus,totals,operations}) {
     const previous=loadCapture("rest-2026-11-29");
     const change=delta(previous.doc,capture.doc);
-    // The frozen wire digests of the old SDK file (spec/migration, A.1),
-    // against the same digests of the capture it was measured with.
-    const digest=value=>createHash("sha256").update(canonical(value)).digest("hex");
-    const old=JSON.parse(readFileSync(resolve(ROOT,"spec/migration/old-wire.json"),"utf8")).routes;
-    const now=Object.fromEntries([...wireForm(previous.doc).operations].map(([k,v])=>[k,{wire:digest(v.wire),
-        facets:Object.fromEntries(Object.entries(v.wire).map(([f,x])=>[f,digest(x)]))}]));
-    const differs=facet=>Object.keys(old).filter(k=>!now[k] || old[k].facets[facet]!==now[k].facets[facet]).length;
     let elevationRows=0,developerRows=0,success=0,emptySuccess=0;
     for (const {record,run} of corpus.runs(CITABLE)) for (const row of run.rows) {
         // Developer-workspace sessions share the derive pool, not the Trial setup.
@@ -102,9 +92,6 @@ function handoverFacts({capture,input,proposal,corpus,totals,operations}) {
         sdkToOfficial:new Map(operations.map(o=>[o.operationId,o.official.operationId])),
         regularities:input.regularities.length,rows:totals.rows,elevationRows,developerRows,accepted:totals.accepted,success,emptySuccess,
         liveRows:input.corrections.flatMap(e=>e.evidence ?? []).filter(e=>e.purpose==="outcomes").reduce((n,e)=>n+e.rows.length,0),
-        operations:Object.keys(old).length,
-        oldDistance:{routes:Object.keys(old).filter(k=>!now[k] || old[k].wire!==now[k].wire).length,
-            parameters:differs("parameters"),responses:differs("responses"),requestBody:differs("requestBody"),security:differs("security")},
         delta:{routes:change.routes.changed.length,schemas:change.schemas.changed.length},
         previous:previous.capture.captured,capture:capture.capture,proposal,
     };

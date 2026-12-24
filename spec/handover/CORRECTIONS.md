@@ -28,8 +28,7 @@ Reserved recordings, aggregate only: 64 held-out and 0 other facet checks still 
 4. The SDK's own client built the recorded requests. They show what Clockify accepted (119460 accepted requests), not what else it accepts or refuses. So the recording check is strong for replies and weak for requests.
 5. No REST recording of the original corpus keeps an error message, so no correction here rests on one. The supplemental add-on scope recordings do keep message templates.
 6. 21988 of 119460 successful replies in the citable rows store no body. They show a status and nothing else.
-7. The SDK's earlier corrected file differed from the official document on 174 of 175 routes (parameter sets 168, response sets 159, request bodies 96, security 8; groups overlap). Nothing is offered because that file had it.
-8. The official document changes. The 2026-12-18 capture changed the resolved responses of 23 operations and 5 schemas against the 2026-11-29 capture. Every correction tests the exact 2026-12-18 bytes (SHA-256 e39ef34bf9f6a89946b4b111762f330447936de964d6574691c8e4b509c23d02) and fails by itself when that text changes.
+7. The official document changes. The 2026-12-18 capture changed the resolved responses of 23 operations and 5 schemas against the 2026-11-29 capture. Every correction tests the exact 2026-12-18 bytes (SHA-256 e39ef34bf9f6a89946b4b111762f330447936de964d6574691c8e4b509c23d02) and fails by itself when that text changes.
 
 ## How to apply
 

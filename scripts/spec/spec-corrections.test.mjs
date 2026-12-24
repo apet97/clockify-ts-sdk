@@ -119,7 +119,7 @@ test("the committed handover matches its generation", ()=>{
     assert.deepEqual(committed,proposal);
     const machine=JSON.parse(readFileSync(resolve(ROOT,"spec/handover/corrections.json"),"utf8"));
     assert.equal(machine.corrections.length,input.corrections.corrections.length);
-    assert.equal(machine.limits.length,8);
+    assert.equal(machine.limits.length,7);
     assert.deepEqual(machine.patch,loaded.exported);
 });
 
