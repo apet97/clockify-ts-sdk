@@ -72,6 +72,7 @@ See also [typed errors](./wrapper/examples/typed-errors.ts),
 | Test an integration | [Emulate a workspace](./docs/testkit.md#emulate-a-workspace) with roles, plan limits, delayed reads and webhook retries. See the [agreement with live recordings](./docs/emulator-agreement.md). |
 | React to changes | [`ws.changes()`](./docs/changes.md) saves a cursor and recovers a missed webhook. |
 | Keep a local copy | [Workspace sync](./docs/sync.md) mirrors eight collections in SQLite or PostgreSQL. |
+| Feed Excel or Power BI, import from another tracker, or add a page inside Clockify | The [add-on kit](https://github.com/apet97/addon-ts-sdk) has add-ons that you host yourself: [data feeds](https://github.com/apet97/addon-ts-sdk/tree/main/examples/data-feeds), [CSV import](https://github.com/apet97/addon-ts-sdk/tree/main/examples/csv-time-import) and [migration](https://github.com/apet97/addon-ts-sdk/tree/main/examples/migration-kit). |
 
 The [cookbook](./docs/cookbook.md) has short recipes, and [recipes](./docs/recipes.md) has a complete
 webhook receiver, nightly export and bulk import. The [API notes](./docs/api-behavior.md) list what

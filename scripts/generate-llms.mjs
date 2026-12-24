@@ -100,6 +100,8 @@ export function render({read=path=>readFileSync(join(ROOT,path),"utf8"),list=pat
         "",
         "Pick the surface by the job: code uses `@apet97/clockify115-sdk`, scripts and terminals use `@apet97/clockify115-cli`, and",
         "MCP hosts use `@apet97/clockify115-mcp`. Keys come from the environment or the OS keychain, never from arguments.",
+        "For a page inside Clockify, a feed for Excel or Power BI, or an import from another tracker, start from the add-ons that",
+        "you host yourself in the add-on kit: https://github.com/apet97/addon-ts-sdk",
         "",
         "## Skills",
         "",
