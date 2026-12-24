@@ -64,6 +64,7 @@ Next release: 1.0.0, released with SDK 1.0.0, because of the breaking changes be
 
 ### Fixed
 
+- `clk115 projects help nope` says `unknown command 'nope'` and exits with 2, as `clk115 help projects nope` does. It printed the help of `projects` without a message and exited with 1.
 - A command that Clockify refuses for its rate limit shows Clockify's whole answer, which names the limit, the period and the plan: `Too many requests! You have reached limit of 30 requests per hour allowed on Free plan.` It said only `Too many requests!`. A write that an hourly limit refused is not sent again, also with `clk115 api`.
 - A command that gets a web page or a cut-off answer in place of JSON says so, and names the likely cause: a proxy or a login page. `clk115 tags list` stopped with `items.map is not a function`.
 - The `clockify-sdk` skill names `createClockifyClient` and the import path of each function that it uses. `searchOperations`, `callOperation`, `resendRefusedWrite` and three more are no exports of the package root, so the obvious import failed.

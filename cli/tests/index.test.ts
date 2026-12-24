@@ -73,6 +73,11 @@ describe("clk115 help", () => {
         expect(text).toContain("unknown command 'nope'");
     });
 
+    it("after the name of a group names an unknown word too", async () => {
+        expect(await printed("projects", "help", "nope")).toEqual(await printed("help", "projects", "nope"));
+        expect(await printed("projects", "help", "list")).toEqual(await printed("projects", "list", "--help"));
+    });
+
     it("of completion does not append the script to ~/.zshrc", async () => {
         const { text } = await printed("help", "completion");
         expect(text).toContain("completion zsh > ~/.zfunc/_clk115");
