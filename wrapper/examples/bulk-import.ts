@@ -10,6 +10,11 @@ interface Row {
     readonly end: string;
     readonly description: string;
     readonly projectId?: string;
+    /**
+     * Without it, Clockify saves the entry as not billable, also on a billable project. The exception is a member's own
+     * entry where only administrators may change the flag: it takes the flag of the project.
+     */
+    readonly billable?: boolean;
 }
 
 const [file] = process.argv.slice(2).filter((argument) => !argument.startsWith("--"));
