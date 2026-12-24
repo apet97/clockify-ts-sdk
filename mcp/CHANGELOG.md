@@ -7,6 +7,7 @@ All notable changes to `@apet97/clockify115-mcp` are documented here. The format
 
 ### Breaking changes
 
+- `clockify_entries_list` leaves out the empty fields of a row, and the `userId` and `workspaceId` that `meta` has. A page of 100 entries is about a quarter shorter, and the server now advises pages of about 100, not "large pages". Migration: read an absent field as empty, and take the two IDs from `meta`. `clockify_entries_get` keeps the full record.
 - `clockify_review_day` and `clockify_review_week` take a plain `end` as the last day of the range, and that day counts. A review of 1 to 5 December left out the 5th, and a review of one day (`start` and `end` the same) said 0 hours and advised to log the work again. A range that does not end after its start is refused. Migration: pass the last day you want, not the day after it. A time as `end` still ends the range at that instant.
 - `clockify_expenses_create` and `clockify_expenses_update` no longer take `file`. They sent the text of the input, a path or base64, and never the receipt. Migration: `clockify_api_expenses_create` and `clockify_api_expenses_update` with the file as base64 in `body.file`.
 - The report tools no longer take `dateRangeType`. A relative type such as `LAST_WEEK` replaced the dates of the call without a word ([`report-surface-edges.json`](../spec/evidence/recordings/report-surface-edges.json), row 66). Migration: send the dates alone.
@@ -37,6 +38,7 @@ All notable changes to `@apet97/clockify115-mcp` are documented here. The format
 
 ### Changed
 
+- `clockify_entries_list`, `clockify_reports_detailed` and `clockify_tools_read` declare `anthropic/maxResultSizeChars` 100,000. Claude Code wrote a default page of a detailed report with custom fields to a file and gave the model only its path.
 - `clockify_tools_search` answers a question about the team with the tool that can answer it: "what did the team work on this week" gives `clockify_reports_detailed`, and "who is tracking time right now" gives the list of running timers first. It gave tools that read only your own time, or time off. `clockify_review_day` and `clockify_review_week` say that they review your own time, and the summary, detailed and weekly reports say that they cover everyone you may see.
 - An empty `confirm_token` is answered with the way to get one: run the tool with `dry_run: true`. It was a schema error.
 - Some parameter texts are shorter: `timeViewMode`, the type of an invoice item, and those of the tools that update a project or archive a category or a policy. The filter of `clockify_shared_reports_update` takes any stored filter.

@@ -42,6 +42,16 @@ async function entryInWords(ctx: Context, timeEntryId: string) {
     }
 }
 
+/**
+ * A row of a list without its empty fields and without the IDs that `meta` has. A page of 200 full rows is about 130,000
+ * characters, and a third of it says nothing. The times of a running entry keep their nulls: they say that it runs.
+ */
+function listRow(entry: object): Record<string, unknown> {
+    return Object.fromEntries(Object.entries(entry).filter(([key, value]) =>
+        key !== "userId" && key !== "workspaceId" &&
+        value !== null && value !== undefined && value !== "" && !(Array.isArray(value) && value.length === 0)));
+}
+
 export function registerEntriesTools(server: McpServer, ctx: Context): void {
     defineTool(
         server,
@@ -49,7 +59,7 @@ export function registerEntriesTools(server: McpServer, ctx: Context): void {
         {
             title: "List time entries (current user)",
             description:
-                "List the current user's time entries: what they worked on today or between any start and end, optionally filtered by description. With start or end, a page holds only the entries that start in that window, so it can hold fewer than pageSize; follow meta.hasMore.",
+                "List the current user's time entries: what they worked on today or between any start and end, optionally filtered by description. With start or end, a page holds only the entries that start in that window, so it can hold fewer than pageSize; follow meta.hasMore. An absent field is empty.",
             inputSchema: {
                 page: zNumberLike(z.number().int().min(1).default(1)).optional(),
                 pageSize: zPageSize,
@@ -99,7 +109,7 @@ export function registerEntriesTools(server: McpServer, ctx: Context): void {
                 },
             );
             const inWindow = window.start || window.end ? entries.filter((entry) => entryStartsIn(entry, window)) : entries;
-            return successResult("clockify_entries_list", inWindow, {
+            return successResult("clockify_entries_list", inWindow.map(listRow), {
                 ...meta,
                 count: inWindow.length,
                 userId,

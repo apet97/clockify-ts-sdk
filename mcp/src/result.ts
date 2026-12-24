@@ -902,6 +902,13 @@ function listedAs<Output>(checked: StandardSchemaWithJSON<unknown, Output>, list
 }
 
 const alwaysLoad = new Set(["clockify_status", "clockify_tools_search", "clockify_tools_read", "clockify_tools_write"]);
+/**
+ * Claude Code writes a text result over 50,000 characters to a file and gives the model only its path, unless the tool declares
+ * a higher limit. A default page of a detailed report passes 50,000 (91,671 recorded), and so does a page of 100 entries. On the
+ * lean list both run through the read executor.
+ */
+const longResults = new Set(["clockify_entries_list", "clockify_reports_detailed", "clockify_tools_read"]);
+const LONG_RESULT_CHARS = 100_000;
 
 function registrationConfig<InputArgs extends ZodRawShape>(
     server: McpServer,
@@ -933,6 +940,7 @@ function registrationConfig<InputArgs extends ZodRawShape>(
         _meta: {
             ..._meta,
             ...(alwaysLoad.has(name) ? { "anthropic/alwaysLoad": true } : {}),
+            ...(longResults.has(name) ? { "anthropic/maxResultSizeChars": LONG_RESULT_CHARS } : {}),
             ui,
             [RISK_META_KEY]: risk,
             [CONFIRMATION_META_KEY]: confirmation,

@@ -32,7 +32,7 @@ Do not approve `clockify_tools_write` permanently ("don't ask again"). That appr
 
 ## Claude Code
 
-Local registration: `claude mcp add --transport stdio clockify -- clockify115-mcp`. The single quotes in the remote command let Claude expand the environment reference. A 401 or 403 at connection time shows as a connection failure. By default the host limits upfront descriptions and instructions to 4,096 characters, and descriptions that search loads to 16,384. With tool search, status, search and both executors stay available through their always-load hints. [Claude Code configuration and tool search](https://code.claude.com/docs/en/mcp)
+Local registration: `claude mcp add --transport stdio clockify -- clockify115-mcp`. The single quotes in the remote command let Claude expand the environment reference. A 401 or 403 at connection time shows as a connection failure. By default the host limits upfront descriptions and instructions to 4,096 characters, and descriptions that search loads to 16,384. With tool search, status, search and both executors stay available through their always-load hints. The host writes a text result over 50,000 characters to a file and gives the model only its path. For the entry list, the detailed report and the read executor, the server raises this limit to 100,000 (`anthropic/maxResultSizeChars`): use pages of about 100 entries, or of 50 for a detailed report with many custom fields. [Claude Code configuration and tool search](https://code.claude.com/docs/en/mcp)
 
 ```sh
 claude mcp add --transport http clockify 'https://mcp.example.com/mcp?workspace_id=WORKSPACE' --header 'Authorization: Bearer ${CLOCKIFY_API_KEY}'

@@ -87,6 +87,7 @@ Each breaking change since the versions on npm (SDK 0.14.0, CLI 0.2.0, MCP 0.2.0
 | `clockify_time_off_requests_create_for_user` with both `end` and `days` <!-- `clockify_time_off_requests_create_for_user` ref --> | Send `end` (HOURS policy) or `days` (DAYS policy), not both. |
 | `clockify_entries_log` with `start` and `durationSeconds` | Correct now. MCP 0.2.0 ignored the duration and ended the entry at the time of the call: look for entries that are too long. `start` alone is refused. |
 | `clockify_invoices_import_time` without `projectFilter.status` | Send `"ACTIVE"` to leave out archived projects. The default takes both. |
+| `null` fields, empty lists, `userId` or `workspaceId` in a row of `clockify_entries_list` <!-- `clockify_entries_list` leaves out the empty field --> | An absent field is empty. Take the two IDs from `meta`. `clockify_entries_get` gives the full record. |
 | `clockify_entries_list` read until a page has fewer rows than `pageSize` | Read on while `meta.hasMore` is true. With `start` or `end`, an earlier page can be short. |
 | `meta.limit` of `clockify_entity_changes_list` | `meta.pageSize`. Read on while `meta.hasMore` is true. |
 | `recommended_tools` in each match of `clockify_operation_guide` | `data.recommended_tools`. The tools of a match are `example_tools`. |

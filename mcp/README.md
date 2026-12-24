@@ -83,7 +83,8 @@ use `"command": "node", "args": ["/absolute/path/to/mcp/dist/index.js"]`. To che
   `{"tool":"clockify_projects_list","arguments":{}}`. Hidden writes use `clockify_tools_write` in the same way.
 - `clockify_status`, `clockify_tools_search`, `clockify_tools_read` and `clockify_tools_write` have
   `_meta["anthropic/alwaysLoad"] = true`, so [Claude Code tool search](https://code.claude.com/docs/en/mcp#scale-with-mcp-tool-search)
-  loads them first.
+  loads them first. `clockify_entries_list`, `clockify_reports_detailed` and `clockify_tools_read` raise its limit for a text
+  result to 100,000 characters.
 - HTTP uses the same `CLOCKIFY_MCP_TOOLS`. A host can add groups per request with `x-clockify-tool-categories`.
 
 ### Read-only mode
