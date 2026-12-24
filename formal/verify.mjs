@@ -581,7 +581,7 @@ const ANCHORS = [
         "return new ClockifyResponseDecodeError({ message: \"Invalid UTF-8 response\", statusCode: response.status, rawResponse, cause });",
         "return cause;",
         "latch(rawResponse, BODY_READ_FAILED, true);",
-        'const error = new ClockifyApiError({ message: "The response body could not be read" + detail, statusCode: response.status, rawResponse, cause });',
+        'const error = new ClockifyConnectionError({ message: "The response body could not be read" + detail, statusCode: response.status, rawResponse, cause });',
         "latch(error, BODY_READ_FAILED, true);\n    return error;",
     ]),
     ...gen("WrapCause keeps final errors, redirects and size failures intact", [
@@ -590,7 +590,8 @@ const ANCHORS = [
         "if (cause instanceof ClockifyApiError) throw cause;",
         "if (isBlockedRedirectError(cause) || cause instanceof ResponseTooLargeError) throw cause;",
         "if (requestOptions?.abortSignal?.aborted) throw abortReason(requestOptions.abortSignal);",
-        'const error = new ClockifyApiError({ message: cause instanceof Error ? cause.message : "Request failed", cause });',
+        'const lost = cause != null && (cause as { name?: unknown }).name !== "AbortError";',
+        'const error = new (lost ? ClockifyConnectionError : ClockifyApiError)({ message: cause instanceof Error ? cause.message : "Request failed", cause });',
         "if (latched(cause, NOT_SENT) === true) latch(error, NOT_SENT, true);\n        if (latched(cause, AMBIGUOUS_WRITE) === true) latch(error, AMBIGUOUS_WRITE, true);\n        throw error;",
     ]),
     ...gen("GStrictDecodeFailed and ReadDone distinguish JSON parsing from body reads and void cleanup", [

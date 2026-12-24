@@ -18,13 +18,23 @@ import {
     errorsMatchSdkRestricted,
 } from "./generated/behavior-policy.js";
 import { matches } from "./internal/policy-match.js";
-import { rateLimitResetAtMs, retryAfterDelayMs } from "./src/core/headers.js";
-import type { RawResponse } from "./src/core/index.js";
 import { failedToConnect, isClockifyRateLimitBody, ResponseTooLargeError } from "./src/core/request.js";
 import { brandErrorClass } from "./src/errors/brand.js";
+import {
+    CallError,
+    ClockifyConnectionError,
+    ConflictError,
+    InternalServerError,
+    parseRetryAfterMs,
+    RateLimitError,
+    ServiceUnavailableError,
+    STATUS_ERRORS,
+    type CallErrorOptions,
+} from "./src/errors/callErrors.js";
 import { ClockifyApiError, ClockifyApiTimeoutError } from "./src/errors/index.js";
 
 export { isClockifyRateLimitBody };
+export { ClockifyConnectionError, ConflictError, InternalServerError, RateLimitError, ServiceUnavailableError };
 export { ClockifyResponseDecodeError } from "./src/errors/ClockifyApiError.js";
 export {
     BadRequestError,
@@ -45,24 +55,6 @@ export {
 } from "./error-codes.js";
 export { getRequestIdFromError } from "./composed-fetch.js";
 
-interface SubclassOpts {
-    statusCode?: number | undefined;
-    body?: unknown;
-    rawResponse?: RawResponse | undefined;
-    cause?: unknown;
-    message?: string | undefined;
-}
-
-abstract class PromotedApiError extends ClockifyApiError {
-    protected constructor(name: string, opts: SubclassOpts, message = name) {
-        const { statusCode, body, rawResponse, cause } = opts;
-        super({ message: opts.message ?? message, statusCode, body, rawResponse, cause });
-        const host: Partial<ErrorConstructor> = Error;
-        host.captureStackTrace?.(this, new.target);
-        this.name = name;
-    }
-}
-
 export interface ClockifyErrorClassification {
     code: ClockifyErrorCode;
     recovery: string;
@@ -72,53 +64,17 @@ export interface ClockifyErrorClassification {
     message: string;
 }
 
-export class RateLimitError extends PromotedApiError {
-    public readonly retryAfterMs: number | undefined;
-    public readonly rateLimitResetAt: Date | undefined;
-
-    constructor(opts: SubclassOpts) {
-        super("RateLimitError", opts);
-        const headers = opts.rawResponse?.headers;
-        this.retryAfterMs = parseRetryAfterMs(headers);
-        this.rateLimitResetAt = parseRateLimitResetAt(headers);
-    }
-}
-
-export class ConflictError extends PromotedApiError {
-    constructor(opts: SubclassOpts) {
-        super("ConflictError", opts);
-    }
-}
-
-export class InternalServerError extends PromotedApiError {
-    constructor(opts: SubclassOpts) {
-        super("InternalServerError", opts);
-    }
-}
-
-export class ServiceUnavailableError extends PromotedApiError {
-    constructor(opts: SubclassOpts) {
-        super("ServiceUnavailableError", opts);
-    }
-}
-
-export class ClockifyConnectionError extends PromotedApiError {
-    constructor(opts: SubclassOpts) {
-        super("ClockifyConnectionError", opts);
-    }
-}
-
-export class ClockifyAbortError extends PromotedApiError {
-    constructor(opts: SubclassOpts) {
+export class ClockifyAbortError extends CallError {
+    constructor(opts: CallErrorOptions) {
         super("ClockifyAbortError", opts);
     }
 }
 
-export class AddonTokenRestrictionError extends PromotedApiError {
+export class AddonTokenRestrictionError extends CallError {
     public readonly method: string;
     public readonly path: string;
     public readonly code: ClockifyErrorCode = "addon_token_restricted";
-    constructor(opts: SubclassOpts & { method: string; path: string }) {
+    constructor(opts: CallErrorOptions & { method: string; path: string }) {
         super(
             "AddonTokenRestrictionError",
             opts,
@@ -131,19 +87,15 @@ export class AddonTokenRestrictionError extends PromotedApiError {
 }
 
 for (const [name, type] of Object.entries({
-    RateLimitError, ConflictError, InternalServerError, ServiceUnavailableError,
-    ClockifyConnectionError, ClockifyAbortError, AddonTokenRestrictionError,
+    ClockifyAbortError, AddonTokenRestrictionError,
 })) {
     brandErrorClass(type, name);
 }
 
-const STATUS_TO_CTOR = new Map<number, new (o: SubclassOpts) => ClockifyApiError>([
-    [409, ConflictError],
-    [429, RateLimitError],
-    [500, InternalServerError],
-    [503, ServiceUnavailableError],
-]);
-
+/**
+ * The class of an error that carries only a status or a cause: one made by hand, or an abort reason in `cause`.
+ * A client call throws its class itself, so this returns such an error, and any other value, unchanged.
+ */
 export function promoteApiError(err: unknown): unknown {
     return preserveAmbiguousAttempt(err, promoteUnlatched(err));
 }
@@ -191,7 +143,7 @@ function promoteUnlatched(err: unknown): unknown {
         return err;
     }
 
-    const Ctor = STATUS_TO_CTOR.get(statusCode);
+    const Ctor = STATUS_ERRORS.get(statusCode);
     if (Ctor == null) return err;
     if (err instanceof Ctor) return err;
     return new Ctor({ statusCode, body, rawResponse, cause, message: withoutStatusLine(message, statusCode) });
@@ -454,50 +406,6 @@ export function isAbortError(
 ): err is ClockifyAbortError | { readonly name: "AbortError" } {
     return err instanceof ClockifyAbortError || isAbortCause(err) ||
         (err instanceof ClockifyApiError && err.statusCode == null && isAbortCause(err.cause));
-}
-
-interface HeaderReader {
-    get(name: string): string | null;
-}
-
-function parseRetryAfterMs(headers: HeaderReader | undefined): number | undefined {
-    if (headers == null) return undefined;
-    const retryAfter = headers.get("Retry-After") ?? headers.get("retry-after");
-    if (retryAfter != null) {
-        const delay = retryAfterDelayMs(retryAfter);
-        if (delay !== undefined) return delay;
-    }
-    const reset = headers.get("X-RateLimit-Reset") ?? headers.get("x-ratelimit-reset");
-    if (reset != null) {
-        const resetAt = rateLimitResetAtMs(reset);
-        if (resetAt !== undefined) {
-            const dateMs = resetAt - Date.now();
-            if (dateMs > 0) return dateMs;
-        }
-    }
-    return undefined;
-}
-
-const DELAY_SECONDS = /^\s*-?\d+(?:\.\d+)?\s*$/;
-
-function parseRateLimitResetAt(headers: HeaderReader | undefined): Date | undefined {
-    if (headers == null) return undefined;
-    const reset = headers.get("X-RateLimit-Reset") ?? headers.get("x-ratelimit-reset");
-    if (reset != null) {
-        const resetAt = rateLimitResetAtMs(reset);
-        if (resetAt !== undefined) return new Date(resetAt);
-    }
-    const retryAfter = headers.get("Retry-After") ?? headers.get("retry-after");
-    if (retryAfter != null) {
-        if (DELAY_SECONDS.test(retryAfter)) {
-            const delay = retryAfterDelayMs(retryAfter);
-            if (delay !== undefined) return new Date(Date.now() + delay);
-        } else {
-            const date = new Date(retryAfter);
-            if (Number.isFinite(date.getTime())) return date;
-        }
-    }
-    return undefined;
 }
 
 export function getErrorCode(err: unknown): string | undefined {

@@ -386,22 +386,19 @@ Each non-2xx answer throws a typed error:
 Match on `code` (from `classifyClockifyError`, see [Error codes](#error-codes)) and on `body`, the raw server response.
 `message` is generated text such as `"BadRequestError\nStatus code: 400"`, for debugging only.
 
-The generated client throws the base class for 429, 409, 500 and 503. `promoteApiError` swaps it for the subclass and
-returns other values unchanged, so you can use it in each catch:
+The client throws these classes itself, so test with `instanceof`:
 
 ```typescript
 import {
     ClockifyApiError,
     RateLimitError,
     classifyClockifyError,
-    promoteApiError,
     getRequestIdFromError,
 } from "@apet97/clockify115-sdk";
 
 try {
     await client.tags.get({ workspaceId: "...", tagId: "deleted-tag-id" });
-} catch (raw) {
-    const err = promoteApiError(raw);
+} catch (err) {
     if (classifyClockifyError(err)?.code === "not_found") console.log("tag is gone");
     else if (err instanceof RateLimitError) await sleep(err.retryAfterMs ?? 1000);
     else if (err instanceof ClockifyApiError) {
@@ -412,8 +409,8 @@ try {
 ```
 
 - The guards `isClockifyApiError`, `isRateLimitError`, `isConflictError`, `isInternalServerError` and
-  `isServiceUnavailableError` classify by status, so they also match the base class. Only a promoted `RateLimitError`
-  has `retryAfterMs`.
+  `isServiceUnavailableError` classify by status, so they also match a `ClockifyApiError` that you made yourself.
+  `promoteApiError` gives such an error its class. It returns every other value unchanged.
 - `getRequestIdFromError` returns the `X-Request-Id` that the server echoes. Else it returns `x-amz-cf-id`, which Clockify sends.
 - If the SDK cannot read an error body, `rawResponse` keeps the status and headers (`Retry-After` included) and `cause`
   holds the read failure. Your abort and the timeout still take precedence.
@@ -429,7 +426,7 @@ BASIC, STANDARD and PRO).
 
 | Value | Cause | Caller action |
 | --- | --- | --- |
-| `ClockifyConnectionError` after `promoteApiError` | `fetch` failed before a response (DNS, TLS, ECONNRESET, `fetch failed`), or the body of a 2xx dropped (`terminated`; `statusCode` and `rawResponse` keep the status) | Retry a read with backoff |
+| `ClockifyConnectionError` | `fetch` failed before a response (DNS, TLS, ECONNRESET, `fetch failed`), or the body of a 2xx dropped (`terminated`; `statusCode` and `rawResponse` keep the status) | Retry a read with backoff |
 | `ClockifyApiTimeoutError` | `timeoutInSeconds` elapsed | Retry a read with backoff |
 | The exact `AbortSignal.reason` | You cancelled | Do not retry |
 
