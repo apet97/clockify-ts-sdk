@@ -145,6 +145,16 @@ describe("people know names, not IDs", () => {
         expect(twin.state.assignments).toMatchObject([{ userId: ana.id, projectId: website, taskId: design }]);
     });
 
+    it("scheduling create --publish creates and publishes nothing for a deactivated person", async () => {
+        const { twin, client, run, website, sent } = await office(registerSchedulingCommand);
+        await client.workspaces.updateUserStatus({ workspaceId: twin.workspaceId, userId: ana.id, status: "INACTIVE" });
+        const args = ["scheduling", "create", "--user", ana.id, "--project", website, "--start", "2026-12-21T00:00:00Z", "--end", "2026-12-22T00:00:00Z", "--hours-per-day", "6"];
+        await expect(run(...args, "--publish")).rejects.toThrow(`No active person has the ID ${ana.id}`);
+        expect(sent()).toEqual([]);
+        await run(...args);
+        expect(twin.state.assignments).toMatchObject([{ userId: ana.id, published: false }]);
+    });
+
     it("time off finds the policy and the people", async () => {
         const { run, sent } = await office(registerTimeOffCommand, { policies: [vacation] });
         // What the twin answers to these bodies depends on more settings of the policy. The request is what counts here.

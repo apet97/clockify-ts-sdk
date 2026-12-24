@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 
 import fc from "fast-check";
-import { describe, expect, it, onTestFinished, vi } from "vitest";
+import { describe, expect, expectTypeOf, it, onTestFinished, vi } from "vitest";
 
 import { createClockifyEmulator } from "../../testkit/emulator.mjs";
 import { createSQLiteChangeStore } from "../changes.js";
@@ -13,6 +13,7 @@ import {
     addMoney, CurrencyMismatchError, dayOf, entryFacts, entryMetric, feedCsv, feedRow, feedRowFacts, FEED_COLUMNS, measure,
     money, presentMoney, reportMoney, reportRowFacts, SEMANTIC_CATALOG, type EntryFacts, type FeedRow, type MetricName,
 } from "../semantic.js";
+import type { ClockifyApi } from "../src/index.js";
 
 type Measure = "EARNED" | "COST" | "PROFIT" | "HIDE_AMOUNT";
 interface TwinRows {
@@ -171,6 +172,24 @@ describe("one meaning for every number", () => {
                 expect(summary.groupInstead, name).toMatch(/measure/);
             }
         }
+    });
+
+    it("declares only group fields that a recorded report holds, and each recorded form of their ID", () => {
+        const folder = new URL("../../spec/evidence/recordings/", import.meta.url);
+        type Group = Record<string, unknown> & { children?: Group[] };
+        const flat = (groups: Group[] = []): Group[] => groups.flatMap((group) => [group, ...flat(group.children)]);
+        const groups = readdirSync(folder).filter((name) => name.endsWith(".json"))
+            .flatMap((name) => (JSON.parse(readFileSync(new URL(name, folder), "utf8")) as { rows?: { path?: string; status?: number; response?: { groupOne?: Group[] } }[] }).rows ?? [])
+            .filter(({ path, status }) => status === 200 && /\/reports\/(summary|weekly)$/.test(path ?? ""))
+            .flatMap(({ response }) => flat(response?.groupOne));
+        const recorded = new Set(groups.flatMap((group) => Object.keys(group)));
+        const declared = readFileSync(new URL("../src/api/types/GroupOneDto.ts", import.meta.url), "utf8").matchAll(/^ {4}(\w+)\?:/gm);
+        const names = Array.from(declared, ([, name]) => name!);
+        expect(names).toContain("_id");
+        expect(names.filter((name) => !recorded.has(name))).toEqual([]);
+        const form = (id: unknown) => (Array.isArray(id) ? "list" : id === null ? "null" : typeof id);
+        expect([...new Set(groups.filter((group) => "_id" in group).map(({ _id }) => form(_id)))].sort()).toEqual(["list", "null", "object", "string"]);
+        expectTypeOf<NonNullable<ClockifyApi.GroupOneDto["_id"]>>().toEqualTypeOf<string | string[] | Record<string, string>>();
     });
 
     it("keeps hidden report amounts unknown instead of zero", () => {

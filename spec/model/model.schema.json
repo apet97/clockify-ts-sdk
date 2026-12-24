@@ -176,6 +176,17 @@
         {
           "type": "object",
           "properties": {
+            "kind": {"const":"page"},
+            "url": {"type":"string","pattern":"^https://clockify\\.me/help/"},
+            "date": {"type":"string","pattern":"^[0-9]{4}-[0-9]{2}-[0-9]{2}$"},
+            "quote": {"type":"string","minLength":1}
+          },
+          "required": ["kind","url","date","quote"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
             "kind": {"const":"scan"},
             "operation": {"$ref":"#/$defs/id"},
             "field": {"type":"string","minLength":1,"pattern":"^[A-Za-z_][.A-Za-z0-9_\\[\\]-]*$"}
@@ -338,12 +349,11 @@
         {
           "type": "object",
           "properties": {
-            "rule": {"const":"redelivery-window"},
-            "windowHours": {"type":"integer","minimum":1},
-            "afterWindow": {"const":"stops"},
-            "frequency": {"const":"unknown"}
+            "rule": {"const":"redelivery-schedule"},
+            "retrySeconds": {"type":"array","items":{"type":"integer","minimum":1},"minItems":1},
+            "afterLast": {"const":"stops"}
           },
-          "required": ["rule","windowHours","afterWindow","frequency"],
+          "required": ["rule","retrySeconds","afterLast"],
           "additionalProperties": false
         },
         {

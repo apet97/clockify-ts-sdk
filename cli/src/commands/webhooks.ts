@@ -13,7 +13,7 @@ import { dispatchedWrite } from "../write-outcome.js";
 import { printDeleted, printWrote, resolveContext, splitList } from "./helpers.js";
 import { leafCommand } from "./leaf-command.js";
 import type { Registrar } from "./types.js";
-import { registerWebhookDeliveryCommands } from "./webhook-delivery.js";
+import { isSending, registerWebhookDeliveryCommands } from "./webhook-delivery.js";
 
 const WEBHOOK_LIST_TYPES = ["USER_CREATED", "SYSTEM", "ADDON"] as const satisfies readonly ClockifyApi.WebhookType[];
 
@@ -76,20 +76,14 @@ export const registerWebhooksCommand: Registrar = (program, services) => {
             const { client, workspaceId, output } = await resolveContext(this, services);
             const options = type ? requestOptions({ queryParams: { type } }) : undefined;
             const items = webhooksOf(await client.webhooks.list({ workspaceId }, options));
-            const rows = items.map(({ id, name, url, webhookEvent, enabled, triggerSourceType }: {
-                id?: string;
-                name?: string | null;
-                url?: string;
-                webhookEvent?: string;
-                enabled?: boolean;
-                triggerSourceType?: string;
-            }) => ({
-                id: id ?? "",
-                name: name ?? "",
-                event: webhookEvent ?? "",
-                url: url ?? "",
-                enabled: enabled !== false,
-                triggerSourceType: triggerSourceType ?? "",
+            const rows = items.map((webhook: ClockifyApi.WebhookDtoV1) => ({
+                id: webhook.id ?? "",
+                name: webhook.name ?? "",
+                event: webhook.webhookEvent ?? "",
+                url: webhook.url ?? "",
+                enabled: isSending(webhook),
+                triggerSourceType: webhook.triggerSourceType ?? "",
+                disabledReasons: (webhook.disabledReasons ?? []).join(", "),
             }));
             printRecords(rows, output);
         });
@@ -141,19 +135,13 @@ export const registerWebhooksCommand: Registrar = (program, services) => {
                 triggerSource,
             };
             const request: ClockifyApi.WebhookRequest = { workspaceId, body };
-            const created: {
-                id?: string;
-                name?: string | null;
-                url?: string;
-                webhookEvent?: string;
-                enabled?: boolean;
-            } = await dispatchedWrite(this, () => client.webhooks.create(request));
+            const created: ClockifyApi.WebhookDtoV1 = await dispatchedWrite(this, () => client.webhooks.create(request));
             const data = {
                 id: created.id ?? "",
                 name: created.name ?? "",
                 event: created.webhookEvent ?? "",
                 url: created.url ?? "",
-                enabled: created.enabled !== false,
+                enabled: isSending(created),
             };
             printWrote(output, {
                 action: "webhooks.create",

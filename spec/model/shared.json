@@ -1196,22 +1196,26 @@
     {
       "id": "delivery.redelivery-window",
       "family": "effect",
-      "statement": "A refused delivery is sent again for up to 24 hours after the first attempt and never after that. How often it is sent within the window is unknown beyond the measured early attempts.",
-      "wanted": "Keep a refused webhook registered for more than 24 hours and read its delivery log until the event is FAILED, to measure the attempts after the first 42 minutes.",
-      "label": "owner-stated",
+      "statement": "A refused delivery is sent again up to four times: 12 seconds after the failure, 10 minutes later, 30 minutes later and 72 hours later. Nothing follows the last one.",
+      "wanted": "Keep a refused webhook registered for more than 73 hours and read its delivery log until the event is FAILED, to measure the fourth retry and that none follows.",
+      "label": "documented",
       "context": {},
       "value": {
-        "rule": "redelivery-window",
-        "windowHours": 24,
-        "afterWindow": "stops",
-        "frequency": "unknown"
+        "rule": "redelivery-schedule",
+        "retrySeconds": [
+          12,
+          600,
+          1800,
+          259200
+        ],
+        "afterLast": "stops"
       },
       "evidence": [
         {
-          "kind": "report",
-          "source": "docs/api-behavior.md#webhooks",
-          "date": "2026-12-19",
-          "detail": "The owner stated that Clockify redelivers a failed webhook for up to 24 hours and then stops, and that how often it redelivers within that window is unknown. Not measured."
+          "kind": "page",
+          "url": "https://clockify.me/help/administration/api-webhook-settings",
+          "date": "2026-12-24",
+          "quote": "If your domain is unavailable, the system will automatically retry sending the webhook up to 4 times over a 72-hour period: Retry 1: 12 seconds after the failure Retry 2: 10 minutes later Retry 3: 30 minutes later Retry 4: 72 hours later (for long-term outage)"
         }
       ]
     },

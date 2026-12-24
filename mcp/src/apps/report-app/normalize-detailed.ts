@@ -100,7 +100,7 @@ function detailedRow(entry: ClockifyApi.TimeEntryDto, budget: ReportsAppBudget):
             name: displayText(entry.taskName, budget),
         },
         tags: (entry.tags ?? []).slice(0, TAG_LIMIT).map((tag) => ({
-            id: optionalText(tag.id, budget),
+            id: optionalText(tag._id, budget),
             name: displayText(tag.name, budget),
         })),
     };

@@ -271,6 +271,11 @@ export function optionalText(
         : null;
 }
 
+/** Clockify sends a list for a group of tags or user groups and an object for a group of entries: neither is one ID. */
+export function groupId(group: ClockifyApi.GroupOneDto, budget: ReportsAppBudget): string | null {
+    return typeof group._id === "string" ? optionalText(group._id, budget) : null;
+}
+
 export function displayText(
     value: string | null | undefined,
     budget: ReportsAppBudget,

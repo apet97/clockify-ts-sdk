@@ -11,6 +11,16 @@ import {verifyLag,verifyMeasuredClears,verifyMeasuredEffect,verifyMeasuredOmissi
 import {verifyReportFact,REPORT_RECORDING} from "./report-facts.mjs";
 import {verifyWindow} from "./windows.mjs";
 
+// A help page has no pinned copy, so its quotation is not compared with a file. The numbers must still be the quoted ones.
+function checkSchedule(claim) {
+    const seconds={second:1,minute:60,hour:3600};
+    const quoted=[...claim.evidence[0].quote.matchAll(/Retry \d+: (\d+) (second|minute|hour)s/g)].map(([,n,unit])=>n*seconds[unit]);
+    if(claim.evidence.length!==1 || claim.evidence[0].kind!=="page" || !equal(claim.value.retrySeconds,quoted)) {
+        throw new Error("The quoted page does not give the schedule of "+claim.id);
+    }
+    return {claim};
+}
+
 function observed(model,transitions,op,claim) {
     const {corpus,resources,ops}=model;
     const resource=[...resources.values()].find(r=>
@@ -98,6 +108,7 @@ export function verifyAuthored(model,transitions,op,c) {
         return accepted;
     }
     if(c.label==="documented") {
+        if(!op && c.value?.rule==="redelivery-schedule")return checkSchedule(c);
         for(const citation of c.evidence)quotation(docs,citation);
         if(c.value.rule==="filter")checkFilter(op,c,docs);
         else if(!op && !c.id.startsWith("rate."))throw new Error("Unsupported document "+c.id);
@@ -106,12 +117,11 @@ export function verifyAuthored(model,transitions,op,c) {
             if(!equal(effect,c))throw new Error("Unverified documented purpose "+c.id);
         }
     } else if(c.label==="owner-stated") {
-        // The webhook redelivery window, the plan-required project field, and whether Clockify's own 429 applied
+        // The plan-required project field, and whether Clockify's own 429 applied
         // a write (checkRates holds that one to the claim generated from the owner's production measurement).
-        const window=!op && c.family==="effect" && c.value?.rule==="redelivery-window";
         const planField=op?.operationId==="updateProject" && c.family==="effect" && c.value?.rule==="plan-requires-field";
         const refusal=!op && c.family==="errors" && /^rate\.(apiKey|addon)\.applied$/.test(c.id) && c.value?.applied==="no";
-        if(!window && !planField && !refusal)throw new Error("Unsupported owner statement "+c.id);
+        if(!planField && !refusal)throw new Error("Unsupported owner statement "+c.id);
     } else if(c.label==="inferred") {
         // All recording-backed inferences were matched by exact derivation.
         // Remaining inferences must be the consequences of documented reads.

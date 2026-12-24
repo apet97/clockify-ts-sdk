@@ -26,11 +26,11 @@ const RANGE = {
 describe("Reports App model normalization", () => {
     it("flattens summary hierarchy, bounds the chart, and ignores donutChart", () => {
         const groupOne = Array.from({ length: 14 }, (_, parent) => ({
-            id: `parent-${parent}`,
+            _id: `parent-${parent}`,
             name: `Parent ${parent}`,
             duration: 10_000 - parent,
             children: Array.from({ length: 8 }, (_, child) => ({
-                id: `child-${parent}-${child}`,
+                _id: `child-${parent}-${child}`,
                 name: `Child ${child}`,
                 duration: child,
             })),
@@ -54,6 +54,31 @@ describe("Reports App model normalization", () => {
         expect(JSON.stringify(model)).not.toContain("donutChart");
         expect(model.query).toMatchObject(RANGE);
         expect(reportsAppModelBytes(model)).toBeLessThanOrEqual(64 * 1_024);
+    });
+
+    it("reads the ID of a group from _id and gives none where a group names several records", () => {
+        // The four forms of _id in spec/evidence/recordings: a text, a list for TAG and USER_GROUP, an object for TIMEENTRY, null for "without".
+        const groupOne: ClockifyApi.GroupOneDto[] = [
+            { _id: "p1", name: "Office", duration: 3_600, children: [{ _id: { PROJECT: "p1", TIMEENTRY: "Planning" }, name: "Planning", duration: 3_600 }] },
+            { _id: ["t1"], name: "Focus", duration: 1_800 },
+            { _id: null, duration: 900 },
+        ];
+        const summary = normalizeSummaryReport({ groupOne }, { ...RANGE, groups: ["PROJECT", "TIMEENTRY"] });
+        if (summary.view.kind !== "summary") throw new Error("Expected summary view");
+        expect(summary.view.rows.map((row) => row.id)).toEqual(["p1", null, null, null]);
+        expect(summary.view.chart.map((row) => row.key)).toEqual(["p1", "group-1", "group-2"]);
+        const weekly = normalizeWeeklyReport({ groupOne: [{ _id: "u1", name: "Ada", duration: 3_600 }] }, { ...RANGE, group: "USER" });
+        if (weekly.view.kind !== "weekly") throw new Error("Expected weekly view");
+        expect(weekly.view.rows.map((row) => row.id)).toEqual(["u1"]);
+    });
+
+    it("reads the ID of a tag and of an expense from _id", () => {
+        const detailed = normalizeDetailedReport({ timeEntries: [{ _id: "e1", tags: [{ _id: "t1", name: "Focus" }] }] }, { ...RANGE, page: 1, pageSize: 50 });
+        if (detailed.view.kind !== "detailed") throw new Error("Expected detailed view");
+        expect(detailed.view.rows[0]).toMatchObject({ id: "e1", tags: [{ id: "t1", name: "Focus" }] });
+        const expense = normalizeExpenseReport({ expenses: [{ _id: "x1", amount: 1 }] }, { ...RANGE, page: 1, pageSize: 50 });
+        if (expense.view.kind !== "expense") throw new Error("Expected expense view");
+        expect(expense.view.rows[0]).toMatchObject({ id: "x1" });
     });
 
     it("shows no billable time for a measure whose report always gives 0", () => {
@@ -92,7 +117,7 @@ describe("Reports App model normalization", () => {
                 end: `2026-08-03T0${index % 9}:30:00+02:00`,
                 duration: 1_800,
             },
-            tags: Array.from({ length: 30 }, (_, tag) => ({ id: `${index}-${tag}`, name: huge })),
+            tags: Array.from({ length: 30 }, (_, tag) => ({ _id: `${index}-${tag}`, name: huge })),
         }));
 
         const lower = normalizeDetailedReport(
@@ -133,7 +158,7 @@ describe("Reports App model normalization", () => {
                     { date: "2026-08-04", duration: 7_200 },
                 ],
                 groupOne: Array.from({ length: 60 }, (_, index) => ({
-                    id: `group-${index}`,
+                    _id: `group-${index}`,
                     name: `Group ${index}`,
                     duration: index * 60,
                     days: [{ date: "2026-08-03", duration: index }],
@@ -224,7 +249,7 @@ describe("Reports App model normalization", () => {
             {
                 groupOne: [
                     {
-                        id: "one",
+                        _id: "one",
                         name: "One",
                         days: [
                             { date: "2026-08-03Tnot-a-time", duration: 123 },
@@ -252,7 +277,7 @@ describe("Reports App model normalization", () => {
             {
                 groupOne: [
                     {
-                        id: "one",
+                        _id: "one",
                         name: "One",
                         days: [
                             { date: "2099-01-01", duration: 999 },
@@ -274,7 +299,7 @@ describe("Reports App model normalization", () => {
             {
                 groupOne: [
                     {
-                        id: "one",
+                        _id: "one",
                         name: "One",
                         days: [{ date: "not-a-date", duration: 123 }],
                     },
@@ -294,7 +319,7 @@ describe("Reports App model normalization", () => {
                 totalsByDay: [{ date: "2026-03-02", duration: 123 }],
                 groupOne: [
                     {
-                        id: "one",
+                        _id: "one",
                         name: "One",
                         days: [{ date: "2026-03-02", duration: 123 }],
                     },
@@ -344,7 +369,7 @@ describe("Reports App model normalization", () => {
 
     it("fails closed on sparse weekly response arrays", () => {
         const groupOne = new Array<ClockifyApi.GroupOneDto>(2);
-        groupOne[1] = { id: "group", name: "Group" };
+        groupOne[1] = { _id: "group", name: "Group" };
         const totalsByDay = new Array<ClockifyApi.DailyTotalDto>(2);
         totalsByDay[1] = { date: "2026-08-03", duration: 1 };
         const usersWithoutTime = new Array<ClockifyApi.UserDto>(2);
@@ -375,10 +400,10 @@ describe("Reports App model normalization", () => {
     });
 
     it("bounds deeply nested summary groups without relying on call-stack depth", () => {
-        let nested: ClockifyApi.GroupOneDto = { id: "leaf", name: "Leaf" };
+        let nested: ClockifyApi.GroupOneDto = { _id: "leaf", name: "Leaf" };
         for (let depth = 0; depth < 10_000; depth += 1) {
             nested = {
-                id: `node-${depth}`,
+                _id: `node-${depth}`,
                 name: `Node ${depth}`,
                 children: [nested],
             };
@@ -400,7 +425,7 @@ describe("Reports App model normalization", () => {
         const model = normalizeSummaryReport(
             {
                 groupOne: Array.from({ length: 3_000 }, (_, index) => ({
-                    id: `group-${index}`,
+                    _id: `group-${index}`,
                     name: `Group ${index}`,
                     duration: index,
                 })),
@@ -459,8 +484,8 @@ describe("Reports App model normalization", () => {
 
     it("fails closed on sparse summary group arrays", () => {
         const groups = new Array<ClockifyApi.GroupOneDto>(3);
-        groups[0] = { id: "first", name: "First" };
-        groups[2] = { id: "third", name: "Third" };
+        groups[0] = { _id: "first", name: "First" };
+        groups[2] = { _id: "third", name: "Third" };
 
         expect(() =>
             normalizeSummaryReport({ groupOne: groups }, { ...RANGE, groups: ["PROJECT"] }),
@@ -471,7 +496,7 @@ describe("Reports App model normalization", () => {
         const model = normalizeSummaryReport(
             {
                 groupOne: Array.from({ length: 15 }, (_, index) => ({
-                    id: `group-${index}`,
+                    _id: `group-${index}`,
                     name: `Group ${index}`,
                     duration: Number.MAX_VALUE,
                 })),
@@ -513,7 +538,7 @@ describe("Reports App model normalization", () => {
     it("bounds expense rows and current-page chart without inventing money or receipt actions", () => {
         const expenses = Array.from({ length: 55 }, (_, index) => ({
             currency: "USD",
-            id: `expense-${index}`,
+            _id: `expense-${index}`,
             date: "2026-08-03T00:00:00.000Z",
             categoryName: `Category ${index % 14}`,
             projectName: `Project ${index}`,
@@ -567,7 +592,7 @@ describe("Reports App model normalization", () => {
             const expense = normalizeExpenseReport(
                 {
                     expenses: Array.from({ length: count }, (_, index) => ({
-                        id: `expense-${index}`,
+                        _id: `expense-${index}`,
                     })),
                 },
                 paging,
@@ -618,7 +643,7 @@ describe("Reports App model normalization", () => {
         const model = normalizeSummaryReport(
             {
                 groupOne: Array.from({ length: 12 }, (_, index) => ({
-                    id: `group-${index}`,
+                    _id: `group-${index}`,
                     name: `Group ${index}`,
                     duration: index,
                 })),
@@ -647,7 +672,7 @@ describe("Reports App model normalization", () => {
     it("receipts byte-budget removal of users without time", () => {
         const model = normalizeWeeklyReport(
             {
-                groupOne: [{ id: "one", name: "One", duration: 1 }],
+                groupOne: [{ _id: "one", name: "One", duration: 1 }],
                 usersWithoutTime: Array.from({ length: 25 }, (_, index) => ({
                     id: `user-${index}`,
                     name: `User ${index}`,
@@ -714,7 +739,7 @@ describe("Reports App budget fitting cost (security-deep-audit)", () => {
             taskName: quotes,
             clientName: quotes,
             timeInterval: { start: "2026-08-03T08:00:00Z", end: "2026-08-03T09:00:00Z", duration: 3_600 },
-            tags: Array.from({ length: 20 }, (_, tag) => ({ id: `tag-${tag}`, name: quotes })),
+            tags: Array.from({ length: 20 }, (_, tag) => ({ _id: `tag-${tag}`, name: quotes })),
         }));
         const original = JSON.stringify;
         let fullModelSerializations = 0;
@@ -757,7 +782,7 @@ describe("Reports App paged limits (security-deep-audit)", () => {
         );
         expect(first.limits).toMatchObject({ shown: 50, available: 50, omitted: 0, truncated: true });
 
-        const expenses = Array.from({ length: 20 }, (_, index) => ({ id: `x${index}`, amount: 1 }));
+        const expenses = Array.from({ length: 20 }, (_, index) => ({ _id: `x${index}`, amount: 1 }));
         const expense = normalizeExpenseReport(
             { expenses, totals: { expensesCount: 120 } },
             { ...RANGE, page: 3, pageSize: 50 },

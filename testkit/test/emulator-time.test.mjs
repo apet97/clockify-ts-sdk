@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 
 import { createClockifyEmulator } from "../emulator.mjs";
-import { MEASURED_RETRY_MS, REDELIVERY_WINDOW_MS } from "../emulator-webhooks.mjs";
+import { MEASURED_RETRY_MS } from "../emulator-webhooks.mjs";
 
 const request = (e, url, method = "GET", body) => e.fetch("/workspaces/" + e.workspaceId + url, {
     method, ...(body && { body: JSON.stringify(body) }),
@@ -374,7 +374,9 @@ test("the log shows the text that a receiver answered with, and leaves the field
     }
 });
 
-test("by default a refused delivery follows the measured gaps and stops 24 hours after the first attempt", async () => {
+// Measured: the first three gaps (webhook-redelivery.json). Documented: a fourth and last retry 72 hours later (claim delivery.redelivery-window).
+const SECOND = 1_000, MINUTE = 60 * SECOND, HOUR = 60 * MINUTE;
+test("by default a refused delivery is repeated four times, the last time after 72 hours, and then fails", async () => {
     const calls = [];
     const e = createClockifyEmulator({ rateLimit: false, onWebhook() {
         calls.push(e.now());
@@ -382,15 +384,29 @@ test("by default a refused delivery follows the measured gaps and stops 24 hours
     } });
     await sample(e, "/webhooks", "POST", hookInput);
     await sample(e, "/tags", "POST", { name: "Refused" });
-    await e.advance(0);
-    const start = calls[0];
-    await e.advance(REDELIVERY_WINDOW_MS + MEASURED_RETRY_MS.at(-1));
-    const gaps = calls.slice(1).map((at, i) => at - calls[i]);
-    assert.deepEqual(gaps.slice(0, MEASURED_RETRY_MS.length), [...MEASURED_RETRY_MS]);
-    assert.ok(gaps.slice(MEASURED_RETRY_MS.length).every((gap) => gap === MEASURED_RETRY_MS.at(-1)));
-    assert.ok(calls.at(-1) - start <= REDELIVERY_WINDOW_MS);
-    assert.ok(calls.at(-1) + MEASURED_RETRY_MS.at(-1) - start > REDELIVERY_WINDOW_MS);
+    await e.advance(24 * HOUR);
+    assert.equal(calls.length, 4);
+    assert.equal(e.events[0].status, "RETRYING");
+    await e.advance(30 * 24 * HOUR);
+    assert.deepEqual(calls.slice(1).map((at, i) => at - calls[i]), [60 * SECOND, 11 * MINUTE, 31 * MINUTE, 72 * HOUR]);
     assert.equal(e.events[0].status, "FAILED");
+});
+
+test("a receiver that is down for two hours gets the event only with the fourth retry", async () => {
+    let up = false, received = 0;
+    const e = createClockifyEmulator({ rateLimit: false, onWebhook() {
+        if (up) received++;
+        return new Response(null, { status: up ? 200 : 503 });
+    } });
+    await sample(e, "/webhooks", "POST", hookInput);
+    await sample(e, "/tags", "POST", { name: "Late" });
+    await e.advance(2 * HOUR);
+    up = true;
+    await e.advance(48 * HOUR);
+    assert.equal(received, 0);
+    await e.advance(24 * HOUR);
+    assert.equal(received, 1);
+    assert.equal(e.events[0].status, "SUCCEEDED");
 });
 
 test("a local receiver failure cannot undo the tag or leak the exception, and deleting the hook cancels retries", async () => {

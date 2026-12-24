@@ -64,7 +64,7 @@ A project manager who created an entry for another user received HTTP 403 with c
 
 | Label | Meaning |
 | --- | --- |
-| `documented` | The external snapshot has the quoted text at the given JSON pointer. The `effect.kind` of an operation (`read`, `create`, `update`, `delete`, `action`) classifies the leading verb of the documented summary with a fixed table (`documentedEffect` in `scripts/model/operations.mjs`). It is not an observed effect. |
+| `documented` | The external snapshot has the quoted text at the given JSON pointer. One claim, `delivery.redelivery-window`, quotes a page of Clockify's help instead, with its URL and the date of reading. The `effect.kind` of an operation (`read`, `create`, `update`, `delete`, `action`) classifies the leading verb of the documented summary with a fixed table (`documentedEffect` in `scripts/model/operations.mjs`). It is not an observed effect. |
 | `observed` | A cited recording satisfies the rule in the stated context. A conflict keeps every recorded alternative. |
 | `inferred` | A named rule connects the conclusion to other claims. Check the parents and the limits of each scan. |
 | `unknown` | No value is supported. The output names the missing evidence or the consequence. |

@@ -32,7 +32,7 @@ export function reviewList({index,ops,resources,unknownOnly,localOnly=[]},source
         // Every match claim, whether the create echoes it, defaults it or takes it from the caller or path.
         if(matches.has(id))judge.match.push(id);
         if(c.family==="effect" && (c.subject==="note" || c.value?.kind==="note"))judge.effectNotes.push(id);
-        if(c.evidence.some(e=>e.kind==="report"))judge.reports.push({id,wanted:c.wanted});
+        if(c.evidence.some(e=>e.kind==="report" || e.kind==="page"))judge.reports.push({id,wanted:c.wanted});
     }
     return {totals,unknown,conflicts,unknownOnlyOperations:[...unresolved].sort(),
         unknownOnlyPolicies:unknownOnly,localOnlyPolicies:localOnly,judge};

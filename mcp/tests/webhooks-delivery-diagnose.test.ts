@@ -33,6 +33,7 @@ function webhooksContext(
             requestBody: "not part of the public projection",
         },
     ],
+    webhook: Record<string, unknown> = { id: "webhook-1", enabled: true, deliveryEnabled: true, planEnabled: true, disabledReasons: [] },
 ): Context {
     const write = async (): Promise<unknown> => {
         seen.writes += 1;
@@ -46,6 +47,7 @@ function webhooksContext(
                     seen.diagnose.push(request);
                     return diagnose(request);
                 },
+                get: async () => webhook,
                 list: async () => {
                     seen.list += 1;
                     return [];
@@ -107,6 +109,14 @@ describe(TOOL_NAME, () => {
             pageSize: 50,
             hasMore: false,
         });
+    });
+
+    it("says that Clockify has stopped the webhook, and why", async () => {
+        // The recorded state after many failures: webhook-redelivery.json rows[0].
+        const stopped = { enabled: true, deliveryEnabled: false, planEnabled: true, disabledReasons: ["DELIVERY_FAILURES"] };
+        const client = await connect(webhooksContext(calls(), undefined, stopped));
+        const result = envelope(await client.callTool({ name: TOOL_NAME, arguments: { webhookId: "webhook-1" } }));
+        expect(result.warnings).toMatchObject([{ code: "webhook_stopped", message: expect.stringContaining("DELIVERY_FAILURES") as unknown }]);
     });
 
     it("shows each delivery once over its pages, although page 0 and page 1 are the same page", async () => {

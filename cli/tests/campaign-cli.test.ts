@@ -185,6 +185,7 @@ it("CLI-17 discloses the requested publication window in help and receipt", asyn
                 createRecurring: async () => [{ id: "created" }],
                 publish,
             },
+            users: { list: async () => [{ id: user }] },
         },
     );
     expect(publish).toHaveBeenCalledWith(
@@ -589,7 +590,7 @@ describe("CLI-24 scheduling create", () => {
         ])("reports an unconfirmed create and publishes nothing for %s", async (_label, rows, stage = "applied_render_failed") => {
             const publish = vi.fn();
 
-            const exit = await run([...args, ...flags], { scheduling: { createRecurring: async () => rows, publish } });
+            const exit = await run([...args, ...flags], { scheduling: { createRecurring: async () => rows, publish }, users: { list: async () => [{ id: user }] } });
 
             expect(publish).not.toHaveBeenCalled();
             expect(exit).toBe(1);
@@ -608,7 +609,7 @@ describe("CLI-24 scheduling create", () => {
     it("publishes once and records the row when the create identified one", async () => {
         const publish = vi.fn(async () => undefined);
 
-        expect(await run([...args, "--publish"], { scheduling: { createRecurring: async () => [{ id: "assignment" }], publish } })).toBe(0);
+        expect(await run([...args, "--publish"], { scheduling: { createRecurring: async () => [{ id: "assignment" }], publish }, users: { list: async () => [{ id: user }] } })).toBe(0);
 
         expect(publish).toHaveBeenCalledTimes(1);
         expect(JSON.parse(out[0]!).changed.created).toEqual([{ type: "scheduling_assignment", id: "assignment" }]);

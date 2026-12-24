@@ -890,11 +890,14 @@ export const RATES = /* @__PURE__ */ deep({
 });
 
 export const REDELIVERY = /* @__PURE__ */ deep({
-    "windowMs": 86400000,
-    "afterWindow": "stops",
-    "frequency": "unknown",
+    "retryMs": [
+        12000,
+        600000,
+        1800000,
+        259200000
+    ],
     "claim": "delivery.redelivery-window",
-    "label": "owner-stated"
+    "label": "documented"
 });
 
 // [role, plan, entity facts, status, code]

@@ -19,10 +19,9 @@ const maxReplyLength = 1_000_000;
 // 18 to 61 s, then 660 s, then 1,860 s later. Clockify's sweep runs about once a
 // minute, so the first gap varies; the twin uses its upper end.
 export const MEASURED_RETRY_MS = Object.freeze([60_000, 660_000, 1_860_000]);
-// Owner-stated (2026-12-19), not measured (claim delivery.redelivery-window): redelivery stops 24 hours after the
-// first attempt, and how often it happens inside that window is unknown. After the measured gaps the twin repeats
-// the last measured gap; that spacing is the twin's choice, not a Clockify fact.
-export const REDELIVERY_WINDOW_MS = REDELIVERY.windowMs;
+// Documented, not measured (claim delivery.redelivery-window): a fourth and last retry follows 72 hours later. That
+// the event is FAILED after it is inferred.
+const defaultRetryMs = [...MEASURED_RETRY_MS, REDELIVERY.retryMs.at(-1)];
 const keysOnly = (value, keys) => Object.keys(value).every((key) => keys.includes(key));
 const integer = (value, low, high) => typeof value === "string" && /^\d+$/.test(value) &&
     Number(value) >= low && Number(value) <= high;
@@ -120,10 +119,7 @@ export function enabledWebhook(hook) {
 }
 
 /** Workspace hooks use a local receiver. Manifest hooks share its attempt log and retry clock. */
-export function webhookQueue({ clock, state, workspaceId, userId, nextId, addon, onWebhook, webhookRetryMs }) {
-    // Without an explicit schedule, follow the measured gaps, then repeat the last one until the window closes.
-    const measured = webhookRetryMs === undefined;
-    if (measured) webhookRetryMs = MEASURED_RETRY_MS;
+export function webhookQueue({ clock, state, workspaceId, userId, nextId, addon, onWebhook, webhookRetryMs = defaultRetryMs }) {
     if (onWebhook !== undefined && typeof onWebhook !== "function") throw new TypeError("Expected an onWebhook handler.");
     if (!Array.isArray(webhookRetryMs) || webhookRetryMs.length > maxRetries ||
         ![...webhookRetryMs].every((ms) => Number.isSafeInteger(ms) && ms > 0)) {
@@ -222,9 +218,6 @@ export function webhookQueue({ clock, state, workspaceId, userId, nextId, addon,
         else if (event.attempts.length <= retries.length) {
             event.status = "RETRYING";
             schedule(event, target, retries[event.attempts.length - 1]);
-        } else if (measured && clock.now() + retries.at(-1) - event.attempts[0].at <= REDELIVERY_WINDOW_MS) {
-            event.status = "RETRYING";
-            schedule(event, target, retries.at(-1));
         } else event.status = "FAILED";
     }
 

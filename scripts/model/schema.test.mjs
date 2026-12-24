@@ -83,6 +83,7 @@ test("conditions, split outcomes and alternative evidence have bounded shapes",(
     invalid({...outcome,family:"nullability",value:{field:"title",presence:"sometimes",when:{request:{}}}});
     for(const item of [
         {kind:"document",source:"openapi",pointer:"/info",quote:"example"},
+        {kind:"page",url:"https://clockify.me/help/administration/api-webhook-settings",date:"2026-12-24",quote:"example"},
         {kind:"scan",operation:"getProjects"},{kind:"report",source:"review",date:"2026-12-11",detail:"Not reproduced."},
         {kind:"recording",rows:["wrapper/tests/fixtures/webhook-events/new-time-entry.json#rows/0"]},
     ]) {

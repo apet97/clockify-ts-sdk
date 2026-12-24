@@ -223,7 +223,7 @@ describe("Reports ledger DOM renderer", () => {
         const malicious = '<img id="injected" src=x onerror=alert(1)>';
         const model = normalizeSummaryReport(
             {
-                groupOne: [{ id: "one", name: malicious, duration: 3_600 }],
+                groupOne: [{ _id: "one", name: malicious, duration: 3_600 }],
                 totals: [{ totalTime: 3_600 }],
             },
             { ...RANGE, groups: ["PROJECT"] },
@@ -415,7 +415,7 @@ describe("Reports ledger DOM renderer", () => {
 
     it("does not draw an unknown (null) Other total as zero time", () => {
         const groupOne = Array.from({ length: 3_000 }, (_, index) => ({
-            id: `g${index}`,
+            _id: `g${index}`,
             name: `G${index}`,
             duration: 3_600,
             amount: 10,
@@ -469,7 +469,7 @@ describe("Reports ledger DOM renderer", () => {
                     date: `2026-08-${String(index + 3).padStart(2, "0")}`,
                     duration: index * 600,
                 })),
-                groupOne: [{ id: "u1", name: "Ada", duration: 10_800 }],
+                groupOne: [{ _id: "u1", name: "Ada", duration: 10_800 }],
                 usersWithoutTime: [
                     {
                         id: "u2",
@@ -559,7 +559,7 @@ describe("Reports ledger DOM renderer", () => {
 
     it("marks only metadata-declared numeric table columns", () => {
         const summary = normalizeSummaryReport(
-            { groupOne: [{ id: "summary", name: "Summary", duration: 3_600, amount: 12.5 }] },
+            { groupOne: [{ _id: "summary", name: "Summary", duration: 3_600, amount: 12.5 }] },
             { ...RANGE, groups: ["PROJECT"] },
         );
         view.render(summary);
@@ -694,7 +694,7 @@ describe("Reports ledger DOM renderer", () => {
 
     it("shows a useful error fallback without retaining stale report DOM", () => {
         const model = normalizeSummaryReport(
-            { groupOne: [{ id: "one", name: "Stale", duration: 1 }] },
+            { groupOne: [{ _id: "one", name: "Stale", duration: 1 }] },
             { ...RANGE, groups: ["PROJECT"] },
         );
         view.render(model);

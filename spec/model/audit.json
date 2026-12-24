@@ -13,8 +13,8 @@
     "labels": {
       "observed": 12257,
       "inferred": 2932,
-      "documented": 194,
-      "owner-stated": 4,
+      "documented": 195,
+      "owner-stated": 3,
       "unknown": 6911
     },
     "families": {
@@ -30,8 +30,8 @@
       "effect": {
         "observed": 411,
         "inferred": 0,
-        "documented": 185,
-        "owner-stated": 2,
+        "documented": 186,
+        "owner-stated": 1,
         "unknown": 61
       },
       "clears": {
@@ -23704,7 +23704,7 @@
     "reports": [
       {
         "id": "delivery.redelivery-window",
-        "wanted": "Keep a refused webhook registered for more than 24 hours and read its delivery log until the event is FAILED, to measure the attempts after the first 42 minutes."
+        "wanted": "Keep a refused webhook registered for more than 73 hours and read its delivery log until the event is FAILED, to measure the fourth retry and that none follows."
       },
       {
         "id": "rate.addon.applied"
@@ -36799,7 +36799,7 @@
     "delete_1.repeatSafe.team_manager":{"label":"observed","family":"repeatSafe","rule":"repeatSafe","result":"verified","scan":497,"witnesses":[{"row":"spec/evidence/recordings/repeats-team-manager-misc.json#rows/17","result":"sequence"},{"row":"spec/evidence/recordings/repeats-team-manager-misc.json#rows/18","result":"sequence"},{"row":"spec/evidence/recordings/repeats-team-manager-misc.json#rows/19","result":"sequence"},{"row":"spec/evidence/recordings/repeats-team-manager-misc.json#rows/20","result":"sequence"}]},
     "delivery.overlap":{"label":"unknown","family":"effect","rule":"unknown","result":"unresolved","scan":4,"witnesses":[]},
     "delivery.redelivery":{"label":"observed","family":"effect","rule":"redelivery","result":"verified","scan":999,"witnesses":[{"row":"spec/evidence/recordings/webhook-redelivery.json#rows/3","result":"sequence"},{"row":"spec/evidence/recordings/webhook-redelivery.json#rows/6","result":"sequence"},{"row":"spec/evidence/recordings/webhook-redelivery.json#rows/9","result":"sequence"},{"row":"spec/evidence/recordings/webhook-redelivery.json#rows/12","result":"sequence"}]},
-    "delivery.redelivery-window":{"label":"owner-stated","family":"effect","rule":"owner-report","result":"verified","scan":4,"witnesses":[]},
+    "delivery.redelivery-window":{"label":"documented","family":"effect","rule":"quotation","result":"verified","scan":4,"witnesses":[]},
     "downloadExpenseReceipt.clears":{"label":"inferred","family":"clears","rule":"not-applicable","result":"verified","scan":4,"witnesses":[],"parents":["downloadExpenseReceipt.effect"]},
     "downloadExpenseReceipt.effect":{"label":"documented","family":"effect","rule":"quotation","result":"verified","scan":4,"witnesses":[]},
     "downloadExpenseReceipt.errors":{"label":"unknown","family":"errors","rule":"unknown","result":"unresolved","scan":4,"witnesses":[]},

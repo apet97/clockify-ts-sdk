@@ -9,6 +9,7 @@ Each breaking change since the versions on npm (SDK 0.14.0, CLI 0.2.0, MCP 0.2.0
 | `logging` in the options of a client, or the export `logging` <!-- `createClockifyClient` and `ClockifyApiClient` have no `logging` --> | Delete it: nothing called that logger. `debug: true` prints each request, answer, error and retry, and `hooks` gives them to your logger. |
 | A typed call that resolved with text because the answer was not JSON, or with JSON text under the label `text/plain` <!-- A typed call rejects with `ClockifyResponseDecodeError` --> | The first rejects with `ClockifyResponseDecodeError`, and the second is parsed. Pass `{ jsonDecoding: "tolerant" }` with the call to get the text as before. |
 | `promoteApiError(err)` before `instanceof RateLimitError`, or `err.name === "ClockifyApiError"` for a 409, 429, 500, 503 or a lost connection <!-- A client call throws `RateLimitError` (429) --> | `err instanceof RateLimitError` (or `ConflictError`, `InternalServerError`, `ServiceUnavailableError`, `ClockifyConnectionError`) on the caught error. All extend `ClockifyApiError`. `promoteApiError` still works, and is needed only for an error that you made by hand. |
+| `group.id` of a summary or weekly report <!-- A group of a summary or weekly report --> | `group._id`: a text, a list for tags and user groups, an object for entries, or null. |
 | A plain date, a time without a zone, or a day that is not in the calendar (`2026-04-31T23:59:59Z`) in `entryListBounds` or `entryStartsIn` <!-- `entriesInPeriod`, `workspace.entries.inPeriod`, --> | `localPeriod("2026-12-15", { timeZone, period: "month" })`, or instants with `Z` or an offset. `end` is the first instant after the period. |
 | `startOfDayIn` without `timeZone` <!-- `localPeriod`, `startOfDayIn` and `dayIn` throw --> | The user's zone, `settings.timeZone` of `users.getCurrentUser()`. |
 | `timeOffPolicies.create` without `timeUnit` <!-- `timeOffPolicies.create` needs `timeUnit` (`Crea --> | `timeUnit: "DAYS"` or `"HOURS"`. |
@@ -53,6 +54,7 @@ Each breaking change since the versions on npm (SDK 0.14.0, CLI 0.2.0, MCP 0.2.0
 
 | What you had | What to write now |
 |---|---|
+| `enabled: true` in `webhooks list` for a webhook that Clockify has stopped <!-- `webhooks list` prints `enabled: false` --> | It is `false`; `disabledReasons` has the reason. |
 | A `batch` write that was `rejected` after one 429 <!-- `batch` sends a write again when Clockify refuse --> | The CLI now sends it again after Clockify's own rate limit. `rejected` means not applied. |
 | `batch --on-error continue` past a 4xx <!-- `batch --on-error continue` no longer continues --> | The batch stops with `unknown`. Read the record back before you send the row again. |
 | A script that resends each `rejected` row <!-- `rejected` changed meaning in `batch` output: it --> | Send only `rejected` rows again: a 4xx is now `unknown`. If the row starts or stops a timer or deletes an invoice line, read the timer or the invoice first: the row can now change another record. |

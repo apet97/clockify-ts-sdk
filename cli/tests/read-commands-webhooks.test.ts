@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+
 import { describe, expect, it } from "vitest";
 
 import type { ClockifyClient } from "../src/client.js";
@@ -39,6 +41,20 @@ describe("webhooks read and create commands", () => {
             url: "https://x",
             enabled: true,
         });
+    });
+
+    it("shows the webhooks that Clockify has stopped as off, with the reason", async () => {
+        const recording = JSON.parse(readFileSync(new URL("../../spec/evidence/recordings/webhook-redelivery.json", import.meta.url), "utf8")) as {
+            rows: { response: { webhooks: { deliveryEnabled: boolean }[] } }[];
+        };
+        const recorded = recording.rows[0]!.response;
+        await makeProgram(registerWebhooksCommand, { webhooks: { list: async () => recorded } } as unknown as ClockifyClient)
+            .parseAsync(["node", "clk115", "--json", "webhooks", "list"]);
+        const rows = lastJson() as Array<Record<string, unknown>>;
+        expect(rows.filter(({ enabled }) => enabled === false).map(({ disabledReasons }) => disabledReasons)).toEqual(Array(4).fill("DELIVERY_FAILURES"));
+        expect(rows.filter(({ enabled }) => enabled === true).map(({ disabledReasons }) => disabledReasons)).toEqual(Array(4).fill(""));
+        // The new column comes last, so a script that counts the columns of the CSV still reads the right ones.
+        expect(Object.keys(rows[0]!)).toEqual(["id", "name", "event", "url", "enabled", "triggerSourceType", "disabledReasons"]);
     });
 
     it("handles a bare-array webhook list response", async () => {

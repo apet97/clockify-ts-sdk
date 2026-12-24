@@ -2,6 +2,7 @@ import type { IncomingMessage, ServerResponse } from "node:http";
 import type { AddressInfo, Socket } from "node:net";
 
 import { policy } from "@apet97/clockify115-sdk/behavior";
+import type { ClockifyApi } from "@apet97/clockify115-sdk/requests";
 import { CLOCKIFY_WEBHOOK_EVENT_NAMES } from "@apet97/clockify115-sdk/webhook-events";
 import {
     CLOCKIFY_SIGNATURE_HEADER,
@@ -22,6 +23,7 @@ import {
     printRecords,
     printWarning,
     rowLine,
+    type OutputOptions,
     type OutputRecord,
 } from "../output.js";
 import { writeLine } from "../stdout.js";
@@ -75,11 +77,33 @@ async function signingSecret(command: Command, services: Services, { webhook, se
         return secret;
     }
     const { client, workspaceId } = await resolveContext(command, services);
-    return await webhookSecret(client, workspaceId, webhook);
+    return secretOf(await client.webhooks.get({ workspaceId, webhookId: webhook }), webhook);
 }
 
-async function webhookSecret(client: ClockifyClient, workspaceId: string, webhookId: string): Promise<string> {
-    const { authToken } = await client.webhooks.get({ workspaceId, webhookId });
+/** Clockify stops a webhook after many failures or a plan change, and leaves `enabled` true. */
+export function isSending(webhook: ClockifyApi.WebhookDtoV1): boolean {
+    const { enabled, deliveryEnabled, planEnabled, disabledReasons } = webhook;
+    return enabled !== false && deliveryEnabled !== false && planEnabled !== false && !disabledReasons?.length;
+}
+
+/** Reads the webhook of `recover` once, for the warning, the secret and the event name of each row. */
+async function readRecovered(
+    client: ClockifyClient, options: { workspaceId: string; webhookId: string; status: "FAILED" | "RETRYING"; signal: AbortSignal }, output: OutputOptions,
+) {
+    const { workspaceId, webhookId, signal } = options;
+    const read = client.webhooks.get({ workspaceId, webhookId }, { abortSignal: signal });
+    const webhook = await read;
+    if (!isSending(webhook)) {
+        const reasons = webhook.disabledReasons?.length ? ` (${webhook.disabledReasons.join(", ")})` : "";
+        printWarning(`Clockify sends nothing to this webhook now${reasons}. Later events can be missing here: compare with the records themselves.`, output);
+    }
+    const events = undeliveredWebhookEvents({
+        webhooks: { get: () => read, getWebhookEventStatusesWithLatestLog: (...args) => client.webhooks.getWebhookEventStatusesWithLatestLog(...args) },
+    }, options);
+    return { webhook, events };
+}
+
+function secretOf({ authToken }: ClockifyApi.WebhookDtoV1, webhookId: string): string {
     if (!authToken) throw new Error(`Clockify did not return the signing secret of webhook ${webhookId}.`);
     if (!HEADER_VALUE.test(authToken)) throw new Error(`The signing secret of webhook ${webhookId} does not fit into a header.`);
     return authToken;
@@ -322,7 +346,6 @@ export function registerWebhookDeliveryCommands(webhooks: Command, services: Ser
             const { client, workspaceId } = await resolveContext(this, services, output);
             const { forward, limit, status } = opts;
             const withPayload = output.mode !== "table" || output.fields !== undefined;
-            const secret = forward === undefined ? "" : await webhookSecret(client, workspaceId, id);
             const rows: OutputRecord[] = [];
             let refused = 0;
             let cut = 0;
@@ -338,8 +361,9 @@ export function registerWebhookDeliveryCommands(webhooks: Command, services: Ser
                     quit.abort();
                 },
             );
-            const events = undeliveredWebhookEvents(client, { workspaceId, webhookId: id, status, signal: quit.signal });
             try {
+                const { webhook, events } = await readRecovered(client, { workspaceId, webhookId: id, status, signal: quit.signal }, output);
+                const secret = forward === undefined ? "" : secretOf(webhook, id);
                 for await (const { body, payload, ...row } of events) {
                     if (rows.length === limit) {
                         printWarning(`--limit ${limit} was reached; there are more deliveries.`, output);

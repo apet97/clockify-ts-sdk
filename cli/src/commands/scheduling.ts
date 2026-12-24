@@ -1,7 +1,9 @@
+import { iterAll } from "@apet97/clockify115-sdk/iter";
 import { type ClockifyApi, type ClockifyRequestBody } from "@apet97/clockify115-sdk/requests";
 import type { Command } from "commander";
 
 import type { ClockifyClient } from "../client.js";
+import { UsageError } from "../failure.js";
 import { AlreadyReportedError, printWarning } from "../output.js";
 import { followUpCommand, printReceipt } from "../receipt.js";
 import { dispatchedWrite, writeFailure } from "../write-outcome.js";
@@ -33,6 +35,22 @@ type SchedulingPublicationState =
           readonly warning: string;
           readonly publishRequest: ClockifyRequestBody<ClockifyApi.PublishSchedulingRequest>;
       };
+
+/**
+ * Clockify publishes the drafts of everybody when the filter of a publication finds nobody (live-plan-lists.json rows 69 to 82).
+ * It accepts an assignment of a deactivated person, so the create does not stop such a call.
+ */
+async function requireActiveUser(client: ClockifyClient, workspaceId: string, userId: string): Promise<void> {
+    const active = iterAll(
+        (request: ClockifyApi.ListUsersRequest) => client.users.list(request),
+        { workspaceId, status: "ACTIVE", "include-roles": false }, { pageSize: 200 },
+    );
+    for await (const { id } of active) if (id === userId) return;
+    throw new UsageError(
+        `No active person has the ID ${userId}, and such a publication can reach the drafts of everybody. Nothing was created. ` +
+            "Without --publish the command makes a draft.",
+    );
+}
 
 async function readPublication(
     client: ClockifyClient,
@@ -148,6 +166,7 @@ export const registerSchedulingCommand: Registrar = (program, services) => {
             const end = requireRfc3339Timestamp(opts.end, "end");
             const { client, workspaceId, output } = await resolveContext(this, services);
             await resolveOptions(client, workspaceId, opts);
+            if (opts.publish === true) await requireActiveUser(client, workspaceId, opts.user);
             const body: ClockifyRequestBody<ClockifyApi.CreateRecurringSchedulingRequest> = {
                 userId: opts.user,
                 projectId: opts.project,

@@ -690,6 +690,11 @@ const cases: readonly MutationCase[] = [
         action: "scheduling.create",
         calls: [
             {
+                path: "users.list",
+                expected: { workspaceId: WORKSPACE_ID, status: "ACTIVE", "include-roles": false, page: 1, "page-size": 200 },
+                result: [{ id: "0000000000000000000000a1" }],
+            },
+            {
                 path: "scheduling.createRecurring",
                 result: [{ id: "assignment-1", userId: "0000000000000000000000a1", projectId: "0000000000000000000000b1" }],
                 expected: {
@@ -715,7 +720,7 @@ const cases: readonly MutationCase[] = [
                 },
             },
         ],
-        failureAt: 0,
+        failureAt: 1,
     },
     {
         name: "shared-reports create",

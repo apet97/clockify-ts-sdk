@@ -129,6 +129,17 @@ describe("the operation catalog", () => {
         expect(end?.description).toMatch(/null starts the timer of a finished entry again/);
     });
 
+    it("says what a new entry is without `billable`", () => {
+        for (const name of ["timeEntries.create", "timeEntries.createForUser"] as const) {
+            const { billable } = (findOperation(name)!.input.properties!.body as { properties: Record<string, { description?: string }> }).properties;
+            expect(billable?.description, name).toMatch(/Left out or null, the entry is saved as not billable, also on a billable project/);
+        }
+    });
+
+    it("speaks of no repository that a reader does not have", () => {
+        expect(all.filter((operation) => JSON.stringify(operation).includes("GOCLMCP")).map(({ name }) => name)).toEqual([]);
+    });
+
     it("names one for each update that takes away a stored value when its body leaves something out", () => {
         // In these the schema requires the only field, so nothing can be left out.
         const oneField = ["expenseCategories.archive", "projects.updateTemplate", "users.updateUserCustomFieldValue"];

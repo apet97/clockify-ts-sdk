@@ -112,7 +112,7 @@ async function publicationReach(
     }
     if (problems.length > 0) {
         throw new GuidedError("invalid_request",
-            `Nothing was published: ${problems.join("; ")}. When its filters find nobody, Clockify would publish the drafts of everybody.`, {
+            `Nothing was changed: ${problems.join("; ")}. When its filters find nobody, Clockify would publish the drafts of everybody.`, {
                 hint: "Look the people and groups up again and name only those that are there.", retryable: false,
             });
     }
@@ -334,6 +334,8 @@ export function registerSchedulingTools(server: McpServer, ctx: Context): void {
                               userFilter: { contains: "CONTAINS", ids: [u.userId] },
                           } satisfies ClockifyApi.PublishSchedulingRequest)
                         : undefined;
+                // A publication for somebody who is not there would publish the drafts of everybody.
+                if (publishRequest) await publicationReach(ctx, publishRequest);
                 return {
                     action: "create",
                     entity: "scheduling_assignment",

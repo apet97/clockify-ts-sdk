@@ -14,6 +14,7 @@ import {
     displayText,
     finiteNumber,
     optionalBoolean,
+    groupId,
     optionalText,
     REPORT_ROW_LIMIT,
     reportLimits,
@@ -139,7 +140,7 @@ function weeklyRow(
     if (ignoredDays > 0) noteReportsAppBudget(budget, BUDGET_WARNINGS.weeklyDays);
     const below = childSeconds(group);
     return {
-        id: optionalText(group.id, budget),
+        id: groupId(group, budget),
         label: displayText(group.name, budget, "(unnamed)"),
         clientName: optionalText(group.clientName, budget),
         durationSeconds: finiteNumber(group.duration),

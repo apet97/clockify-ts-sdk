@@ -14,6 +14,7 @@ import {
     CHART_ROW_LIMIT,
     displayText,
     finiteNumber,
+    groupId,
     optionalText,
     reportLimits,
     reportQuery,
@@ -113,7 +114,7 @@ function flattenSummaryGroups(
         if (rows.length < SUMMARY_ROW_LIMIT) {
             if (frame.depth > 0) childRows.push(value);
             sources.push(value);
-            const id = optionalText(value.id, budget);
+            const id = groupId(value, budget);
             rows.push({
                 key: `${frame.depth}:${id ?? path.join("/")}:${index}`,
                 id,
@@ -172,7 +173,7 @@ function summaryCharts(groups: ClockifyApi.GroupOneDto[], mixed: boolean, budget
         const group = groups[index];
         assertGroup(group);
         const row: SummaryChartRow = {
-            key: optionalText(group.id, budget) ?? `group-${index}`,
+            key: groupId(group, budget) ?? `group-${index}`,
             label: displayText(group.name, budget, "(unnamed)"),
             durationSeconds: finiteNumber(group.duration),
             amount: mixed ? null : finiteNumber(group.amount),
