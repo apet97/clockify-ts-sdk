@@ -251,6 +251,18 @@ describe("exact tools for operations an update builder replaces", () => {
         expect(sent).toEqual([]);
     });
 
+    // Clockify shows a member null for the amount, and stores 0 for an active budget without it.
+    it("refuses to keep a budget with a hidden amount on, and still sets a new one", async () => {
+        const timeEstimate = { estimate: "PT0S", type: "AUTO", active: false, resetOption: null, includeNonBillable: true };
+        const budgetEstimate = { estimate: null, type: "MANUAL", active: true, resetOption: null, includeExpenses: false };
+        const { call, write, sent } = await session({ "/projects/p1": { id: "p1", timeEstimate, budgetEstimate } });
+        const args = (body: object) => ({ path: { projectId: "p1" }, body });
+        const refused = await call("clockify_api_projects_update_estimate", { ...args({ budgetEstimate: { includeExpenses: true } }), dry_run: true });
+        expect(JSON.stringify(refused)).toContain("budgetEstimate.estimate");
+        await write("clockify_api_projects_update_estimate", args({ budgetEstimate: { estimate: 5000 } }));
+        expect(sent).toMatchObject([{ body: { budgetEstimate: { estimate: 5000, type: "MANUAL", active: true } } }]);
+    });
+
     it("keeps the settings and the other estimate that an estimate PATCH takes away", async () => {
         const timeEstimate = { estimate: "PT10H", type: "MANUAL", active: true, resetOption: "MONTHLY", includeNonBillable: false };
         const budgetEstimate = { estimate: 100000, type: "MANUAL", active: false, includeExpenses: true };

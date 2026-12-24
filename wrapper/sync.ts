@@ -1,7 +1,7 @@
 import { retry } from "./generated/behavior-policy.js";
 import type { UnbrandedNumber } from "./internal/domain-brand.js";
 import type { IdInput } from "./internal/domain-ids.js";
-import { diff, refreshScope, type RefreshScope, scanLimits, scopeForDelivery, scopeKey } from "./internal/sync-scan.js";
+import { diff, refreshScope, type RefreshScope, scanLimits, scopeForDelivery, shareReads } from "./internal/sync-scan.js";
 import { validateBatch, validateSnapshot } from "./internal/sync-storage.js";
 import type { Workspace } from "./scoped-client.js";
 import { MAX_TIMER_MS } from "./src/core/request.js";
@@ -131,10 +131,10 @@ export function createSync(ws: Workspace, storage: SyncStorage, options: SyncOpt
     const snapshot = async () => validateSnapshot(workspaceId, await storage.load(workspaceId));
 
     let pending = Promise.resolve();
-    async function execute(source: SyncResult["source"], scope?: RefreshScope): Promise<SyncResult> {
+    async function execute(source: SyncResult["source"], scope?: RefreshScope, onBroadRead?: () => void): Promise<SyncResult> {
         for (let attempt = 0; attempt < MAX_SYNC_ATTEMPTS; attempt++) {
             const before = await snapshot();
-            const next = await refreshScope(ws, before.records, before.revision ? scope : undefined, scanOptions);
+            const next = await refreshScope(ws, before.records, before.revision ? scope : undefined, scanOptions, undefined, onBroadRead);
             const { created, updated, removed, upserts } = diff(next, before.records);
             const changed = upserts.length > 0 || removed.length > 0;
             if (changed) {
@@ -145,36 +145,25 @@ export function createSync(ws: Workspace, storage: SyncStorage, options: SyncOpt
         }
         throw new Error("Concurrent sync repeatedly changed the workspace. Reconcile again.");
     }
-    function enqueue(source: SyncResult["source"], scope?: RefreshScope, onStart?: () => void): Promise<SyncResult> {
-        const result = pending.then(() => {
-            onStart?.();
-            return execute(source, scope);
-        });
+    function enqueue<T>(run: () => T | Promise<T>): Promise<T> {
+        const result = pending.then(run);
         pending = result.then(() => undefined, () => undefined);
         return result;
     }
-    const reconcile = () => enqueue("reconcile");
+    const reconcile = () => enqueue(() => execute("reconcile"));
     return {
-        full: () => enqueue("full"),
+        full: () => enqueue(() => execute("full")),
         reconcile,
         snapshot,
         schedule: (config) => schedule(reconcile, config),
         webhooks({ onResult, ...config }) {
-            const waiting = new Map<string, { scope: RefreshScope; done: Promise<void> }>();
-            async function refresh(key: string, scope: RefreshScope) {
-                const result = await enqueue("webhook", scope, () => waiting.delete(key));
-                await onResult?.(result);
-            }
+            const refresh = shareReads(enqueue, (scope, onBroadRead) => execute("webhook", scope, onBroadRead),
+                async (result) => onResult?.(result));
             const { node, receive, fetch } = createWebhookReceiver({
                 ...config, handlers: {},
                 async onUnhandled(delivery) {
                     const scope = scopeForDelivery(workspaceId, delivery);
-                    if (!scope) return;
-                    const key = scopeKey(scope);
-                    const pending = waiting.get(key);
-                    if (pending) for (const id of scope.ids) pending.scope.ids.add(id);
-                    else waiting.set(key, { scope, done: refresh(key, scope) });
-                    await waiting.get(key)!.done;
+                    if (scope) await refresh(scope);
                 },
             });
             return { node, receive, fetch };

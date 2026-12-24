@@ -199,6 +199,29 @@ describe("the workspace change stream", () => {
         await feed.close();
     });
 
+    it("reads the time of everybody once when deletions of several people wait, and again for one that comes later", async () => {
+        const { mock, ws, storage } = await setup();
+        const feed = ws.changes({ storage });
+        const receiver = feed.webhooks({ expectedToken: token });
+        await feed.reconcile();
+        const own = mock.state.entries.find((entry) => entry.userId === mock.userId)!;
+        const other = mock.state.entries.find((entry) => entry.userId !== mock.userId)!;
+        const gone = [own, other];
+        mock.state.entries = mock.state.entries.filter((entry) => !gone.includes(entry));
+        const start = mock.requests.length;
+        const replies = await Promise.all(gone.map((entry) => receiver.receive(message("TIME_ENTRY_DELETED", entry))));
+        expect(replies.map(({ status }) => status)).toEqual([200, 200]);
+        const { records } = await feed.snapshot();
+        expect(records.filter(({ id }) => gone.some((entry) => entry.id === id))).toEqual([]);
+        // One user, then the roster and each user.
+        expect(mock.requests.slice(start)).toHaveLength(2 + mock.state.users.length);
+
+        const before = mock.requests.length;
+        expect(await receiver.receive(message("TIME_ENTRY_DELETED", own))).toMatchObject({ status: 200 });
+        expect(mock.requests.length).toBeGreaterThan(before);
+        await feed.close();
+    });
+
     it("never sleeps past a verified commit racing an empty log read", async () => {
         const { ws, mock, storage } = await setup();
         const writer = ws.changes({ storage });

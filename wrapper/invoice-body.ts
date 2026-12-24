@@ -88,7 +88,7 @@ export function invoiceUpdateBodyFromExisting(
         taxPercent: requiredNumber(candidate.taxPercent, "taxPercent"),
     };
     return keepInvoiceTaxes(body, existing, patch, (field) =>
-        new TypeError(`Cannot reconstruct invoice replacement: ${field} would change, because a replacement resets the taxes of the items. Pass taxPercent to change the tax on purpose.`),
+        new TypeError(`Cannot reconstruct invoice replacement: ${field} would change, because Clockify adds a tax that starts to show to every item. Pass taxPercent or tax2Percent beside visibleZeroFields to do so on purpose.`),
     );
 }
 

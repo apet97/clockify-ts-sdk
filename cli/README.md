@@ -111,7 +111,8 @@ Do not set `baseUrl` for normal Clockify use. It is for tests against a mock or 
   cell that is alone on its line is `""`.
 - `clk115 reports` prints a table or CSV with one row for each entry or group, and a table has the total below it. The
   columns are names, `hours` as a decimal number and one amount for each currency, such as `amount USD` with `150.50`.
-  With several `--groups`, each has a column and a row is one group of the last level. `reports weekly` has the hours of
+  With several `--groups`, each has a column and a row is one group of the last level. A project has its client in the
+  column before it. `reports weekly` has the hours of
   each day. `reports attendance` prints Clockify's rows, with durations in seconds. Other commands print Clockify's answer, one line per record.
 - With `--output json` or `ndjson`, a report is Clockify's answer as it is: a duration is in seconds and money is in minor
   units, so 5 hours is `18000` and 500.00 is `50000`. `reports detailed` has the duration inside `timeInterval`.
@@ -260,7 +261,7 @@ also for zero rows. `--select` then applies to the NDJSON rows. A complete scan 
 | `clk115 expenses update <id> --amount N --category name\|id --date YYYY-MM-DD --user name\|id [--project name\|id] [--task name\|id] [--notes text] [--billable \| --no-billable]` | Update an expense (full replace of amount, category, date). |
 | `clk115 expenses delete <id>` | Delete an expense. |
 | `clk115 timeoff list [--page N] [--limit N] [[--start date] --end date] [--status APPROVED,PENDING,…] [--user names\|ids]` | List time-off requests of every status, or of the ones in `--status`. `--start` needs `--end`. |
-| `clk115 timeoff submit --policy name\|id --start date (--end date \| --days N) [--note text] [--half-day --half-day-period FIRST_HALF\|SECOND_HALF]` | Submit a time-off request against a policy. Provide --end (HOURS-unit policies) or --days (DAYS-unit policies). |
+| `clk115 timeoff submit --policy name\|id --start date (--end date \| --days N) [--note text] [--half-day] [--half-day-period FIRST_HALF\|SECOND_HALF]` | Submit a time-off request against a policy. Provide --end (HOURS-unit policies) or --days (DAYS-unit policies). |
 | `clk115 timeoff balance-assignment list --user name\|id --policy name\|id` | List a user's balance assignments for one policy. |
 | `clk115 timeoff balance-assignment create --policy name\|id --user names\|ids --balance amount [--note text] [--start YYYY-MM-DD] [--end YYYY-MM-DD]` | Add balance for one or more users on a policy. The API adds to an existing assignment and creates one when absent. |
 | `clk115 timeoff balance-assignment update --id id --user name\|id --policy name\|id --change amount [--note text] [--start YYYY-MM-DD] [--end YYYY-MM-DD]` | Apply a balance delta to one assignment. The change adds to the current balance. |

@@ -123,6 +123,10 @@ export function runningEntryOf<Entry extends Partial<ClockifyApi.TimeEntry>>(
  * Stops the running entry of a user. Clockify stops whatever timer runs when the request arrives, so before a stop that it
  * refused for its rate limit is sent again, the running entry is read again. When the one found first no longer runs,
  * nothing more is sent and the result is `{ running: false }`: a timer that started meanwhile keeps running.
+ *
+ * Where the workspace requires a project, Clockify also refuses (400) to stop a timer whose project was archived after the start,
+ * and the timer keeps running (live-open-entries-and-projects.json rows 14 and 23). `refusedEntryFields` of the error then names
+ * `project`: set another one with `timeEntryUpdate.apply`, then stop again.
  */
 export async function stopRunningEntry(
     client: Client,

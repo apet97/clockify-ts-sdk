@@ -1,3 +1,5 @@
+import { money } from "../generated/behavior-policy.js";
+
 import { isRecord } from "./is-record.js";
 
 interface TaxedBody {
@@ -6,27 +8,38 @@ interface TaxedBody {
     visibleZeroFields?: unknown;
 }
 
+const TAXES = [
+    { percent: "taxPercent", stored: "tax", field: "TAX", lines: ["TAX1", "TAX1TAX2"] },
+    { percent: "tax2Percent", stored: "tax2", field: "TAX_2", lines: ["TAX2", "TAX1TAX2"] },
+] as const;
+
+const fieldsOf = (value: unknown): unknown[] => [value ?? []].flat();
+
 /**
- * The tax guard of an invoice replacement, shared by `invoiceUpdate` and `invoiceUpdateBodyFromExisting`. A PUT
- * resets the taxes of the items, so a replacement that keeps a tax is refused (`unsafe`) when an item is taxed
- * differently from what the PUT would give it and the caller did not set `taxPercent`. A kept tax stays visible: TAX
- * is added to `visibleZeroFields` unless the caller set them.
+ * The tax guard of an invoice replacement, shared by `invoiceUpdate` and `invoiceUpdateBodyFromExisting`. Clockify charges
+ * a tax only while `visibleZeroFields` names it, and a PUT adds each tax that it starts to charge to every line of the
+ * invoice. Another PUT changes no line (live-open-tax-lines.json). So an edit keeps `visibleZeroFields` as it is. A new
+ * percentage in the patch is charged, unless the patch sets `visibleZeroFields` itself. A patch that only shows a stored
+ * tax is refused (`unsafe`) when a line does not have that tax.
  */
 export function keepInvoiceTaxes<Body extends TaxedBody>(
     body: Body,
     current: unknown,
-    patch: { taxPercent?: unknown; visibleZeroFields?: unknown },
+    patch: { taxPercent?: unknown; tax2Percent?: unknown; visibleZeroFields?: unknown },
     unsafe: (field: string) => Error,
 ): Body {
-    const { taxPercent, tax2Percent } = body;
-    if (!taxPercent && !tax2Percent) return body;
-    const items = isRecord(current) ? current.items : undefined;
-    const allowed = new Set(["TAX1", ...(taxPercent ? [] : ["NONE"]), ...(tax2Percent ? [] : ["TAX1TAX2"])]);
-    const keepsTaxes = (item: unknown): boolean => isRecord(item) && typeof item.applyTaxes === "string" && allowed.has(item.applyTaxes);
-    if (patch.taxPercent === undefined && Array.isArray(items) && !items.every(keepsTaxes)) {
-        throw unsafe("items.applyTaxes");
+    const held = isRecord(current) ? current : {};
+    const shown = fieldsOf(body.visibleZeroFields);
+    if (patch.visibleZeroFields === undefined) {
+        const added = TAXES.filter(({ percent, stored, field }) =>
+            patch[percent] !== undefined && body[percent] && body[percent] !== Number(held[stored] ?? 0) / money.invoicePercent && !shown.includes(field));
+        return added.length === 0 ? body : { ...body, visibleZeroFields: [...shown, ...added.map(({ field }) => field)] };
     }
-    const shown = [(body.visibleZeroFields as string | string[] | undefined) ?? []].flat();
-    if (!taxPercent || patch.visibleZeroFields !== undefined || shown.includes("TAX")) return body;
-    return { ...body, visibleZeroFields: [...shown, "TAX"] };
+    const wasShown = fieldsOf(held.visibleZeroFields), items: unknown[] = Array.isArray(held.items) ? held.items : [];
+    for (const { percent, field, lines } of TAXES) {
+        if (!body[percent] || patch[percent] !== undefined || !shown.includes(field) || wasShown.includes(field)) continue;
+        const hasTax = (item: unknown): boolean => isRecord(item) && (lines as readonly unknown[]).includes(item.applyTaxes);
+        if (!items.every(hasTax)) throw unsafe("items.applyTaxes");
+    }
+    return body;
 }

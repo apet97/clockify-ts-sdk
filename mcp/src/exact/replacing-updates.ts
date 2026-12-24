@@ -48,6 +48,15 @@ function built<Patch>(builder: Builder<Patch>, current: unknown, patch: Patch, o
     return { body, stored: builder.previous(current, Object.keys(body)) };
 }
 
+/** The estimates that the project holds. A field that is null has no value, or one that Clockify hides from this caller. */
+function storedEstimates(project: unknown): Record<string, unknown> {
+    const held = isRecord(project) ? project : {};
+    return Object.fromEntries(["timeEstimate", "budgetEstimate"].flatMap((key) => {
+        const estimate = held[key];
+        return isRecord(estimate) ? [[key, Object.fromEntries(Object.entries(estimate).filter(([, value]) => value !== null))]] : [];
+    }));
+}
+
 function param(ref: Ref, name: string): string {
     const value = ref[name];
     if (typeof value !== "string" || value === "") throw new Error(`invalid input: path.${name} is required`);
@@ -88,7 +97,7 @@ const builders: Readonly<Record<string, Build>> = {
         const projectId = param(ref, "projectId"), customFieldId = param(ref, "customFieldId");
         return (await findProjectCustomField(ctx.client, { workspaceId: ref.workspaceId, projectId, customFieldId })) ?? { projectId };
     }),
-    projectEstimateBody: entity("project", { body: projectEstimateBody, previous: (project) => projectEstimateBody(project, {}) }, readProject),
+    projectEstimateBody: entity("project", { body: projectEstimateBody, previous: storedEstimates }, readProject),
     projectUpdate: entity("project", projectUpdate, readProject, { plan: true }),
     recurringAssignmentUpdate: async (ctx, ref, patch) => {
         // Clockify has no read by ID: the assignment is found among those in the new start-end window.

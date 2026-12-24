@@ -180,6 +180,33 @@ describe("workspace sync", () => {
         });
     });
 
+    it.each([
+        ["clients", "active"], ["clients", "archived"], ["tags", "active"], ["tags", "archived"],
+        ["projects", "active"], ["projects", "archived"], ["tasks", "active"], ["tasks", "archived"],
+    ] as const)("keeps a record of %s that becomes %s while the scan reads", async (kind, to) => {
+        let armed = false;
+        const { sync, mock } = await setup({}, {}, async (input, init) => {
+            const response = await fetch(input, init);
+            if (armed && new URL(new Request(input, init).url).pathname.endsWith("/" + kind)) {
+                armed = false;
+                flip(to);
+            }
+            return response;
+        });
+        const record = kind === "tasks" ? mock.tasks[0]! : mock.state[kind][0]!;
+        const flip = (state: "active" | "archived") => {
+            Object.assign(record, kind === "tasks" ? { status: state === "active" ? "ACTIVE" : "DONE" } : { archived: state === "archived" });
+        };
+        flip(to === "active" ? "archived" : "active");
+        await sync.full();
+        armed = true;
+        expect((await sync.reconcile()).removed).toEqual([]);
+        expect(armed).toBe(false);
+        expect((await sync.reconcile()).removed).toEqual([]);
+        expect((await sync.snapshot()).records.find(({ id }) => id === record.id)?.data)
+            .toMatchObject(kind === "tasks" ? { status: record.status } : { archived: record.archived });
+    });
+
     it("rechecks concurrent versions and bounds retries when no writer wins", async () => {
         const { ws, mock, storage } = await setup();
         const commit = vi.fn<SyncStorage["commit"]>();
@@ -245,6 +272,34 @@ describe("workspace sync", () => {
         // One read of each of the two users, and no read of the whole roster.
         expect(paths.sort()).toEqual([mock.userId, other.userId].map((id) => `/workspaces/${mock.workspaceId}/user/${id}/time-entries`).sort());
         expect(results.flatMap((result) => result.updated)).toEqual([{ kind: "timeEntries", id: own.id }]);
+    });
+
+    it("reads the workspace one time for the deletions of several projects and people that wait", async () => {
+        const { mock, ws, storage } = await setup();
+        const requestsFor = async (parents: number) => {
+            const tasks: Awaited<ReturnType<typeof ws.tasks.create>>[] = [];
+            for (let index = 0; index < parents; index++) {
+                const project = await ws.projects.create({ name: `P${parents}-${index}` });
+                tasks.push(await ws.tasks.create({ projectId: project.id!, name: "T" }));
+            }
+            const sync = createSync(ws, storage), onResult = vi.fn<(result: SyncResult) => void>();
+            await sync.reconcile();
+            const receiver = sync.webhooks({ expectedToken, onResult });
+            for (const task of tasks) mock.tasks.splice(mock.tasks.findIndex(({ id }) => id === task.id), 1);
+            const deleted = mock.state.projects.splice(mock.state.projects.findIndex(({ id }) => id === tasks[0]!.projectId), 1)[0]!;
+            const start = mock.requests.length;
+            const replies = await Promise.all([
+                ...tasks.map((task) => receiver.receive(delivery("TASK_DELETED", task))), receiver.receive(delivery("PROJECT_DELETED", deleted)),
+            ]);
+            expect(new Set(replies.map(({ status }) => status))).toEqual(new Set([200]));
+            expect(onResult).toHaveBeenCalledTimes(1);
+            expect(onResult.mock.calls[0]![0].removed).toHaveLength(parents + 1);
+            // The tasks of the first parent, the projects, and the tasks of each project that is left.
+            const paths = mock.requests.slice(start).map(({ path }) => path.replace(/\?.*/, ""));
+            expect(paths).toHaveLength(2 + mock.state.projects.length);
+        };
+        await requestsFor(2);
+        await requestsFor(6);
     });
 
     it("answers each waiting delivery with the failure of the read or of onResult that it shares", async () => {

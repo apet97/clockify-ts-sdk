@@ -12,7 +12,6 @@ import {
     accessFacts,
     missingRequiredFields,
     missingRequiredFieldsError,
-    setOnEntryHint,
     type RequiredField,
 } from "../../workspace-diagnostics.js";
 import { droppedFromEntry } from "../kept-flags.js";
@@ -196,20 +195,20 @@ export async function stopWork(ctx: Context, args: AnyRecord) {
     let warnings: Warning[] = [];
     try {
         if (STOP_FIELDS.some((field) => str(args[field]))) {
-            const running = await findRunningEntry(ctx, userId);
+            let running = await findRunningEntry(ctx, userId);
             if (running) {
                 const { updated, body, entryId, warnings: kept } = await updateEntry(ctx, running, { ...args, end: undefined });
                 warnings = kept;
                 repaired = { ...ref("entry", updated, body.description ?? ""), id: entryId };
                 await confirmRunning(ctx, userId, running.id);
+                running = { ...running, ...updated };
             }
             outcome = await stopObservedTimer(ctx, userId, end, running);
         } else {
             outcome = await stopRunningTimer(ctx, userId, end);
         }
     } catch (err) {
-        const failure = (await refusedStop(ctx, userId, err)) ?? err;
-        throw repaired ? keepRepair(failure, repaired) : failure;
+        throw repaired ? keepRepair(err, repaired) : err;
     }
     return stopReceipt(ctx, userId, outcome, warnings);
 }
@@ -228,19 +227,6 @@ function keepRepair(err: unknown, repaired: EntityRef): PartialWorkflowError {
         err,
         { updated },
     );
-}
-
-async function refusedStop(ctx: Context, userId: string, err: unknown): Promise<GuidedError | undefined> {
-    const cause = err instanceof PartialWorkflowError ? err.cause : err;
-    const fields = requiredFieldsRefusal(cause, {});
-    if (fields.length === 0) return undefined;
-    const running = await findRunningEntry(ctx, userId).catch(() => null);
-    const missing = running ? fields.filter((field) => !(field === "project" && running.projectId) && !(field === "task" && running.taskId)) : fields;
-    if (missing.length === 0) return undefined;
-    return missingRequiredFieldsError(missing, {
-        hint: `${setOnEntryHint(missing)} Then stop the timer again.`,
-        ...(running ? { tool: "clockify_fix_entry", args: { entry_id: running.id } } : {}),
-    });
 }
 
 function stopReceipt(ctx: Context, userId: string, outcome: StopOutcome, warnings: Warning[] = []) {
@@ -291,10 +277,9 @@ export async function switchWork(ctx: Context, args: AnyRecord) {
         const envelope = stopReceipt(ctx, userId, outcome).structuredContent;
         stopPhase = { kind: outcome.running ? "timer_stopped" : "no_timer_running", envelope };
     } catch (err) {
-        const refused = await refusedStop(ctx, userId, err);
-        if (refused) throw refused;
+        // Another timer runs, or Clockify refused the stop for a field of the entry: a start would end that timer without it.
         // Clockify's rate limit refused the stop each time: nothing is applied, so the whole call can be repeated later.
-        if (err instanceof PartialWorkflowError || timerChanged(err) || isClockifyRateLimitRefusal(err)) throw err;
+        if (err instanceof PartialWorkflowError || err instanceof GuidedError || isClockifyRateLimitRefusal(err)) throw err;
         stopPhase = {
             kind: "stop_failed",
             warning: {

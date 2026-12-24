@@ -114,10 +114,13 @@ const commonReportExtraSchema = z
     })
     .strict();
 /**
- * Clockify ignores a project filter and `billable` in this report and answers for everything (live-attendance-more.json rows 40 to 45,
- * live-attendance-by-billable.json rows 16 to 18), so the tool refuses them.
+ * Clockify ignores these filters in this report and answers with every person and all their time (live-attendance-more.json rows 40
+ * to 45, live-attendance-by-billable.json rows 16 to 18, live-open-attendance-filters.json rows 21 to 33), so the tool refuses them.
  */
-const attendanceReportExtraSchema = commonReportExtraSchema.omit({ userCustomFields: true, projects: true, billable: true });
+const attendanceReportExtraSchema = commonReportExtraSchema.omit({
+    approvalState: true, billable: true, clients: true, customFields: true, description: true, invoicingState: true, projects: true,
+    tags: true, tasks: true, userCustomFields: true, withoutDescription: true,
+});
 
 const expenseReportExtraSchema = z
     .object({
@@ -546,7 +549,7 @@ export function registerReportsTools(server: McpServer, ctx: Context): void {
             description: "Report attendance, clock-in/out and breaks.",
             inputSchema: {
                 ...reportBase,
-                extra: attendanceReportExtraSchema.optional(),
+                extra: attendanceReportExtraSchema.optional().describe("Filters by users and userGroups only. clockify_reports_summary has the others."),
                 attendanceFilter: attendanceFilterSchema,
                 timeViewMode: zTimeViewMode.optional(),
             },

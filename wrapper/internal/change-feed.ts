@@ -11,7 +11,7 @@ import { type ChangeOrder, checkedPage, checkedSnapshot, checkPosition, cursorOf
 import { validateChangeData } from "./change-value.js";
 import { parseId } from "./domain-ids.js";
 import { snapshotJson } from "./plan-digest.js";
-import { diff, refreshScope, type RefreshScope, scanLimits, scopeForDelivery, scopeKey } from "./sync-scan.js";
+import { diff, refreshScope, type RefreshScope, scanLimits, scopeForDelivery, shareReads } from "./sync-scan.js";
 import { recordKey } from "./sync-storage.js";
 
 const readSize = paging.feed;
@@ -82,14 +82,14 @@ export function createChangeFeed(ws: Workspace, options: ChangeFeedOptions): Cha
     if (signal?.aborted) stop();
     else signal?.addEventListener("abort", stop, { once: true });
 
-    async function scan(scope?: RefreshScope): Promise<ChangeCheckpoint> {
+    async function scan(scope?: RefreshScope, onBroadRead?: () => void): Promise<ChangeCheckpoint> {
         for (let attempt = 0; attempt < MAX_SCAN_ATTEMPTS; attempt++) {
             controller.signal.throwIfAborted();
             const start = position;
             const before = await load(start ?? undefined);
             checkPosition(start, before.cursor);
             const target = before.revision ? scope : undefined;
-            const next = await refreshScope(ws, before.records, target, limits, controller.signal);
+            const next = await refreshScope(ws, before.records, target, limits, controller.signal, onBroadRead);
             controller.signal.throwIfAborted();
             const changes = publication(workspaceId, before, next, target);
             if (!await storage.commit(workspaceId, before.cursor, changes)) continue;
@@ -110,23 +110,20 @@ export function createChangeFeed(ws: Workspace, options: ChangeFeedOptions): Cha
     }
 
     let scans = Promise.resolve();
-    const waiting = new Map<string, { scope: RefreshScope | undefined; result: Promise<ChangeCheckpoint> }>();
-    function enqueue(scope?: RefreshScope): Promise<ChangeCheckpoint> {
-        if (mode === "replay") return Promise.reject(new TypeError("A replay cannot refresh Clockify data."));
-        const key = scope ? scopeKey(scope) : "full";
-        const pending = waiting.get(key);
-        if (pending) {
-            for (const id of scope?.ids ?? []) pending.scope?.ids.add(id);
-            return pending.result;
-        }
-        const result = scans.then(() => {
-            waiting.delete(key);
-            return scan(scope);
-        });
-        waiting.set(key, { scope, result });
+    function enqueue<T>(run: () => T | Promise<T>): Promise<T> {
+        const result = scans.then(run);
         scans = result.then(() => undefined, () => undefined);
         return result;
     }
+    let waitingFull: Promise<ChangeCheckpoint> | undefined;
+    function reconcile(): Promise<ChangeCheckpoint> {
+        if (mode === "replay") return Promise.reject(new TypeError("A replay cannot refresh Clockify data."));
+        return waitingFull ??= enqueue(() => {
+            waitingFull = undefined;
+            return scan();
+        });
+    }
+    const refresh = shareReads(enqueue, scan, (checkpoint) => checkpoint);
 
     function wait(observed: number) {
         return new Promise<void>((resolve) => {
@@ -153,7 +150,7 @@ export function createChangeFeed(ws: Workspace, options: ChangeFeedOptions): Cha
     async function pull(): Promise<IteratorResult<RecordChange, void>> {
         if (mode === "once" && !through) {
             if (supplied) checkedPage(workspaceId, position, 1, await storage.read(workspaceId, position, 1));
-            through = (await enqueue()).cursor;
+            through = (await reconcile()).cursor;
         }
         for (;;) {
             controller.signal.throwIfAborted();
@@ -165,7 +162,7 @@ export function createChangeFeed(ws: Workspace, options: ChangeFeedOptions): Cha
                 return { done: false, value: item };
             }
             const caughtUp = backlog !== undefined && (position?.sequence ?? 0) >= backlog;
-            if (mode === "follow" && ((!reconciled && caughtUp) || performance.now() >= due)) await enqueue();
+            if (mode === "follow" && ((!reconciled && caughtUp) || performance.now() >= due)) await reconcile();
             controller.signal.throwIfAborted();
             const observed = version;
             const limit = through ? Math.min(readSize, through.sequence - (position?.sequence ?? 0)) : readSize;
@@ -232,14 +229,12 @@ export function createChangeFeed(ws: Workspace, options: ChangeFeedOptions): Cha
             return done;
         },
         close,
-        reconcile: () => enqueue(),
+        reconcile,
         snapshot() {
-            const result = scans.then(() => {
+            return enqueue(() => {
                 controller.signal.throwIfAborted();
                 return load();
             });
-            scans = result.then(() => undefined, () => undefined);
-            return result;
         },
         webhooks({ expectedToken, maxBodyBytes, onError }) {
             if (mode === "replay") throw new TypeError("A replay cannot accept webhooks.");
@@ -249,7 +244,7 @@ export function createChangeFeed(ws: Workspace, options: ChangeFeedOptions): Cha
                 async onUnhandled(delivery) {
                     controller.signal.throwIfAborted();
                     const scope = scopeForDelivery(workspaceId, delivery);
-                    if (scope) await enqueue(scope);
+                    if (scope) await refresh(scope);
                 },
             });
             return { receive, node, fetch };

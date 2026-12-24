@@ -14,32 +14,32 @@ Generate an attendance report
 - `timeViewMode` (`ClockifyApi.TimeViewMode`, optional) — see [Common fields](#common-fields)
 - `amountShown` (`"EARNED" | "COST" | "PROFIT" | "HIDE_AMOUNT" | "EXPORT" | null`, optional) — If provided, returns reports with the provided amount shown.
 - `amounts` (`ClockifyApi.AmountType[] | null`, optional) — Amount columns to include.
-- `approvalState` (`"APPROVED" | "UNAPPROVED" | "ALL" | null`, optional) — If provided, returns reports with the provided approval state.
+- `approvalState` (`"APPROVED" | "UNAPPROVED" | "ALL" | null`, optional) — Clockify ignores this filter here and answers for everybody and all their time (measured 2026-12-23). The detailed and the summary report apply it.
 - `archived` (`boolean | null`, optional) — Indicates whether the report is archived.
 - `attendanceFilter` (`ClockifyApi.AttendanceFilter`, required)
-- `billable` (`boolean`, optional) — Indicates whether the report is billable.
-- `clients` (`ClockifyApi.ContainsArchivedFilter | null`, optional)
+- `billable` (`boolean`, optional) — Clockify ignores this filter here and answers for everybody and all their time (measured 2026-12-23). The detailed and the summary report apply it.
+- `clients` (`ClockifyApi.ContainsArchivedFilter | null`, optional) — Clockify ignores this filter here and answers for everybody and all their time (measured 2026-12-23). The detailed and the summary report apply it.
 - `currency` (`ClockifyApi.ContainsArchivedFilter | null`, optional)
-- `customFields` (`ClockifyApi.CustomFieldFilter[] | null`, optional) — Time entry custom field filters.
+- `customFields` (`ClockifyApi.CustomFieldFilter[] | null`, optional) — Clockify ignores this filter here and answers for everybody and all their time (measured 2026-12-23). The detailed and the summary report apply it.
 - `dateFormat` (`string | null`, optional) — Provide date in format YYYY-MM-DD.
 - `dateRangeEnd` (`string`, required) — Last millisecond of a day in UTC: 2018-11-30T23:59:59.999Z.
 - `dateRangeStart` (`string`, required) — First millisecond of a day in UTC: 2018-11-01T00:00:00.000Z.
-- `dateRangeType` (`"ABSOLUTE" | "TODAY" | "YESTERDAY" | "THIS_WEEK" | "LAST_WEEK" | "PAST_TWO_WEEKS" | "THIS_MONTH" | "LAST_MONTH" | "THIS_YEAR" | "LAST_YEAR" | null`, optional) — see [Common fields](#common-fields)
-- `description` (`string`, optional) — Search term for filtering report entries by description.
+- `dateRangeType` (`"ABSOLUTE" | "TODAY" | "YESTERDAY" | "THIS_WEEK" | "LAST_WEEK" | "PAST_TWO_WEEKS" | "THIS_MONTH" | "LAST_MONTH" | "THIS_YEAR" | "LAST_YEAR" | null`, optional) — Clockify ignores it in this report: `dateRangeStart` and `dateRangeEnd` count (measured 2026-12-23).
+- `description` (`string`, optional) — Clockify ignores this filter here and answers for everybody and all their time (measured 2026-12-23). The detailed and the summary report apply it.
 - `exportType` (`"JSON" | "JSON_V1" | "PDF" | "CSV" | "XLSX" | "ZIP" | null`, optional) — Export format requested for the report.
-- `invoicingState` (`"INVOICED" | "UNINVOICED" | "ALL" | null`, optional) — If provided, returns reports with the provided invoicing state.
-- `projects` (`ClockifyApi.ContainsArchivedFilter | null`, optional)
+- `invoicingState` (`"INVOICED" | "UNINVOICED" | "ALL" | null`, optional) — Clockify ignores this filter here and answers for everybody and all their time (measured 2026-12-23). The detailed and the summary report apply it.
+- `projects` (`ClockifyApi.ContainsArchivedFilter | null`, optional) — Clockify ignores this filter here and answers for everybody and all their time (measured 2026-12-23). The detailed and the summary report apply it.
 - `rounding` (`boolean | null`, optional) — Indicates whether report filter rounding is enabled.
 - `sortOrder` (`"ASCENDING" | "DESCENDING" | null`, optional) — Sort order.
-- `tags` (`ClockifyApi.ContainsTagFilter | null`, optional)
-- `tasks` (`ClockifyApi.ContainsTaskFilter | null`, optional)
+- `tags` (`ClockifyApi.ContainsTagFilter | null`, optional) — Clockify ignores this filter here and answers for everybody and all their time (measured 2026-12-23). The detailed and the summary report apply it.
+- `tasks` (`ClockifyApi.ContainsTaskFilter | null`, optional) — Clockify ignores this filter here and answers for everybody and all their time (measured 2026-12-23). The detailed and the summary report apply it.
 - `timeFormat` (`string | null`, optional) — Provide time in format THH:MM:SS.ssssss.
 - `timeZone` (`string | null`, optional) — Timezone used to interpret dates and times.
 - `userGroups` (`ClockifyApi.ContainsUsersFilter | null`, optional)
 - `userLocale` (`string | null`, optional) — Locale used for report formatting.
 - `users` (`ClockifyApi.ContainsUsersFilter | null`, optional)
 - `weekStart` (`"MONDAY" | "TUESDAY" | "WEDNESDAY" | "THURSDAY" | "FRIDAY" | "SATURDAY" | "SUNDAY" | null`, optional) — Configured week start day.
-- `withoutDescription` (`boolean | null`, optional) — If true, report includes only entries with empty description.
+- `withoutDescription` (`boolean | null`, optional) — Clockify ignores this filter here and answers for everybody and all their time (measured 2026-12-23). The detailed and the summary report apply it.
 - `zoomLevel` (`"WEEK" | "MONTH" | "YEAR" | null`, optional) — Report zoom level.
 
 ## `detailed`
@@ -61,7 +61,7 @@ Generate a detailed report
 - `dateFormat` (`string | null`, optional) — Provide date in format YYYY-MM-DD.
 - `dateRangeEnd` (`string`, required) — Provide date in format YYYY-MM-DDTHH:MM:SS.ssssss. Interpreted using the user's timezone or the provided timeZone.
 - `dateRangeStart` (`string`, required) — Provide date in format YYYY-MM-DDTHH:MM:SS.ssssss. Interpreted using the user's timezone or the provided timeZone.
-- `dateRangeType` (`"ABSOLUTE" | "TODAY" | "YESTERDAY" | "THIS_WEEK" | "LAST_WEEK" | "PAST_TWO_WEEKS" | "THIS_MONTH" | "LAST_MONTH" | "THIS_YEAR" | "LAST_YEAR" | null`, optional) — A preset such as LAST_WEEK replaces `dateRangeStart` and `dateRangeEnd`. Both are still required. Leave the preset out, or send ABSOLUTE, to use the two dates.
+- `dateRangeType` (`"ABSOLUTE" | "TODAY" | "YESTERDAY" | "THIS_WEEK" | "LAST_WEEK" | "PAST_TWO_WEEKS" | "THIS_MONTH" | "LAST_MONTH" | "THIS_YEAR" | "LAST_YEAR" | null`, optional) — see [Common fields](#common-fields)
 - `description` (`string | null`, optional) — Search term for filtering report entries by description.
 - `detailedFilter` (`ClockifyApi.DetailedFilter`, required)
 - `exportType` (`"JSON" | "JSON_V1" | "PDF" | "CSV" | "XLSX" | "ZIP" | null`, optional) — Export format requested for the report.
@@ -162,7 +162,7 @@ Generate a weekly report
 ## Common fields
 
 - `timeViewMode`: Time view mode used to compute and display time entries and dates: TIME_SENSITIVE_VIEW (the server default when omitted) or AGGREGATED_TIME_VIEW. AGGREGATED_TIME_VIEW returns 400 code 501 "Action cannot be performed because Original time view is disabled on workspace." unless the workspace enables Original time view; any other value returns 400.
-- `dateRangeType`: A preset such as LAST_WEEK replaces `dateRangeStart` and `dateRangeEnd` (measured for the detailed report). Both are still required. Leave the preset out, or send ABSOLUTE, to use the two dates.
+- `dateRangeType`: A preset such as LAST_WEEK replaces `dateRangeStart` and `dateRangeEnd`. Both are still required. Leave the preset out, or send ABSOLUTE, to use the two dates.
 
 ## Types
 

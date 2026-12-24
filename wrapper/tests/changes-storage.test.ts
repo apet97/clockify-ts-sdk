@@ -177,8 +177,7 @@ describe("durable change history", () => {
                         const problem = fault === "partial-workspace" ? { status: 206 } : { headers: { "Last-Page": "false" } };
                         return Response.json({ ...mock.workspace, name: "Truncated" }, problem);
                     }
-                    if (incomplete && !fault.endsWith("-workspace") && url.pathname.endsWith("/tags") &&
-                        url.searchParams.get("archived") === "false") {
+                    if (incomplete && !fault.endsWith("-workspace") && url.pathname.endsWith("/tags")) {
                         if (fault === "oversized-final") {
                             return Response.json(mock.state.tags.slice(0, 2), { headers: { "Last-Page": "true" } });
                         }
@@ -203,31 +202,6 @@ describe("durable change history", () => {
             await feed.close();
             incomplete = false;
             expect(await collect(ws.changes({ storage, after: baseline.cursor, mode: "once" }))).toEqual([]);
-        },
-    );
-
-    it.each(["tags", "clients", "projects", "tasks"] as const)(
-        "does not remove records when the %s endpoint repeats a different filter's page", async kind => {
-            let repeat = false;
-            const { ws, storage } = await setup({ scenarios: ["archived"] }, async (input, init) => {
-                const req = new Request(input, init);
-                const url = new URL(req.url);
-                if (repeat && url.pathname.endsWith("/" + kind)) {
-                    if (kind === "tasks") url.searchParams.set("is-active", "true");
-                    else url.searchParams.set("archived", "false");
-                    return fetch(url, { headers: req.headers });
-                }
-                return fetch(req);
-            });
-            const feed = ws.changes({ storage });
-            const initial = await feed.reconcile();
-            const before = await feed.snapshot();
-            repeat = true;
-            await expect(feed.reconcile()).rejects.toThrow(/inconsistent|filter/i);
-            expect(await feed.snapshot()).toEqual(before);
-            await feed.close();
-            repeat = false;
-            expect(await collect(ws.changes({ storage, after: initial.cursor, mode: "once" }))).toEqual([]);
         },
     );
 

@@ -690,11 +690,12 @@ rate of a task, and the rate of a member of the workspace.
   `money.invoicePercent`, which equals the observed claims `updateInvoice.scale.tax`, `.tax2` and `.discount`
   (2026-12-19: `taxPercent: 10` read back `tax: 1000`, and `discountPercent: 5` took 750 off a 15000 subtotal).
 - A create ignores `note` and `subject`. Set them with an update.
-- An update with a `taxPercent` above 0 sets `applyTaxes` of every item to `TAX1`, and the tax amount is 0 unless
-  `visibleZeroFields` contains `TAX` (measured again 2026-12-10: an item went from `NONE` to `TAX1`, and `tax` read
-  back 1000 for 10 %). `clockify_invoices_update` warns with `invoice_items_taxed` when the invoice has items.
-  `invoiceUpdate` adds `TAX`, and refuses an invoice with an item that would lose or gain a tax (such as the second
-  one) unless you set `taxPercent`.
+- Clockify charges a tax of an invoice only while `visibleZeroFields` names it: `TAX` for `taxPercent`, `TAX_2` for
+  `tax2Percent`. An update that starts to show a tax adds it to `applyTaxes` of every line, also of a line with `NONE`.
+  An update that leaves the field out sets both tax amounts to 0. Any other update leaves the lines as they are
+  ([`live-open-tax-lines.json`](../spec/evidence/recordings/live-open-tax-lines.json) rows 12 to 64). So `invoiceUpdate`
+  keeps the field, and adds a tax to it only when you change its percentage. `clockify_invoices_update` then warns with
+  `invoice_items_taxed` when the invoice has items.
 - `invoiceUpdate.apply` reads the invoice back. When Clockify acknowledged the update and the read failed, it throws
   a `PartialOperationError` with `operation.applied` `["update"]` and `operation.failed` `"read-back"`: only the
   verification is missing. For any other error, `classifyWriteOutcome` gives the outcome.
@@ -733,7 +734,7 @@ rate of a task, and the rate of a member of the workspace.
   17). With `roundTimeEntryDuration: true` each entry was first rounded by the rounding setting, here to the nearest 15
   minutes, and the amount was 143.00 (row 65).
 - Without `TAX` in `visibleZeroFields`, the recorded invoices with 10 % and 3 % have `taxAmount` and `tax2Amount` 0, and
-  `amount` is the subtotal less the discount (`money-items.json` rows 33 to 54). No recording has a charged second tax.
+  `amount` is the subtotal less the discount (`money-items.json` rows 33 to 54).
   The MCP invoice tools return the warning `tax_not_charged` for such an invoice.
 
 ## Expenses

@@ -11,18 +11,18 @@ const INVOICE = {
 };
 
 describe("invoiceUpdateBodyFromExisting and invoiceUpdate", () => {
-    it("both keep the tax shown when the record does not list TAX among its zero fields", () => {
+    it("both leave a tax uncharged that the record does not list among its zero fields", () => {
         const helper = invoiceUpdateBodyFromExisting(INVOICE, { note: "x" });
         const update = invoiceUpdate.body(INVOICE, { note: "x" });
-        expect(helper.visibleZeroFields).toEqual(["TAX"]);
+        expect(helper).not.toHaveProperty("visibleZeroFields");
         expect(helper).toEqual(update);
     });
 
-    it("both refuse a record whose items a replacement would re-tax", () => {
-        const invoice = { ...INVOICE, items: [{ applyTaxes: "NONE" }] };
-        expect(() => invoiceUpdate.body(invoice, { note: "x" })).toThrow(new UnsafeUpdateError("invoice", "items.applyTaxes"));
-        expect(() => invoiceUpdateBodyFromExisting(invoice, { note: "x" })).toThrow(TypeError);
-        expect(() => invoiceUpdateBodyFromExisting(invoice, { note: "x" })).toThrow(/items\.applyTaxes/);
+    it("both refuse to show a stored tax when Clockify would add it to an item without it", () => {
+        const invoice = { ...INVOICE, items: [{ applyTaxes: "NONE" }] }, patch = { visibleZeroFields: ["TAX" as const] };
+        expect(() => invoiceUpdate.body(invoice, patch)).toThrow(new UnsafeUpdateError("invoice", "items.applyTaxes"));
+        expect(() => invoiceUpdateBodyFromExisting(invoice, patch)).toThrow(TypeError);
+        expect(() => invoiceUpdateBodyFromExisting(invoice, patch)).toThrow(/items\.applyTaxes/);
     });
 
     it("both let an explicit tax change through", () => {

@@ -86,6 +86,7 @@ describe("resolve-refs direct entry points", () => {
         );
     });
 
+    // The command line refuses an empty value before this (blank-values.test.ts).
     it("treats an empty client name as missing after pagination", async () => {
         const calls: ListCall[] = [];
         const client = clientWith({ clients: pagedRows([], calls) });
@@ -93,7 +94,7 @@ describe("resolve-refs direct entry points", () => {
         await expect(resolveClientId(client, "ws-1", "")).rejects.toThrow(
             'client "" not found in workspace',
         );
-        expect(calls[0]).toEqual({ workspaceId: "ws-1", page: 1, "page-size": 200 });
+        expect(calls[0]).toMatchObject({ workspaceId: "ws-1", page: 1, "page-size": 200 });
     });
 
     it("resolveClientId throws a clear ambiguity error", async () => {

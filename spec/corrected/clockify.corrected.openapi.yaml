@@ -2153,14 +2153,14 @@ paths:
             description: "Represents workspace identifier across the system (Experimental) "
             example: 64a687e29ae1f428e7ebe303
             type: string
-        - description: "Entity-change document type. Accepted values: APPROVAL_REQUESTS, BALANCE, CLIENTS, CUSTOM_FIELDS, HOLIDAYS, INVOICES, PROJECTS, PTO_POLICY, SCHEDULED_ASSIGNMENT, TAGS, TASKS, TIME_ENTRY, TIME_ENTRY_CUSTOM_FIELD_VALUE, TIME_ENTRY_RATE, TIME_OFF_REQUEST, USER, USER_GROUPS."
+        - description: "Entity-change document type. Accepted values: APPROVAL_REQUESTS, BALANCE, CLIENTS, CUSTOM_FIELDS, HOLIDAYS, INVOICES, PROJECTS, PTO_POLICY, SCHEDULED_ASSIGNMENT, TAGS, TASKS, TIME_ENTRY, TIME_ENTRY_CUSTOM_FIELD_VALUE, TIME_ENTRY_RATE, TIME_OFF_REQUEST, USER, USER_GROUPS. TIME_ENTRY gives no deleted time entry (measured until 40 hours after the deletion): use the webhook TIME_ENTRY_DELETED, or compare full lists as `createSync` does."
           example: TIME_ENTRY
           in: query
           name: type
           required: true
           schema:
             type: array
-            description: "Entity-change document type. Accepted values: APPROVAL_REQUESTS, BALANCE, CLIENTS, CUSTOM_FIELDS, HOLIDAYS, INVOICES, PROJECTS, PTO_POLICY, SCHEDULED_ASSIGNMENT, TAGS, TASKS, TIME_ENTRY, TIME_ENTRY_CUSTOM_FIELD_VALUE, TIME_ENTRY_RATE, TIME_OFF_REQUEST, USER, USER_GROUPS."
+            description: "Entity-change document type. Accepted values: APPROVAL_REQUESTS, BALANCE, CLIENTS, CUSTOM_FIELDS, HOLIDAYS, INVOICES, PROJECTS, PTO_POLICY, SCHEDULED_ASSIGNMENT, TAGS, TASKS, TIME_ENTRY, TIME_ENTRY_CUSTOM_FIELD_VALUE, TIME_ENTRY_RATE, TIME_OFF_REQUEST, USER, USER_GROUPS. TIME_ENTRY gives no deleted time entry (measured until 40 hours after the deletion): use the webhook TIME_ENTRY_DELETED, or compare full lists as `createSync` does."
             example: TIME_ENTRY
             items:
               $ref: "#/components/schemas/ChangeTrackerDocumentType"
@@ -15207,7 +15207,7 @@ components:
       x-clockify-report-filter: attendance
     AttendanceReportRequest:
       additionalProperties: false
-      description: Request payload for generating attendance reports. Only attendanceFilter is accepted as the report-specific filter.
+      description: Request payload for generating attendance reports. Clockify applies `attendanceFilter`, `users` and `userGroups`. It ignores the filters by client, project, task, tag, description, custom field, billable, approval and invoicing state.
       properties:
         amountShown:
           description: If provided, returns reports with the provided amount shown.
@@ -15226,7 +15226,7 @@ components:
           type: array
           nullable: true
         approvalState:
-          description: If provided, returns reports with the provided approval state.
+          description: Clockify ignores this filter here and answers for everybody and all their time (measured 2026-12-23). The detailed and the summary report apply it.
           enum:
             - APPROVED
             - UNAPPROVED
@@ -15240,16 +15240,17 @@ components:
         attendanceFilter:
           $ref: "#/components/schemas/AttendanceFilter"
         billable:
-          description: Indicates whether the report is billable.
+          description: Clockify ignores this filter here and answers for everybody and all their time (measured 2026-12-23). The detailed and the summary report apply it.
           type: boolean
         clients:
           $ref: "#/components/schemas/ContainsArchivedFilter"
+          description: Clockify ignores this filter here and answers for everybody and all their time (measured 2026-12-23). The detailed and the summary report apply it.
           nullable: true
         currency:
           $ref: "#/components/schemas/ContainsArchivedFilter"
           nullable: true
         customFields:
-          description: Time entry custom field filters.
+          description: Clockify ignores this filter here and answers for everybody and all their time (measured 2026-12-23). The detailed and the summary report apply it.
           items:
             $ref: "#/components/schemas/CustomFieldFilter"
           type: array
@@ -15270,7 +15271,7 @@ components:
           minLength: 1
           type: string
         dateRangeType:
-          description: A preset such as LAST_WEEK replaces `dateRangeStart` and `dateRangeEnd` (measured for the detailed report). Both are still required. Leave the preset out, or send ABSOLUTE, to use the two dates.
+          description: "Clockify ignores it in this report: `dateRangeStart` and `dateRangeEnd` count (measured 2026-12-23)."
           enum:
             - ABSOLUTE
             - TODAY
@@ -15285,7 +15286,7 @@ components:
           type: string
           nullable: true
         description:
-          description: Search term for filtering report entries by description.
+          description: Clockify ignores this filter here and answers for everybody and all their time (measured 2026-12-23). The detailed and the summary report apply it.
           type: string
         exportType:
           description: Export format requested for the report.
@@ -15299,7 +15300,7 @@ components:
           type: string
           nullable: true
         invoicingState:
-          description: If provided, returns reports with the provided invoicing state.
+          description: Clockify ignores this filter here and answers for everybody and all their time (measured 2026-12-23). The detailed and the summary report apply it.
           enum:
             - INVOICED
             - UNINVOICED
@@ -15308,6 +15309,7 @@ components:
           nullable: true
         projects:
           $ref: "#/components/schemas/ContainsArchivedFilter"
+          description: Clockify ignores this filter here and answers for everybody and all their time (measured 2026-12-23). The detailed and the summary report apply it.
           nullable: true
         rounding:
           description: Indicates whether report filter rounding is enabled.
@@ -15322,9 +15324,11 @@ components:
           nullable: true
         tags:
           $ref: "#/components/schemas/ContainsTagFilter"
+          description: Clockify ignores this filter here and answers for everybody and all their time (measured 2026-12-23). The detailed and the summary report apply it.
           nullable: true
         tasks:
           $ref: "#/components/schemas/ContainsTaskFilter"
+          description: Clockify ignores this filter here and answers for everybody and all their time (measured 2026-12-23). The detailed and the summary report apply it.
           nullable: true
         timeFormat:
           description: Provide time in format THH:MM:SS.ssssss.
@@ -15360,7 +15364,7 @@ components:
           type: string
           nullable: true
         withoutDescription:
-          description: If true, report includes only entries with empty description.
+          description: Clockify ignores this filter here and answers for everybody and all their time (measured 2026-12-23). The detailed and the summary report apply it.
           type: boolean
           nullable: true
         zoomLevel:
@@ -18282,7 +18286,7 @@ components:
           minLength: 1
           type: string
         dateRangeType:
-          description: A preset such as LAST_WEEK replaces `dateRangeStart` and `dateRangeEnd` (measured for the detailed report). Both are still required. Leave the preset out, or send ABSOLUTE, to use the two dates.
+          description: "Clockify ignores it in this report: `dateRangeStart` and `dateRangeEnd` count (measured 2026-12-23)."
           enum:
             - ABSOLUTE
             - TODAY
@@ -21442,7 +21446,7 @@ components:
           minLength: 1
           type: string
         dateRangeType:
-          description: A preset such as LAST_WEEK replaces `dateRangeStart` and `dateRangeEnd` (measured for the detailed report). Both are still required. Leave the preset out, or send ABSOLUTE, to use the two dates.
+          description: A preset such as LAST_WEEK replaces `dateRangeStart` and `dateRangeEnd`. Both are still required. Leave the preset out, or send ABSOLUTE, to use the two dates.
           enum:
             - ABSOLUTE
             - TODAY
@@ -24758,7 +24762,7 @@ components:
           minLength: 1
           type: string
         dateRangeType:
-          description: A preset such as LAST_WEEK replaces `dateRangeStart` and `dateRangeEnd` (measured for the detailed report). Both are still required. Leave the preset out, or send ABSOLUTE, to use the two dates.
+          description: A preset such as LAST_WEEK replaces `dateRangeStart` and `dateRangeEnd`. Both are still required. Leave the preset out, or send ABSOLUTE, to use the two dates.
           enum:
             - ABSOLUTE
             - TODAY

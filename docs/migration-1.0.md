@@ -42,6 +42,7 @@ Each breaking change since the versions on npm (SDK 0.14.0, CLI 0.2.0, MCP 0.2.0
 | `whoCanCreateTags` and the two like it as `{ creators, value }` | A string, such as `"EVERYONE"`. |
 | A test for the code `invalid_request` after a create with a name that exists | `name_reserved_after_delete`. The CLI and the MCP server give this code too. |
 | `ws.work.log` or `ws.work.start` on a billable project without `billable`, or with the `userId` of somebody else in the context <!-- `ws.work.log` and `ws.work.start` make time on a --> | The time is now billable: pass `billable: false` for time that stays off. A `userId` that is not the owner of the credential is refused: use `timeEntries.createForUser`. |
+| `invoiceUpdate` with any patch to start charging a tax that the invoice has but does not charge | Patch `visibleZeroFields: ["TAX"]` beside `taxPercent`. Another patch leaves the taxes alone. |
 | `ws.work.log`, `ws.work.start`, `ws.work.stop` or `resolveIntentRef` with a field that they do not know, such as `projectId` or `startTime` (they ignored it) <!-- `ws.work.log`, `ws.work.start`, `ws.work.stop` and `resolveIntentRef` refuse --> | Pass only their fields: `project: { id }`, `task: { id }`, `tags: [{ id }]`; in `log`, `date` with `time`, or `start`; in a reference, `id` or `name`. An unknown field throws a `TypeError` before any request: `Unknown field "projectId". Use project: { id }.` |
 
 ## CLI
@@ -59,6 +60,7 @@ Each breaking change since the versions on npm (SDK 0.14.0, CLI 0.2.0, MCP 0.2.0
 | `status` or `amount` of `invoices create --json` as `""` or `0` | The fields are missing when Clockify sends none. `invoices list` has them. |
 | An option with an empty value, such as `--workspace ""` or `projects list --client ""` <!-- An option with an empty or blank value is a usag --> | Leave the option out. In a shell: `${CLIENT:+--client "$CLIENT"}`. |
 | `webhooks create --trigger-source` without `--trigger-source-type` <!-- `webhooks create` refuses `--trigger-source` wit --> | Add the type, such as `PROJECT_ID`. A webhook that you created without it covers the whole workspace: look for `WORKSPACE_ID` in `clk115 webhooks list`, delete it and create it again. |
+| CSV columns of `reports summary` and `reports weekly` by number <!-- `reports summary` and `reports weekly` have a `c --> | Read columns by name. A `client` column now stands before `project`. |
 | `timeoff list` without `--status` <!-- `timeoff list` without `--status` lists the requ --> | Add `--status PENDING`. Without it the list has every status. |
 
 ## MCP server
@@ -85,7 +87,7 @@ Each breaking change since the versions on npm (SDK 0.14.0, CLI 0.2.0, MCP 0.2.0
 | `meta.limit` of `clockify_entity_changes_list` | `meta.pageSize`. Read on while `meta.hasMore` is true. |
 | `recommended_tools` in each match of `clockify_operation_guide` | `data.recommended_tools`. The tools of a match are `example_tools`. |
 | `dateRangeType` in a report tool <!-- The report tools no longer take `dateRangeType`. --> | Remove it: `dateRangeStart` and `dateRangeEnd` decide the range. |
-| `projects` or `billable` in `extra` of `clockify_reports_attendance` <!-- `clockify_reports_attendance` refuses `projects` --> | Use `clockify_reports_summary` with these filters. The attendance report always covered every project, also with them. |
+| A filter other than `users` and `userGroups` in `extra` of `clockify_reports_attendance` <!-- `clockify_reports_attendance` refuses `projects` --> | Use `clockify_reports_summary` with these filters. The attendance report always covered everybody and every project, also with them. |
 | `file` in `clockify_expenses_create` or `clockify_expenses_update` <!-- `clockify_expenses_create` and `clockify_expenses_update` no longer --> | `clockify_api_expenses_create` or `clockify_api_expenses_update` with the receipt as base64 in `body.file`. |
 
 ## Testkit

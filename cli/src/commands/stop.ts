@@ -3,7 +3,7 @@ import { timeEntryUpdate } from "@apet97/clockify115-sdk/updates";
 import type { Command } from "commander";
 
 import { GuidedFailure, UsageError } from "../failure.js";
-import type { OutputOptions } from "../output.js";
+import { printWarning, type OutputOptions } from "../output.js";
 import { followUpCommand, printReceipt, stopCommand } from "../receipt.js";
 import { checkedWrite, dispatchedWrite, replacingWrite } from "../write-outcome.js";
 
@@ -26,7 +26,15 @@ async function refusedStop(
     const refused = refusedEntryFields(err);
     if (refused.length === 0) return undefined;
     const missing = entryLacks([...refused, ...(await required().catch(() => []))], entry);
-    if (missing.length === 0) return undefined;
+    if (missing.length === 0) {
+        // Clockify gives the same answer for a project that was archived after the start (live-open-entries-and-projects.json rows 14 and 23).
+        const field = refused.join(" and ");
+        return new GuidedFailure(
+            `Clockify did not stop the timer: the ${field} of entry ${entry.id} is archived or done. The timer still runs.`,
+            `Set another ${field} and stop the timer in one step: \`${followUpCommand(stopCommand(refused, entry.id), output)}\`. Or have a manager restore the old one, then stop the timer again.`,
+            { cause: err },
+        );
+    }
     const command = followUpCommand(stopCommand(missing, entry.id), output);
     return new GuidedFailure(
         `This workspace requires ${fieldList(missing)} on every time entry, so the timer was not stopped.`,
@@ -85,6 +93,7 @@ export const registerStopCommand: Registrar = (program, services) => {
                 return now;
             };
 
+            const warnings: string[] = [];
             let entry: Parameters<typeof entryLacks>[1] & { id: string } = running;
             if ([opts.project, opts.task, opts.tag, opts.description].some((value) => value !== undefined)) {
                 const projectId = opts.project === undefined ? undefined : await resolveProjectId(client, workspaceId, opts.project);
@@ -104,6 +113,9 @@ export const registerStopCommand: Registrar = (program, services) => {
                     latest,
                 );
                 entry = { ...latest, ...repaired, id: running.id };
+                // For a member or a team manager Clockify drops an archived tag that the timer had already, and answers 200.
+                const dropped = Array.isArray(repaired.tagIds) || repaired.tagIds === null ? (latest.tagIds ?? []).filter((id) => !repaired.tagIds?.includes(id)) : [];
+                if (dropped.length > 0) warnings.push(`Clockify removed tags that the update sent: ${dropped.join(", ")}. For a member or a team manager it drops an archived tag.`);
             }
 
             const end = new Date().toISOString();
@@ -120,6 +132,7 @@ export const registerStopCommand: Registrar = (program, services) => {
                 description: stopped.description ?? "",
                 duration: stopped.timeInterval?.duration ?? "",
             };
+            for (const warning of warnings) printWarning(warning, output);
             printReceipt(
                 {
                     ok: true,
@@ -128,6 +141,7 @@ export const registerStopCommand: Registrar = (program, services) => {
                     ids: { entryId: data.id },
                     data,
                     changed: { updated: [{ type: "time_entry", id: data.id }] },
+                    warnings,
                     next: [{ command: `clk115 entries get-many --ids ${data.id} --json`, reason: "Review the stopped entry." }],
                 },
                 output,

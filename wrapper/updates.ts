@@ -1124,6 +1124,10 @@ function withKeptAmount(key: EstimateKey, stored: Json, given: Json): Json {
  * the amount (live-estimate-types.json, live-project-details.json rows 19 to 28). A new project has the type AUTO, which
  * counts the tasks. So an amount makes an active estimate MANUAL unless the patch names the type, and a new amount that
  * Clockify would drop is a TypeError. Only the patch turns an estimate on.
+ *
+ * Clockify hides the amount of a budget from some callers, as null (live-project-amounts.json rows 22 to 46). An active
+ * MANUAL budget without its amount becomes 0 (live-open-estimate-without-amount.json rows 13 and 17), so such a body is an
+ * UnsafeUpdateError. A time estimate keeps its amount (rows 21 and 25), and so does a budget that is off.
  */
 export function projectEstimateBody(current: unknown, patch: ProjectEstimateBody): ProjectEstimateBody {
     // No recording shows what a body without estimateReset does, so only a given one is sent.
@@ -1146,6 +1150,10 @@ export function projectEstimateBody(current: unknown, patch: ProjectEstimateBody
     const active = (key: EstimateKey): boolean => isRecord(body[key]) && body[key].active === true;
     for (const [on, off] of [["timeEstimate", "budgetEstimate"], ["budgetEstimate", "timeEstimate"]] as const) {
         if (patched.has(on) && !patched.has(off) && active(on) && active(off)) body[off] = { ...(body[off] as Json), active: false };
+    }
+    const held = isRecord(current) ? current.budgetEstimate : undefined, budget = body.budgetEstimate;
+    if (isRecord(held) && held.estimate == null && isRecord(budget) && budget.active === true && budget.type === "MANUAL" && budget.estimate === undefined) {
+        throw new UnsafeUpdateError("project", "budgetEstimate.estimate");
     }
     return body;
 }

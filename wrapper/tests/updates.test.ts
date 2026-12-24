@@ -953,51 +953,48 @@ describe("update details", () => {
         expect(() => invoiceUpdate.body(invoice, { subject: "New" })).toThrow(new UnsafeUpdateError("invoice", field));
     });
 
+    // Clockify charges a tax only while visibleZeroFields names it, and adds a tax that starts to show to every line
+    // (live-open-tax-lines.json rows 16 to 64).
+    it.each([undefined, null, [], "TAX", ["TAX"], ["TAX_2"], ["DISCOUNT"], ["TAX_2", "TAX"]])(
+        "keeps the taxes and the shown fields %j of an invoice, whatever its lines have",
+        (visibleZeroFields) => {
+            const items = ["TAX1", "TAX2", "TAX1TAX2", "NONE", undefined].map((applyTaxes) => ({ applyTaxes }));
+            for (const [tax, tax2] of [[1000, 300], [1000, 0], [0, 300], [0, 0]] as const) {
+                const body = invoiceUpdate.body({ ...INVOICE, tax, tax2, items, visibleZeroFields }, { note: "x", taxPercent: tax / 100 });
+                expect(body).toMatchObject({ note: "x", taxPercent: tax / 100, tax2Percent: tax2 / 100 });
+                expect(body.visibleZeroFields).toEqual(visibleZeroFields == null ? undefined : [visibleZeroFields].flat());
+            }
+        },
+    );
+
     it.each([
-        [undefined, undefined, ["TAX"]],
-        [[], undefined, ["TAX"]],
-        [null, undefined, ["TAX"]],
-        [["DISCOUNT"], undefined, ["DISCOUNT", "TAX"]],
-        ["DISCOUNT", undefined, ["DISCOUNT", "TAX"]],
-        [["TAX"], undefined, ["TAX"]],
-        ["TAX", undefined, ["TAX"]],
-        [[], ["TAX_2"], ["TAX_2"]],
-        [["TAX"], [], []],
-    ] as const)("keeps the tax of an invoice that shows %j, patched with %j", (visibleZeroFields, given, expected) => {
-        const invoice = { ...INVOICE, tax: 1500, visibleZeroFields };
-        const patch = given === undefined ? { note: "x" } : { visibleZeroFields: [...given] };
-        expect(invoiceUpdate.body(invoice, patch).visibleZeroFields).toEqual(expected);
-        const kept = visibleZeroFields === undefined || visibleZeroFields === null ? undefined : [visibleZeroFields].flat();
-        expect(invoiceUpdate.body({ ...invoice, tax: 0 }, { note: "x" }).visibleZeroFields).toEqual(kept);
-        expect(invoiceUpdate.body({ ...invoice, tax: 0, tax2: 500 }, { note: "x" }).visibleZeroFields).toEqual(kept);
-        expect(invoiceUpdate.body({ ...invoice, tax: 0 }, { taxPercent: 15, ...patch }).visibleZeroFields).toEqual(expected);
-        expect(invoiceUpdate.body(invoice, { taxPercent: 0 }).visibleZeroFields).toEqual(kept);
+        [[], { taxPercent: 15 }, ["TAX"]],
+        [["DISCOUNT"], { taxPercent: 15 }, ["DISCOUNT", "TAX"]],
+        [["TAX"], { taxPercent: 15 }, ["TAX"]],
+        [[], { tax2Percent: 5 }, ["TAX_2"]],
+        [[], { taxPercent: 15, tax2Percent: 5 }, ["TAX", "TAX_2"]],
+        [[], { taxPercent: 15, visibleZeroFields: [] }, []],
+        [["TAX"], { taxPercent: 0 }, ["TAX"]],
+        [["TAX", "TAX_2"], { visibleZeroFields: [] }, []],
+    ] as const)("charges a new tax percentage: %j patched with %j shows %j", (visibleZeroFields, patch, expected) => {
+        const invoice = { ...INVOICE, tax: 1000, tax2: 300, visibleZeroFields, items: [{ applyTaxes: "NONE" }] };
+        expect(invoiceUpdate.body(invoice, patch as object).visibleZeroFields).toEqual(expected);
     });
 
     it.each([
-        [1500, 0, ["TAX1", "TAX1TAX2"], true],
-        [1500, 0, [], true],
-        [1500, 0, ["TAX1", "NONE"], false],
-        [1500, 0, ["TAX2"], false],
-        [1500, 0, [undefined], false],
-        [1500, 500, ["TAX1"], true],
-        [1500, 500, ["TAX1", "TAX1TAX2"], false],
-        [1500, 500, ["TAX1TAX2"], false],
-        [1500, 500, ["NONE"], false],
-        [0, 500, ["NONE", "TAX1"], true],
-        [0, 500, ["TAX2"], false],
-        [0, 500, ["TAX1TAX2"], false],
-        [0, 500, [undefined], false],
-        [0, 0, ["NONE", "TAX1", "TAX2", "TAX1TAX2"], true],
-    ])("rewrites the items of an invoice with the taxes %i and %i only where that keeps them: %j", (tax, tax2, taxes, safe) => {
-        const invoice = { ...INVOICE, tax, tax2, items: taxes.map((applyTaxes) => ({ applyTaxes })) };
-        const refusal = new UnsafeUpdateError("invoice", "items.applyTaxes");
-        const written = { taxPercent: tax / 100, tax2Percent: tax2 / 100 };
-        if (safe) expect(invoiceUpdate.body(invoice, { note: "x" })).toMatchObject(written);
-        else expect(() => invoiceUpdate.body(invoice, { note: "x" })).toThrow(refusal);
-        expect(invoiceUpdate.body({ ...invoice, tax: 0, tax2: 0 }, { note: "x" }).taxPercent).toBe(0);
-        expect(invoiceUpdate.body(invoice, { taxPercent: 10 }).taxPercent).toBe(10);
-        expect(invoiceUpdate.body({ ...invoice, items: undefined }, { note: "x" })).toMatchObject(written);
+        ["TAX", ["TAX1", "TAX1TAX2"], true],
+        ["TAX", ["TAX1", "NONE"], false],
+        ["TAX", ["TAX2"], false],
+        ["TAX", [undefined], false],
+        ["TAX_2", ["TAX2", "TAX1TAX2"], true],
+        ["TAX_2", ["TAX1"], false],
+    ] as const)("shows a stored tax %s by itself only when each line has it: %j", (field, taxes, safe) => {
+        const invoice = { ...INVOICE, tax: 1000, tax2: 300, visibleZeroFields: [], items: taxes.map((applyTaxes) => ({ applyTaxes })) };
+        const show = (more: object) => () => invoiceUpdate.body(invoice, { visibleZeroFields: [field], ...more });
+        if (safe) expect(show({})().visibleZeroFields).toEqual([field]);
+        else expect(show({})).toThrow(new UnsafeUpdateError("invoice", "items.applyTaxes"));
+        expect(show({ taxPercent: 10, tax2Percent: 3 })().visibleZeroFields).toEqual([field]);
+        expect(invoiceUpdate.body({ ...invoice, tax: 0, tax2: 0 }, { visibleZeroFields: [field] }).visibleZeroFields).toEqual([field]);
     });
 
     it.each([
@@ -1354,6 +1351,24 @@ describe("project estimate body", () => {
         const body = projectEstimateBody(project, { budgetEstimate: { active: true } });
         expect(body.budgetEstimate).toMatchObject({ active: true, includeExpenses: true });
         expect(body.timeEstimate).toMatchObject({ active: false, resetOption: "MONTHLY" });
+    });
+
+    // Clockify stores 0 for an active MANUAL budget without its amount, and keeps a time estimate (live-open-estimate-without-amount.json).
+    it("refuses to keep on a budget whose amount the caller cannot see", () => {
+        const hidden = { ...project, timeEstimate: { ...project.timeEstimate, active: false }, budgetEstimate: { ...project.budgetEstimate, estimate: null, active: true } };
+        const refusal = new UnsafeUpdateError("project", "budgetEstimate.estimate");
+        for (const patch of [{}, { budgetEstimate: { includeExpenses: false } }, { timeEstimate: { includeNonBillable: true } }]) {
+            expect(() => projectEstimateBody(hidden, patch)).toThrow(refusal);
+        }
+        const off = { ...hidden, budgetEstimate: { ...hidden.budgetEstimate, active: false } };
+        expect(() => projectEstimateBody(off, { budgetEstimate: { active: true } })).toThrow(refusal);
+
+        const { budgetEstimate } = projectEstimateBody(off, { timeEstimate: { includeNonBillable: true } });
+        expect(budgetEstimate).toEqual({ type: "MANUAL", active: false, includeExpenses: true });
+        expect(projectEstimateBody(hidden, { budgetEstimate: { estimate: 500 } }).budgetEstimate).toMatchObject({ estimate: 500, active: true });
+        expect(projectEstimateBody(hidden, { timeEstimate: { active: true } }).budgetEstimate).toMatchObject({ active: false });
+        const hours = { ...project, timeEstimate: { ...project.timeEstimate, estimate: null } };
+        expect(projectEstimateBody(hours, { timeEstimate: { includeNonBillable: true } }).timeEstimate).toMatchObject({ active: true, includeNonBillable: true });
     });
 
     it("sends an estimateReset that the patch gives", () => {
