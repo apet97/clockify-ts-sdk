@@ -210,8 +210,14 @@ const PHRASES: ReadonlyArray<[RegExp, string]> = [
     [/\b(approve|reject|decline|deny)\b.*\b(vacation|leave|time off|pto|day off|days off|absence|holiday)\b/, "clockify_time_off_requests_update_status"],
     [/^(?!.*\b(member|user|person|people|cost|task)\b).*\b(rate (of|for) (a|the|my|this) ([\w-]+ )*project|project'?s? (hourly |billable )?rate)\b/, "clockify_projects_update"],
     [/^(?!.*\b(approve|reject|send|submit|resubmit|withdraw)\b).*\bapproval requests?\b/, "clockify_approvals_list"],
+    // Other people's entries: the review tools and clockify_entries_list read only the time of the key's owner.
+    [/^(?!.*\b(how (many|much)|schedul\w*|assign\w*|approv\w*|submit\w*|reject|add|create|log (a|time)|delete|remove|update|edit|change|fix|mark|move)\b)(?=.*\b(team|everyone|everybody|all users|all members|colleagues?)\b).*\b(entry|entries|timesheets?|work(ed|ing)? on)\b/, "clockify_reports_detailed"],
     [/^(?!.*\b(left|remaining|balance|capacity|per day|daily|every day|scheduled|planned|invoice|detailed|time off|vacation|leave|pto|holidays?)\b).*\b(how many hours|how much time|hours (per|by|of))\b/, "clockify_reports_summary"],
 ];
+
+/** Who tracks time now. No curated tool lists the running timers of other people, and `PHRASES` ranks only curated tools. */
+const RUNNING_TIMERS = "clockify_api_time_entries_list_in_progress";
+const ASKS_WHO_TRACKS = /^(?!.*\b(stop|start|end|switch|my (own )?(timer|entry|entries))\b)(?=.*\b(who|whose|everyone|everybody|all users|all members|team|colleagues?|people)\b).*((?<!time )\btracking\b|\bworking\b.*\bnow\b|\b(running|in progress)\b.*\b(timers?|entry|entries)\b|\b(timers?|entry|entries)\b.*\b(running|in progress)\b)/;
 
 function singularWords(text: string): string {
     return " " + text.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean)
@@ -446,6 +452,7 @@ export function rankTools(targets: ReadonlyMap<string, RegisteredTool>, query: s
         }
     }
     const ranked = includeExactMatches(query, mutation ? curated : orderByIntent(targets, natural, curated), intent);
+    if (ASKS_WHO_TRACKS.test(natural.toLowerCase())) return [RUNNING_TIMERS, ...ranked.filter((name) => name !== RUNNING_TIMERS)];
     if (lookup && !bare && NAMES_A_WRITE.test(natural)) {
         const writer = includeExactMatches(query, rankCurated(targets, natural, true), "mutation")
             .find((name) => riskForTool(name) !== "read");

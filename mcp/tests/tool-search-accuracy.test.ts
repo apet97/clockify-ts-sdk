@@ -76,6 +76,22 @@ const FILTER_CASES = [
     ["pending approval requests", "clockify_approvals_list", 1],
 ] as const;
 
+/** Requests about other people. The workflow tools and clockify_entries_list read only the time of the key's owner. */
+const TEAM_CASES = [
+    ["everyone's time entries", "clockify_reports_detailed", 3],
+    ["what did the team work on this week", "clockify_reports_detailed", 3],
+    ["what did my team work on yesterday", "clockify_reports_detailed", 3],
+    ["review the team's timesheets", "clockify_reports_detailed", 3],
+    ["who is tracking time right now", "clockify_api_time_entries_list_in_progress", 1],
+    ["who is working right now", "clockify_api_time_entries_list_in_progress", 1],
+    ["running timers of all users", "clockify_api_time_entries_list_in_progress", 1],
+    ["stop the running timers of all users", "clockify_timer_stop", 1],
+    ["is my timer running", "clockify_status", 3],
+    ["who is off next week", "clockify_time_off_requests_list", 8],
+    ["publish the team's schedule", "clockify_scheduling_publish", 1],
+    ["submit the team's timesheet for approval", "clockify_approvals_submit", 3],
+] as const;
+
 describe("clockify_tools_search accuracy", () => {
     let client: Client;
     let close = async () => {};
@@ -114,6 +130,23 @@ describe("clockify_tools_search accuracy", () => {
         const schemaBytes = matches.reduce((sum, { inputSchema }) =>
             sum + (inputSchema ? Buffer.byteLength(JSON.stringify(inputSchema)) : 0), 0);
         expect(schemaBytes).toBeLessThanOrEqual(10_000);
+    });
+
+    it.each(TEAM_CASES)("%s -> %s (top %i)", async (query, expected, maxRank) => {
+        const result = await client.callTool({ name: SEARCH_TOOL_NAME, arguments: { query, limit: 8 } });
+        const names = (envelope(result).data as { matches: Array<{ tool: string }> }).matches.map(({ tool }) => tool);
+        expect(names.slice(0, maxRank), names.join(", ")).toContain(expected);
+    });
+
+    it("says whose time the review tools and the reports read", async () => {
+        const { tools } = await client.listTools();
+        for (const name of ["clockify_review_day", "clockify_review_week"]) {
+            expect(tools.find((tool) => tool.name === name)?.description, name).toMatch(/\byour own\b.*report/);
+        }
+        for (const kind of ["summary", "detailed", "weekly"]) {
+            const result = await client.callTool({ name: SEARCH_TOOL_NAME, arguments: { query: `clockify_reports_${kind}` } });
+            expect(result.structuredContent, kind).toHaveProperty("data.matches.0.description", expect.stringMatching(/everyone (that )?you may see/i));
+        }
     });
 
     it("describes the audit threshold and both directions in the discovery schema", async () => {

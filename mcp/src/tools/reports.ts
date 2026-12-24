@@ -416,7 +416,7 @@ export function registerReportsTools(server: McpServer, ctx: Context): void {
         "clockify_reports_summary",
         {
             title: "Summary report",
-            description: "Summarize tracked time by up to three groups. Amounts are minor units (cents).",
+            description: "Tracked time of everyone you may see, by up to three groups. Amounts are minor units (cents).",
             inputSchema: {
                 ...reportCore,
                 summaryFilter: summaryFilterSchema,
@@ -461,7 +461,7 @@ export function registerReportsTools(server: McpServer, ctx: Context): void {
         "clockify_reports_detailed",
         {
             title: "Detailed report",
-            description: "List individual time entries in a paginated detailed report. Amounts are minor units (cents).",
+            description: "List the time entries of everyone you may see, in pages. Amounts are minor units (cents).",
             inputSchema: {
                 ...reportCore,
                 detailedFilter: detailedFilterSchema,
@@ -507,7 +507,7 @@ export function registerReportsTools(server: McpServer, ctx: Context): void {
         {
             title: "Weekly report",
             description:
-                "Seven local days. End on day 7 inclusive or 8 exclusive. Timestamps allow T/t, up to 9 fractional digits and optional Z. Amounts are minor units (cents).",
+                "Seven local days of everyone you may see. End on day 7 inclusive or 8 exclusive. The Z of a timestamp is optional. Amounts are minor units (cents).",
             inputSchema: {
                 ...reportCore,
                 weeklyFilter: weeklyFilterSchema,

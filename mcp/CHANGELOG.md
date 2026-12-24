@@ -37,6 +37,7 @@ All notable changes to `@apet97/clockify115-mcp` are documented here. The format
 
 ### Changed
 
+- `clockify_tools_search` answers a question about the team with the tool that can answer it: "what did the team work on this week" gives `clockify_reports_detailed`, and "who is tracking time right now" gives the list of running timers first. It gave tools that read only your own time, or time off. `clockify_review_day` and `clockify_review_week` say that they review your own time, and the summary, detailed and weekly reports say that they cover everyone you may see.
 - An empty `confirm_token` is answered with the way to get one: run the tool with `dry_run: true`. It was a schema error.
 - Some parameter texts are shorter: `timeViewMode`, the type of an invoice item, and those of the tools that update a project or archive a category or a policy. The filter of `clockify_shared_reports_update` takes any stored filter.
 - An error for a name that exists has the code `name_reserved_after_delete`. In 0.2.0 it was `invalid_request`.
