@@ -35,7 +35,7 @@ test("the report shows which model claims and SDK assumptions were checked and w
     assert.equal(coverage.totals.claims, Object.entries(coverage.totals).filter(([k]) => k !== "claims").reduce((sum, [, n]) => sum + n, 0));
     assert.ok(coverage.checkedClaims.includes("updateProject.omit.billable"));
     const status = Object.fromEntries(coverage.assumptions.map((a) => [a.id, a]));
-    for (const id of ["clears.project-billable", "paging.origin", "paging.last-page", "paging.cap", "money.minor-units", "entries.window", "errors.numeric-code"]) assert.equal(status[id].status, "pass", id);
+    for (const id of ["clears.project-billable", "paging.origin", "paging.last-page", "paging.cap", "money.minor-units", "entries.window", "reports.seconds", "errors.numeric-code"]) assert.equal(status[id].status, "pass", id);
     assert.match(status["entries.wall-clock"].reason, /no offset/);
     assert.match(status["rate.limit"].reason, /429/);
     assert.match(markdown, /## SDK assumptions/);
@@ -90,6 +90,38 @@ for (const [reading, verdict] of [["wall-clock", "pass"], ["instant", "drift"]])
         assert.equal(report.coverage.assumptions.find((a) => a.id === "entries.window").status, "pass");
     });
 }
+
+/** The twin with its report replies changed, as if Clockify had changed them. */
+function changedReports(change) {
+    const twin = createClockifyEmulator({ role: "owner", workspaceId: TWIN_WORKSPACE_ID, rateLimit: false });
+    const fetch = async (input, init) => {
+        const request = new Request(input, init);
+        const response = await twin.fetch(request);
+        if (!/\/reports\/(detailed|summary)$/.test(new URL(request.url).pathname)) return response;
+        return Response.json(JSON.parse(change(await response.text())), { status: response.status });
+    };
+    return { twin, fetch };
+}
+
+test("a report that counts milliseconds or renames its total is drift, and the marked entry is gone afterwards", async () => {
+    for (const change of [
+        (text) => text.replaceAll(/"(duration|totalTime)":60\b/g, '"$1":60000'),
+        (text) => text.replaceAll('"totalTime"', '"totalSeconds"'),
+    ]) {
+        const { twin, fetch } = changedReports(change);
+        const { report, exitCode } = await drift({ mode: "twin", suiteOptions: { fetch } });
+        assert.equal(exitCode, 1);
+        assert.equal(report.coverage.assumptions.find((a) => a.id === "reports.seconds").status, "drift");
+        assert.ok(checks(report).filter((c) => c.result === "drift").every((c) => /^reports\./.test(c.action)));
+        assert.equal(twin.state.entries.some((e) => String(e.description).startsWith("clockify-drift-probe-")), false);
+    }
+});
+
+test("a report that does not show the entry yet is inconclusive", async () => {
+    const { fetch } = changedReports((text) => text.replace(/"timeentries":\[.*?\](?=,"|\})/s, '"timeentries":[]'));
+    const { report } = await drift({ mode: "twin", suiteOptions: { fetch } });
+    assert.equal(report.coverage.assumptions.find((a) => a.id === "reports.seconds").status, "inconclusive");
+});
 
 test("a planted field expectation is drift although the status is unchanged", async () => {
     const claim = "postWorkspacesWorkspaceIdTags.presence.response.archived";

@@ -199,16 +199,22 @@ test("the clock chooses the part: each hour the next one, each week another one"
 });
 
 test("a 429 of the hourly limit ends the run once, and the report keeps what it says", async () => {
-    for (const part of [1, 3]) {
+    // The report host has a limit of its own, which can be spent too.
+    for (const [part, reportsRefuse] of [[1, false], [1, true], [3, false]]) {
         const free = planTwin("FREE");
         let count = 0;
+        let late = 0;
         const limited = (input, init) => {
+            if (count === 15) late += 1;
+            if (new URL(input.url ?? input).host !== "api.clockify.me") {
+                return reportsRefuse ? Response.json({ code: 429, message: "Too many requests" }, { status: 429 }) : free.fetch(input, init);
+            }
             count += 1;
             return count <= 14 ? free.fetch(input, init)
                 : Response.json({ code: 4290, message: "Too many requests" }, { status: 429, headers: { "Retry-After": "120", "X-Other": "no" } });
         };
         const { report, exitCode } = await run({ fetch: limited }, { part });
-        assert.equal(count, 15, "nothing is sent after the 429");
+        assert.deepEqual([count, late], [15, 0], "nothing is sent after the 429");
         assert.equal(exitCode, 2);
         assert.match(report.reason, /hourly request limit/);
         assert.deepEqual(report.rateLimit, { status: 429, host: "api.clockify.me", afterRequests: 14,

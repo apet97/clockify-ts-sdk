@@ -47,6 +47,12 @@ export const SDK_ASSUMPTIONS = Object.freeze([
         statement: "timeEntries.listForUser reads start and end as wall-clock time in the caller's zone and ignores Z (corrected spec, measured 2026-12-21).",
     },
     {
+        id: "reports.seconds",
+        basis: "generateDetailedReport.presence.response.totals:item.totalTime",
+        source: "claim",
+        statement: "A report gives time in whole seconds: an entry of one minute is 60 in its row and in the totals of the detailed and the summary report.",
+    },
+    {
         id: "errors.numeric-code",
         basis: "rest.error.numeric-code",
         source: "claim",
