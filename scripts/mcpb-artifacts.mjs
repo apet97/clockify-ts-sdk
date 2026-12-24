@@ -310,6 +310,34 @@ export function validateSpdxDocument(document, version) {
     }
 }
 
+function findLockedVersion(rootLock, name) {
+    // npm resolves a package for mcp/ first in mcp/node_modules, then in the shared root folder.
+    return (rootLock.packages[`mcp/node_modules/${name}`] ?? rootLock.packages[`node_modules/${name}`])?.version;
+}
+
+export function lockedVersion(rootLock, name) {
+    const version = findLockedVersion(rootLock, name);
+    if (version === undefined) throw new Error(`${name} is not in package-lock.json`);
+    return version;
+}
+
+// The release tests run with the versions of the root lockfile, so the bundle must hold the same ones.
+export function validateStagedVersions(stagedLock, rootLock, localPackages) {
+    const installed = Object.entries(stagedLock.packages ?? {})
+        .filter(([location]) => location !== "")
+        .map(([location, { version }]) => ({ name: location.split("node_modules/").at(-1), version }))
+        .filter(({ name }) => !localPackages.includes(name));
+    if (installed.length === 0) throw new Error("the staged lockfile lists no packages");
+    const differences = installed.flatMap(({ name, version }) => {
+        const locked = findLockedVersion(rootLock, name);
+        if (locked === version) return [];
+        return [`${name} ${version}, ${locked === undefined ? "not in package-lock.json" : `package-lock.json has ${locked}`}`];
+    });
+    if (differences.length > 0) {
+        throw new Error(`the staged install differs from package-lock.json:\n- ${differences.join("\n- ")}`);
+    }
+}
+
 function validateArtifactMetadata(metadata, label) {
     if (
         metadata == null ||
