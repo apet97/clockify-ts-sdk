@@ -52317,11 +52317,10 @@
       "type": "array"
      },
      "totals": {
-      "description": "List of report totals, or null for a period without time.",
+      "description": "List of report totals.",
       "items": {
        "$ref": "#/components/schemas/TimeEntryReportTotals"
       },
-      "nullable": true,
       "type": "array"
      }
     },
@@ -76130,12 +76129,11 @@
       "type": "boolean"
      },
      "totals": {
-      "description": "List of totals.\nLive empty weeks may contain a literal null item, or null instead of the list.",
+      "description": "List of totals.\nLive empty weeks may contain a literal null item.",
       "items": {
        "$ref": "#/components/schemas/TimeEntryReportTotals",
        "nullable": true
       },
-      "nullable": true,
       "type": "array"
      },
      "totalsByDay": {

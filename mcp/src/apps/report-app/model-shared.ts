@@ -61,7 +61,7 @@ export function reportQuery(
 }
 
 export function reportTotals(
-    totals: Array<ClockifyApi.TimeEntryReportTotals | null> | null | undefined,
+    totals: Array<ClockifyApi.TimeEntryReportTotals | null> | undefined,
     budget: ReportsAppBudget,
     request: ReportMeasure,
 ): ReportsAppTotals {

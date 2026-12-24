@@ -10,7 +10,10 @@ import { SDK_SPEC } from "./refinements.mjs";
 const doc = parseSpec(readFileSync(ROOT + "/" + SDK_SPEC, "utf8"), SDK_SPEC);
 const schemas = doc.components.schemas;
 const deref = schema => schema?.$ref ? deref(schemas[schema.$ref.split("/").pop()]) : schema?.allOf?.length === 1 ? deref(schema.allOf[0]) : schema;
-const rows = (from = () => true) => [...recordings().runs([...derivationPools, "measured"])].filter(({ record }) => from(record.cassette)).flatMap(({ run }) => run.rows);
+/** A recording that keeps only sizes shortens its answers, for example the list [null] to null, so it says nothing about a type. */
+const shortened = cassette => /Only sizes and days are kept/.test(JSON.parse(readFileSync(ROOT + "/" + cassette, "utf8")).description);
+const rows = (from = () => true) => [...recordings().runs([...derivationPools, "measured"])].filter(({ record }) => from(record.cassette) && !shortened(record.cassette))
+    .flatMap(({ run }) => run.rows);
 /** What a request may hold comes from a recording that does not score the twin (scripts/twin/split.mjs). */
 const tuning = file => splitOf(file) === "tuning";
 

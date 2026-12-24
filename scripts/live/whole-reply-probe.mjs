@@ -392,7 +392,7 @@ export async function record(topic, name, out, { keys, send, producer = "scripts
     const { redact, recordedAt, rows, unrouted } = run.finish({ mask: personMask(roster), workspaceName: before.name });
     const changed = during?.(), settings = clean(redact(changed?.settings ?? before.workspaceSettings), new Set());
     writeFileSync(out, recordingText({ description: topic.description + " Recorded by " + producer + " with one API key for each role" + (addon ? " and with the tokens of the project's test add-on (credential)" : "") + "; the roster of the same run " +
-        "confirmed the roles. Replies are whole. IDs, people and foreign text are replaced, and a list leaves out the records that the run did not make (dropped, foreignFields). " +
+        "confirmed the roles. " + (/Only sizes/.test(topic.description) ? "" : "Replies are whole. ") + "IDs, people and foreign text are replaced, and a list leaves out the records that the run did not make (dropped, foreignFields). " +
         (topic.existing ? "The answers show records that the workspace already had (existing)." : "Every record was removed."),
     environment: "developer", recordedAt, producer: producer + " " + name,
     context: { plan: String(before.featureSubscriptionType).split("_")[0], tokenType: addon ? "addon" : "apiKey", workspaceSettings: settings, ...changed?.head,
