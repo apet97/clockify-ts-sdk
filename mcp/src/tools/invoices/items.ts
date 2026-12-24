@@ -68,19 +68,20 @@ export function registerInvoiceItemTools(server: McpServer, ctx: Context): void 
             },
         },
         {
-            preview: (args) =>
-                ({
-                    workspaceId: ctx.workspaceId,
-                    invoiceId: args.invoiceId,
-                    body: invoiceItemToWire({
-                        applyTaxes: args.applyTaxes ?? "NONE",
-                        description: args.description,
-                        itemType: args.itemType,
-                        quantity: args.quantity,
-                        unitPrice: args.unitPrice,
-                    }),
-                }) satisfies ClockifyApi.AddInvoiceItemRequest,
-            execute: async (request) => {
+            preview: (args) => ({
+                workspaceId: ctx.workspaceId,
+                invoiceId: args.invoiceId,
+                body: invoiceItemToWire({
+                    applyTaxes: args.applyTaxes ?? "NONE",
+                    description: args.description,
+                    itemType: args.itemType,
+                    quantity: args.quantity,
+                    unitPrice: args.unitPrice,
+                }),
+                ...ITEM_UNITS,
+            }),
+            execute: async ({ workspaceId, invoiceId, body }) => {
+                const request: ClockifyApi.AddInvoiceItemRequest = { workspaceId, invoiceId, body };
                 const updated = await dispatchedWrite(() => ctx.client.invoiceItems.create(request));
                 return successResult(
                     "clockify_invoices_items_add",

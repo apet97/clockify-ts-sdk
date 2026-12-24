@@ -357,7 +357,7 @@ function requireAlgorithms(values: readonly string[]): string[] {
         algorithms.some((value) => !SUPPORTED_ASYMMETRIC_ALGORITHMS.has(value))
     ) {
         throw new OperatorError(
-            `JWT algorithms (CLOCKIFY_MCP_OAUTH_JWT_ALGORITHMS) must be some of ${[...SUPPORTED_ASYMMETRIC_ALGORITHMS].join(", ")}`,
+            `JWT algorithms (CLOCKIFY_MCP_OAUTH_JWT_ALGORITHMS) must be asymmetric: ${[...SUPPORTED_ASYMMETRIC_ALGORITHMS].join(", ")}`,
         );
     }
     return algorithms;

@@ -9,7 +9,7 @@ Two ways to run the MCP server over HTTP:
 
 The service cannot do these things for you. They hold for both modes unless a line names one.
 
-- **Put a TLS proxy with a rate limit per IP address before it.** The service answers only plain HTTP. A stranger who sends many invented keys takes the places for callers whose key is not checked yet, at most half of all places. A colleague whose key was checked in the last two minutes works on; another one gets 503 until the flood ends. This nginx example is a start; check it with `nginx -t`:
+- **Put a TLS proxy with a rate limit per IP address before it.** The service answers only plain HTTP. A stranger who sends many invented keys takes the places for callers whose key is not checked yet, at most half of all places. A colleague whose key was checked in the last two minutes works on; another one gets 503 until the flood ends. OAuth mode reserves no places: a request with an invented token holds one until the authorization server answers, so only the proxy keeps such a flood out. This nginx example is a start; check it with `nginx -t`:
 
   ```nginx
   # In the http block. An office often shares one address, so the limit is for all its people together.

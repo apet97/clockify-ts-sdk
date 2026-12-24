@@ -131,9 +131,11 @@ describe("invoice line items", () => {
         expect(calls.itemAdd?.[0]).toMatchObject({ body: { quantity: wire, unitPrice: 5000 } });
     });
 
-    it("reports the line in units and minor units on the receipt", async () => {
+    it("reports the line as Clockify stores it on the receipt, with the unit of the quantity", async () => {
         const res = await addItem({}, 3, 5000);
-        expect(envelope(res).meta).toMatchObject({ item: { description: "Consulting", quantity: 3, unitPrice: 5000 } });
+        expect(envelope(res).meta).toMatchObject({
+            item: { description: "Consulting", quantity: 300, unitPrice: 5000 }, quantityUnit: "hundredths (150 = 1.5)",
+        });
     });
 
     it("defaults applyTaxes to NONE and says the item has no id", async () => {

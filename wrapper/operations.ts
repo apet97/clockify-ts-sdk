@@ -504,8 +504,7 @@ function requiredListProblems({ input }: Operation, query: unknown): string[] {
 
 /**
  * A rate's `since` may not lie in the future: Clockify answers 400 code 501 ("... can't be in future ...") on
- * PUT /users/{userId}/hourly-rate, recorded in spec/evidence/recordings/settings-variation.json. Omit `since`
- * to set the rate from now.
+ * PUT /users/{userId}/hourly-rate, recorded in spec/evidence/recordings/settings-variation.json.
  */
 function rateSinceProblems({ path }: Operation, body: unknown, now = Date.now()): string[] {
     if (!/\/(hourly|cost)-rate$/.test(path) || !isRecord(body) || typeof body.since !== "string") return [];

@@ -203,7 +203,7 @@ const PHRASES: ReadonlyArray<[RegExp, string]> = [
     [/\b(move|split|reassign)\b.* (entry|entries)\b/, "clockify_entries_update"],
     [/^(?!.*\bbalance\b).*\b(move|shift|reschedule|postpone)\b.* assignments?\b/, "clockify_scheduling_assignments_update"],
     [/^(?!.*\bshared\b).*\bshare\b.* reports?\b/, "clockify_shared_reports_create"],
-    [/^(?!.*\b(time|hours)\b).*(\bhow much\b.*\b(spend|spent)\b|\bspending\b)/, "clockify_reports_expense"],
+    [/^(?!.*\b(hours|(?<!\b(this|last|part|full)[ -])time)\b).*(\bhow much\b.*\b(spend|spent)\b|\bspending\b)/, "clockify_reports_expense"],
     [/\b(over ?booked|overloaded|over capacity|double booked)\b/, "clockify_scheduling_capacity"],
     [/^(?!.*\b(entry|entries)\b).*\b(mark|set)\b.* invoices?\b.* (as )?(un)?sent\b/, "clockify_invoices_update_status"],
     [/\b(add|create|new|want|need)\b.* field\b.* entr(y|ies)\b/, "clockify_custom_fields_create"],
