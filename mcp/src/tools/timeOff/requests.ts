@@ -20,7 +20,7 @@ import {
 import { pageMeta } from "../paging.js";
 import { clarifyResult } from "../resolve-clarify.js";
 import { userRefHelpers, verifyOneUser } from "../user-refs.js";
-import { resolvePolicyId, validateDatePrefix } from "../workflows/resolve.js";
+import { resolvePolicyFor, resolvePolicyId, validateDatePrefix } from "../workflows/resolve.js";
 
 const REQUEST_SEARCH_STATUSES = ["ALL", "PENDING", "APPROVED", "REJECTED"] as const;
 
@@ -140,7 +140,7 @@ export function registerTimeOffRequestsTools(server: McpServer, ctx: Context): v
                 const period = timeOffPeriod(args);
                 const half = args.halfDayPeriod === "NOT_DEFINED" ? undefined : args.halfDayPeriod;
                 const isHalfDay = asksHalfDay(args.isHalfDay, half, { flag: "isHalfDay", half: "halfDayPeriod" });
-                const policyId = await resolvePolicyId(ctx, args.policyId);
+                const policyId = await resolvePolicyFor(ctx, args.policyId, args);
                 const body: ClockifyRequestBody<ClockifyApi.SubmitTimeOffRequest> = {
                     note: args.note ?? "",
                     timeOffPeriod: {
@@ -297,7 +297,7 @@ export function registerTimeOffRequestsTools(server: McpServer, ctx: Context): v
         {
             preview: async (args) => {
                 const period = timeOffPeriod(args);
-                const policyId = await resolvePolicyId(ctx, args.policyId);
+                const policyId = await resolvePolicyFor(ctx, args.policyId, args);
                 const user = await verifyOneUser(ctx, "clockify_time_off_requests_create_for_user", "request time off for", args.userId);
                 if (!user.ok) return user.result;
                 const userId = user.userId;

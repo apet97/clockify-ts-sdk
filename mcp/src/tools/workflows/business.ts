@@ -16,7 +16,7 @@ import {
     ref,
     resolveClientId,
     resolveExpenseCategoryId,
-    resolvePolicyId,
+    resolvePolicyFor,
     resolveProjectId,
     resolveTaskId,
     resolveUserId,
@@ -209,7 +209,7 @@ export async function requestTimeOff(
     }
     const policyId =
         str(args.policy_id) ||
-        (str(args.policy) ? await resolvePolicyId(ctx, str(args.policy)) : "");
+        (str(args.policy) ? await resolvePolicyFor(ctx, str(args.policy), { start: str(args.start), end }) : "");
     if (!policyId) throw new Error("missing required alternative: provide policy or policy_id");
     for (const [field, given] of [["start", str(args.start)], ["end", end]] as const) {
         if (end && !isDated(given)) {

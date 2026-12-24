@@ -57,6 +57,7 @@ All notable changes to `@apet97/clockify115-mcp` are documented here. The format
 
 ### Fixed
 
+- `clockify_request_time_off`, `clockify_time_off_requests_submit` and `clockify_time_off_requests_create_for_user` refuse a period in the wrong unit before the preview when the policy is given by name: `end` or a start with a time for a policy in days, and a start without a time for one in hours. Clockify refused them only after the confirmation.
 - `clockify_fix_entry` answers with a question and the entries (ID, start and text, at most five) when more than one matches. It asked for `entry_id` and gave no ID.
 - `clockify_stop_work`, `clockify_switch_work` and `clockify_timer_stop` say what to do when Clockify refuses to stop a timer because its project was archived after the start: the timer still runs, and `clockify_fix_entry` sets another project. They gave only Clockify's sentence, and `clockify_switch_work` then tried to start the next timer.
 - `clockify_invoices_update` changes a note or a date of an invoice with two taxes, or with an item without tax, and leaves its taxes as they are. It refused most of these, and it started to charge a tax that was set but not charged. A new `tax2Percent` is charged as a new `taxPercent` is. The warning `invoice_items_taxed` comes only when the update adds a tax to the items.

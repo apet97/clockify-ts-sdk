@@ -9,7 +9,7 @@ import { looksLikeClockifyId, matchByName } from "@apet97/clockify115-sdk/resolv
 import { clientUpdate, projectUpdate, taskUpdate } from "@apet97/clockify115-sdk/updates";
 
 import { accountNow, dayIn, type CalendarContext } from "../../calendar.js";
-import { AmbiguousNameError, dispatchedWrite, PartialWorkflowError, replacingWrite, successResult } from "../../result.js";
+import { AmbiguousNameError, dispatchedWrite, InvalidToolArguments, PartialWorkflowError, replacingWrite, successResult } from "../../result.js";
 import {
     GuidedError,
     isForbidden,
@@ -717,6 +717,19 @@ export function resolveExpenseCategoryId(ctx: Context, value: string): Promise<s
 
 export function resolvePolicyId(ctx: Context, value: string): Promise<string> {
     return resolveId(ctx, { kind: "policy", value });
+}
+
+/** The ID of the policy that a request names. The list that finds a name also has the unit, so a period in the other unit is refused before anybody confirms it. */
+export async function resolvePolicyFor(ctx: Context, value: string, { start, end }: { start: string; end?: string | undefined }): Promise<string> {
+    const { id, record } = await lookup(ctx, { kind: "policy", value });
+    const hasTime = /^\d{4}-\d{2}-\d{2}T/.test(start);
+    if (record?.timeUnit === "DAYS" && (end || hasTime)) {
+        throw new InvalidToolArguments(`The policy ${JSON.stringify(value)} counts days: give start as a day (YYYY-MM-DD) and days, without end.`);
+    }
+    if (record?.timeUnit === "HOURS" && !hasTime) {
+        throw new InvalidToolArguments(`The policy ${JSON.stringify(value)} counts hours: give start and end as times with a zone, such as 2027-01-04T09:00:00Z, without days.`);
+    }
+    return id;
 }
 
 export function resolveUserId(ctx: Context, value: string): Promise<string> {
