@@ -29,12 +29,14 @@ Unverified == others + waiting + pending["a"].requests + pending["b"].requests
 Full == running >= Slots
 Crowded == ~IgnoreCrowd /\ Unverified >= MaxUnverified
 Within(until, clock) == until # 0 /\ clock < until + Grace
+\* No verdict answers the request at once. In its grace period a key needs none while every slot is in use.
 Unknown(k) == /\ IgnorePositiveCache \/ Until(pos,k) <= now
               /\ IgnoreNegativeCache \/ Until(neg,k) <= now
+              /\ ~(Full /\ Within(Until(pos,k), now))
 
-\* The first request for a key. It probes at once, or waits for a turn. In its grace period a key needs no turn.
+\* The first request for a key. It probes at once, or waits for a turn.
 Start(k) ==
-    /\ Unknown(k) /\ ~Crowded /\ ~(Full /\ Within(Until(pos,k), now))
+    /\ Unknown(k) /\ ~Crowded
     /\ DuplicateProbe \/ pending[k] = Idle
     /\ LET runs == IgnoreSlots \/ ~Full
        IN /\ pending' = [pending EXCEPT ![k] = [started |-> now, until |-> Until(pos,k),
