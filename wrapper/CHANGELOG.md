@@ -160,6 +160,7 @@ Next release: 1.0.0, because of the breaking changes below. [`docs/migration-1.0
 
 ### Fixed
 
+- A logged client no longer shows its API key or add-on token. `console.log(client)`, `client.tags` and a scoped workspace printed it, because the key was a plain string in the options of each of them. A key that you put into `headers` yourself still shows.
 - `clockifyErrorDetail` adds the second sentence of Clockify's own rate-limit refusal, which names the limit, the period and the plan: `Too many requests! You have reached limit of 30 requests per hour allowed on Free plan.` The CLI and the MCP server show this text. They said only `Too many requests!`, so nobody learned that the plan was the cause. `runWrite`, `resendRefusedWrite` and the helpers that use them do not send a write again when that sentence says `per hour`: they sent it up to 11 times within about a minute. The write stays refused.
 - `resolveUserRef`, `resolveUserRefs` and `resolveUserFilter` find a person by email when the listed rows have one, as `resolveIntentRef` does. They compared the names only, so an email was "not a workspace member".
 - The types and the documents say which filters Clockify ignores: the attendance report takes `clients`, `projects`, `tasks`, `tags` and seven more fields and answers as if they were not there ([`live-open-attendance-filters.json`](../spec/evidence/recordings/live-open-attendance-filters.json)), and it ignores `dateRangeType` as the expense report does. `entityChangesExperimental.listDeleted` gives no deleted time entry.

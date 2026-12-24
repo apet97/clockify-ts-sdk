@@ -104,8 +104,18 @@ export type NormalizedClientOptionsWithAuth<T extends BaseClientOptions = BaseCl
     authProvider: core.AuthProvider;
 };
 
+/** A logged client shows its options, but not what a function returns. A property that is not enumerable would get lost in the copies. */
+function hideCredentials<T extends object>(options: T): T {
+    const hidden = { ...options } as Record<string, unknown>;
+    for (const name of ["apiKey", "addonToken"]) {
+        const credential = hidden[name];
+        if (credential != null && typeof credential !== "function") hidden[name] = () => credential;
+    }
+    return hidden as T;
+}
+
 export function normalizeClientOptions<T extends BaseClientOptions = BaseClientOptions>(options: T): NormalizedClientOptions<T> {
-    return { ...options, logging: core.logging.createLogger(options.logging), headers: mergeHeaders(options.headers) } as NormalizedClientOptions<T>;
+    return { ...hideCredentials(options), logging: core.logging.createLogger(options.logging), headers: mergeHeaders(options.headers) } as NormalizedClientOptions<T>;
 }
 
 export function normalizeClientOptionsWithAuth<T extends BaseClientOptions = BaseClientOptions>(options: T): NormalizedClientOptionsWithAuth<T> {
@@ -115,7 +125,10 @@ export function normalizeClientOptionsWithAuth<T extends BaseClientOptions = Bas
     if (auth === false) return withProvider(new core.NoOpAuthProvider());
     if (typeof auth === "function") return withProvider({ getAuthRequest: auth });
     if (core.isAuthProvider(auth)) return withProvider(auth);
-    if (auth != null) Object.assign(normalized, auth);
+    if (auth != null) {
+        const hidden = hideCredentials(auth);
+        Object.assign(normalized, hidden, { auth: hidden });
+    }
     return withProvider(normalized.authProvider ?? new HeaderAuthProvider(normalized));
 }
 `,
