@@ -37,6 +37,7 @@ const STAGES = [
         "mcp tests": sh("cd mcp && npm test"),
         "model:test": sh("npm run model:test"),
         "type-check": sh("npm run type-check"),
+        lint: sh("make --no-print-directory lint"),
         // make contract-gates, split in two lanes: the behaviour-model gates
         // (the longest) and every other prerequisite plus its recipe. Its
         // testkit-check runs the testkit tests, so they have no lane of their own.
@@ -45,6 +46,8 @@ const STAGES = [
         "contract-gates (rest)": sh(`export CHANGELOG_BASE_REF="\${CHANGELOG_BASE_REF:-$(git rev-parse --quiet --verify origin/main)}"; make --no-print-directory ${contractGates().filter(t => t !== "model-gates").join(" ")} && npm run proofs:check && rm -rf output`),
         "formal-verify": sh("make --no-print-directory formal-verify"),
     },
+    // Alone, because `npm pack` runs the testkit's prepack script, which builds the dist that the other lanes read.
+    { "pack snapshots": sh("make --no-print-directory pack-snapshot-check") },
 ];
 // --------------------------------------------------------------------------
 

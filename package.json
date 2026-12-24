@@ -107,6 +107,6 @@
     "drift:live": "Probe a pinned sacrificial workspace and report pass, drift or inconclusive against the behaviour model (credentialed).",
     "drift:twin": "Run the same drift probe suite offline against the twin; add -- --plant '<claimId>=<json>' to prove detection.",
     "drift:test": "Check planted drift, inconclusive escapes, pinning, redaction and cleanup offline.",
-    "verify:full": "Run the pre-push suite (codegen, builds, every package test, model tests, type-check, contract gates, formal models) as concurrent lanes."
+    "verify:full": "Run the pre-push suite (codegen, builds, lint, every package test, model tests, type-check, contract gates, pack snapshots, formal models) as concurrent lanes."
   }
 }

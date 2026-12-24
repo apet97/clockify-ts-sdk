@@ -29,7 +29,7 @@ Run them from the repository root. Use Node 22.13 or later.
 | `npm run model:explain -- <claim or action>` | Show a claim with its evidence, for example `updateProject.omit.billable`. |
 | `make docs-quality llms-drift readme-tables-drift error-docs-drift troubleshooting-drift` | Check the links and counts in the documents, and the generated documents. |
 | `make changelog-drift package-contract` | Check the changelog rule and the four package manifests. |
-| `npm run verify:full` | Before a push: codegen, builds, every test, the contract gates and the formal models. It needs much memory and time, Java 11 or newer and the TLC jar (`node formal/verify.mjs` prints the command that installs it). CI runs the same checks. |
+| `npm run verify:full` | Before a push: codegen, builds, lint, every test, the contract gates, the packed file lists and the formal models. It needs much memory and time, Java 11 or newer and the TLC jar (`node formal/verify.mjs` prints the command that installs it). Only CI runs these checks: the coverage floor (`make coverage`), the generator tests and the determinism of codegen and builds (`make sdk-codegen-test codegen-determinism build-determinism`), the install of the packed packages (`make pack-smoke`), the mutation score checker (`make mutation-ci`), the npm audit, the MCP container image, macOS and the other Node versions. |
 | `npm run proofs` | List every check with its purpose. `make help` lists the Makefile targets. |
 
 `npm test -w @apet97/clockify115-sdk -- <file>` runs the whole suite first: it does not select one file. On a busy machine, run `VERIFY_MAX_WORKERS=2 npm run verify:quick -- --serial`: two test workers, one step at a time.
