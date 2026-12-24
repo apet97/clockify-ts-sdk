@@ -299,7 +299,7 @@ test("all four surfaces run after a failure and cleanup still runs exactly once"
 
         assert.deepEqual(
             calls.map(({ name }) => name),
-            ["wrapper", "cli", "mcp", "goclmcp"],
+            ["wrapper", "cli", "mcp"],
         );
         const wrapperCall = calls.find(({ name }) => name === "wrapper");
         assert.deepEqual(
@@ -322,7 +322,8 @@ test("all four surfaces run after a failure and cleanup still runs exactly once"
         assert.equal(cleanupCalls[0].rangeStart, "2000-01-01T00:00:00.000Z");
         assert.equal(cleanupCalls[0].rangeEnd, "2100-01-01T00:00:00.000Z");
         assert.equal(receipt.surfaces.wrapper.status, "failed");
-        assert.equal(receipt.surfaces.goclmcp.status, "passed");
+        assert.equal(receipt.surfaces.cli.status, "passed");
+        assert.equal(receipt.surfaces.mcp.status, "passed");
         assert.equal(receipt.cleanup.status, "passed");
         assert.equal(receipt.leftovers, 0);
         assert.equal(receipt.ok, false);
@@ -367,7 +368,6 @@ test("only explicit 402/feature-unavailable markers can limit CLI or MCP", async
         assert.equal(receipt.surfaces.cli.status, "entitlement_limited");
         assert.equal(receipt.surfaces.mcp.status, "entitlement_limited");
         assert.equal(receipt.surfaces.wrapper.status, "failed");
-        assert.equal(receipt.surfaces.goclmcp.status, "passed");
     } finally {
         rmSync(dir, { recursive: true, force: true });
     }

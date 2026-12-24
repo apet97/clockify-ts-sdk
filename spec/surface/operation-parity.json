@@ -1,17 +1,11 @@
 {
   "schemaVersion": 1,
-  "purpose": "Receipt-derived operation-level parity map across generated SDK methods, TypeScript MCP tools, GOCLMCP tools, and CLI leaf commands.",
+  "purpose": "Receipt-derived operation-level parity map across generated SDK methods, MCP tools, and CLI leaf commands.",
   "sources": {
     "openapi": "spec/surface/openapi-operations.json",
     "sdkCodegenReceipt": "output/ts-sdk/codegen-receipt.json",
     "sdkNamingClassifications": "spec/surface/sdk-operation-naming-classifications.json",
     "tsMcp": "spec/surface/mcp-tool-manifest.json",
-    "goMcp": {
-      "path": "../GOCLMCP/docs/tool-catalog.json",
-      "catalogPresent": false,
-      "carriedForward": true,
-      "carriedFromVerifiedAt": "2026-12-09"
-    },
     "cli": "cli/src/commands/*.ts (live-introspected via scripts/lib/operation-parity-cli.mjs)",
     "overrides": "spec/surface/operation-parity-overrides.json"
   },
@@ -22,9 +16,8 @@
     "sdkOperationIdDerived": 26,
     "mcpOperationTools": 175,
     "tsMcpExact": 141,
-    "goMcpExact": 84,
     "cliExact": 64,
-    "curated": 113
+    "curated": 107
   },
   "operations": [
     {
@@ -38,13 +31,11 @@
       ],
       "tsMcp": null,
       "exactOperation": "clockify_api_files_upload_image",
-      "goMcp": null,
       "cli": null,
       "overrideReason": "No curated tool; served by the exact operation tool clockify_api_files_upload_image.",
       "parity": {
         "sdkGenerated": true,
         "tsMcpExact": false,
-        "goMcpExact": false,
         "cliExact": false,
         "curated": true
       }
@@ -60,13 +51,11 @@
       ],
       "tsMcp": "clockify_shared_reports_view",
       "exactOperation": "clockify_api_shared_reports_view",
-      "goMcp": null,
       "cli": "shared-reports view",
       "overrideReason": null,
       "parity": {
         "sdkGenerated": true,
         "tsMcpExact": true,
-        "goMcpExact": false,
         "cliExact": true,
         "curated": false
       }
@@ -82,13 +71,11 @@
       ],
       "tsMcp": "clockify_status",
       "exactOperation": "clockify_api_users_get_current_user",
-      "goMcp": null,
       "cli": "status",
       "overrideReason": "clockify_status returns user.{id,email,name} from the same client.users.getCurrentUser call; entries_list and timer_stop also call it internally to scope to the caller's own entries/timer, but status is the direct read.",
       "parity": {
         "sdkGenerated": true,
         "tsMcpExact": true,
-        "goMcpExact": false,
         "cliExact": true,
         "curated": true
       }
@@ -104,13 +91,11 @@
       ],
       "tsMcp": "clockify_doctor",
       "exactOperation": "clockify_api_workspaces_list",
-      "goMcp": null,
       "cli": "status",
       "overrideReason": "clockify_doctor calls client.workspaces.list to validate the pinned workspace ID against the caller's memberships; the MCP is single-workspace-pinned, so this is the only curated surface that reads the workspace list.",
       "parity": {
         "sdkGenerated": true,
         "tsMcpExact": true,
-        "goMcpExact": false,
         "cliExact": true,
         "curated": true
       }
@@ -126,13 +111,11 @@
       ],
       "tsMcp": null,
       "exactOperation": "clockify_api_workspaces_create",
-      "goMcp": null,
       "cli": null,
       "overrideReason": "Creates a brand-new workspace. The MCP is deliberately single-workspace-pinned (one CLOCKIFY_WORKSPACE_ID per server instance); workspace creation is out of the curated tier's scope.",
       "parity": {
         "sdkGenerated": true,
         "tsMcpExact": false,
-        "goMcpExact": false,
         "cliExact": false,
         "curated": true
       }
@@ -148,13 +131,11 @@
       ],
       "tsMcp": "clockify_workspace_settings",
       "exactOperation": "clockify_api_workspaces_get",
-      "goMcp": null,
       "cli": "stop",
       "overrideReason": "clockify_workspace_settings reads the pinned workspace via client.workspaces.get.",
       "parity": {
         "sdkGenerated": true,
         "tsMcpExact": true,
-        "goMcpExact": false,
         "cliExact": true,
         "curated": true
       }
@@ -170,13 +151,11 @@
       ],
       "tsMcp": null,
       "exactOperation": "clockify_api_webhooks_list_for_addon",
-      "goMcp": null,
       "cli": null,
       "overrideReason": "Lists webhooks installed by a marketplace addon, scoped to addon-token auth. This MCP authenticates with a user API key (X-Api-Key), not an addon installation token, so the addon-scoped webhook list is unreachable.",
       "parity": {
         "sdkGenerated": true,
         "tsMcpExact": false,
-        "goMcpExact": false,
         "cliExact": false,
         "curated": true
       }
@@ -192,13 +171,11 @@
       ],
       "tsMcp": "clockify_approvals_list",
       "exactOperation": "clockify_api_approvals_list",
-      "goMcp": "clockify_approvals_list",
       "cli": "approvals list",
       "overrideReason": null,
       "parity": {
         "sdkGenerated": true,
         "tsMcpExact": true,
-        "goMcpExact": true,
         "cliExact": true,
         "curated": false
       }
@@ -215,13 +192,11 @@
       ],
       "tsMcp": "clockify_approvals_submit",
       "exactOperation": "clockify_api_approvals_submit",
-      "goMcp": "clockify_approvals_submit",
       "cli": null,
       "overrideReason": null,
       "parity": {
         "sdkGenerated": true,
         "tsMcpExact": true,
-        "goMcpExact": true,
         "cliExact": false,
         "curated": false
       }
@@ -237,13 +212,11 @@
       ],
       "tsMcp": "clockify_approvals_resubmit",
       "exactOperation": "clockify_api_approvals_resubmit",
-      "goMcp": "clockify_approvals_resubmit",
       "cli": null,
       "overrideReason": null,
       "parity": {
         "sdkGenerated": true,
         "tsMcpExact": true,
-        "goMcpExact": true,
         "cliExact": false,
         "curated": false
       }
@@ -259,13 +232,11 @@
       ],
       "tsMcp": null,
       "exactOperation": "clockify_api_approvals_submit_for_user",
-      "goMcp": null,
       "cli": null,
       "overrideReason": "The plain (type-less) submit-for-user endpoint has no curated tool; only clockify_approvals_submit_for_user_with_type is curated, matching the CLI's own with-type-only approvals surface.",
       "parity": {
         "sdkGenerated": true,
         "tsMcpExact": false,
-        "goMcpExact": false,
         "cliExact": false,
         "curated": true
       }
@@ -281,13 +252,11 @@
       ],
       "tsMcp": null,
       "exactOperation": "clockify_api_approvals_resubmit_for_user",
-      "goMcp": null,
       "cli": null,
       "overrideReason": "clockify_approvals_resubmit only resubmits the caller's own rejected request; there is no curated manager-resubmit-for-user tool.",
       "parity": {
         "sdkGenerated": true,
         "tsMcpExact": false,
-        "goMcpExact": false,
         "cliExact": false,
         "curated": true
       }
@@ -303,13 +272,11 @@
       ],
       "tsMcp": "clockify_approvals_submit_for_user_with_type",
       "exactOperation": "clockify_api_approvals_submit_for_user_with_type",
-      "goMcp": null,
       "cli": "approvals submit-for-user-with-type",
       "overrideReason": null,
       "parity": {
         "sdkGenerated": true,
         "tsMcpExact": true,
-        "goMcpExact": false,
         "cliExact": true,
         "curated": false
       }
@@ -325,13 +292,11 @@
       ],
       "tsMcp": "clockify_approvals_submit_with_type",
       "exactOperation": "clockify_api_approvals_submit_with_type",
-      "goMcp": null,
       "cli": "approvals submit-with-type",
       "overrideReason": null,
       "parity": {
         "sdkGenerated": true,
         "tsMcpExact": true,
-        "goMcpExact": false,
         "cliExact": true,
         "curated": false
       }
@@ -347,13 +312,11 @@
       ],
       "tsMcp": "clockify_approvals_update_state",
       "exactOperation": "clockify_api_approvals_update_status",
-      "goMcp": null,
       "cli": null,
       "overrideReason": "Status-transition PATCH is exposed as the explicit approve/reject/reopen state tool rather than the generic operationId phrase.",
       "parity": {
         "sdkGenerated": true,
         "tsMcpExact": true,
-        "goMcpExact": false,
         "cliExact": false,
         "curated": true
       }
@@ -369,15 +332,13 @@
       ],
       "tsMcp": "clockify_audit_log_search",
       "exactOperation": "clockify_api_audit_log_report_search",
-      "goMcp": "clockify_audit_logs_search",
       "cli": "audit-log search",
-      "overrideReason": "GOCLMCP keeps audit logs plural in the tool name.",
+      "overrideReason": null,
       "parity": {
         "sdkGenerated": true,
         "tsMcpExact": true,
-        "goMcpExact": true,
         "cliExact": true,
-        "curated": true
+        "curated": false
       }
     },
     {
@@ -391,13 +352,11 @@
       ],
       "tsMcp": "clockify_clients_list",
       "exactOperation": "clockify_api_clients_list",
-      "goMcp": "clockify_clients_list",
       "cli": "clients list",
       "overrideReason": null,
       "parity": {
         "sdkGenerated": true,
         "tsMcpExact": true,
-        "goMcpExact": true,
         "cliExact": true,
         "curated": false
       }
@@ -413,13 +372,11 @@
       ],
       "tsMcp": "clockify_clients_create",
       "exactOperation": "clockify_api_clients_create",
-      "goMcp": "clockify_clients_create",
       "cli": "clients create",
       "overrideReason": null,
       "parity": {
         "sdkGenerated": true,
         "tsMcpExact": true,
-        "goMcpExact": true,
         "cliExact": true,
         "curated": false
       }
@@ -435,13 +392,11 @@
       ],
       "tsMcp": "clockify_clients_get",
       "exactOperation": "clockify_api_clients_get",
-      "goMcp": "clockify_clients_get",
       "cli": "clients get",
       "overrideReason": null,
       "parity": {
         "sdkGenerated": true,
         "tsMcpExact": true,
-        "goMcpExact": true,
         "cliExact": true,
         "curated": false
       }
@@ -457,13 +412,11 @@
       ],
       "tsMcp": "clockify_clients_update",
       "exactOperation": "clockify_api_clients_update",
-      "goMcp": "clockify_clients_update",
       "cli": "clients update",
       "overrideReason": null,
       "parity": {
         "sdkGenerated": true,
         "tsMcpExact": true,
-        "goMcpExact": true,
         "cliExact": true,
         "curated": false
       }
@@ -479,13 +432,11 @@
       ],
       "tsMcp": "clockify_clients_delete",
       "exactOperation": "clockify_api_clients_delete",
-      "goMcp": "clockify_clients_delete",
       "cli": "clients delete",
       "overrideReason": null,
       "parity": {
         "sdkGenerated": true,
         "tsMcpExact": true,
-        "goMcpExact": true,
         "cliExact": true,
         "curated": false
       }
@@ -501,13 +452,11 @@
       ],
       "tsMcp": null,
       "exactOperation": "clockify_api_workspaces_update_cost_rate",
-      "goMcp": null,
       "cli": null,
       "overrideReason": "No curated tool; served by the exact operation tool clockify_api_workspaces_update_cost_rate.",
       "parity": {
         "sdkGenerated": true,
         "tsMcpExact": false,
-        "goMcpExact": false,
         "cliExact": false,
         "curated": true
       }
@@ -523,13 +472,11 @@
       ],
       "tsMcp": "clockify_custom_fields_list",
       "exactOperation": "clockify_api_custom_fields_list_for_workspace",
-      "goMcp": null,
       "cli": null,
       "overrideReason": "Workspace-level custom field listing; clockify_custom_fields_update also calls it internally to resolve the field before patching.",
       "parity": {
         "sdkGenerated": true,
         "tsMcpExact": true,
-        "goMcpExact": false,
         "cliExact": false,
         "curated": true
       }
@@ -545,13 +492,11 @@
       ],
       "tsMcp": "clockify_custom_fields_create",
       "exactOperation": "clockify_api_custom_fields_create_for_workspace",
-      "goMcp": null,
       "cli": null,
       "overrideReason": "Workspace custom field creation.",
       "parity": {
         "sdkGenerated": true,
         "tsMcpExact": true,
-        "goMcpExact": false,
         "cliExact": false,
         "curated": true
       }
@@ -567,13 +512,11 @@
       ],
       "tsMcp": "clockify_custom_fields_update",
       "exactOperation": "clockify_api_custom_fields_update_for_workspace",
-      "goMcp": null,
       "cli": null,
       "overrideReason": "Workspace custom field update.",
       "parity": {
         "sdkGenerated": true,
         "tsMcpExact": true,
-        "goMcpExact": false,
         "cliExact": false,
         "curated": true
       }
@@ -589,13 +532,11 @@
       ],
       "tsMcp": "clockify_custom_fields_delete",
       "exactOperation": "clockify_api_custom_fields_delete_for_workspace",
-      "goMcp": null,
       "cli": null,
       "overrideReason": "Workspace custom field deletion.",
       "parity": {
         "sdkGenerated": true,
         "tsMcpExact": true,
-        "goMcpExact": false,
         "cliExact": false,
         "curated": true
       }
@@ -611,13 +552,11 @@
       ],
       "tsMcp": "clockify_entity_changes_list",
       "exactOperation": "clockify_api_entity_changes_experimental_list_created",
-      "goMcp": null,
       "cli": null,
       "overrideReason": "The single changeType-routed experimental feed intentionally maps the common audit workflow to the selected generated endpoint.",
       "parity": {
         "sdkGenerated": true,
         "tsMcpExact": true,
-        "goMcpExact": false,
         "cliExact": false,
         "curated": true
       }
@@ -633,13 +572,11 @@
       ],
       "tsMcp": "clockify_entity_changes_list",
       "exactOperation": "clockify_api_entity_changes_experimental_list_deleted",
-      "goMcp": null,
       "cli": null,
       "overrideReason": "The single changeType-routed experimental feed intentionally maps the common audit workflow to the selected generated endpoint.",
       "parity": {
         "sdkGenerated": true,
         "tsMcpExact": true,
-        "goMcpExact": false,
         "cliExact": false,
         "curated": true
       }
@@ -655,13 +592,11 @@
       ],
       "tsMcp": "clockify_entity_changes_list",
       "exactOperation": "clockify_api_entity_changes_experimental_list_updated",
-      "goMcp": null,
       "cli": null,
       "overrideReason": "The single changeType-routed experimental feed intentionally maps the common audit workflow to the selected generated endpoint.",
       "parity": {
         "sdkGenerated": true,
         "tsMcpExact": true,
-        "goMcpExact": false,
         "cliExact": false,
         "curated": true
       }
@@ -677,13 +612,11 @@
       ],
       "tsMcp": "clockify_expenses_list",
       "exactOperation": "clockify_api_expenses_list",
-      "goMcp": "clockify_expenses_list",
       "cli": "expenses list",
       "overrideReason": null,
       "parity": {
         "sdkGenerated": true,
         "tsMcpExact": true,
-        "goMcpExact": true,
         "cliExact": true,
         "curated": false
       }
@@ -699,13 +632,11 @@
       ],
       "tsMcp": "clockify_expenses_create",
       "exactOperation": "clockify_api_expenses_create",
-      "goMcp": "clockify_expenses_create",
       "cli": "expenses create",
       "overrideReason": null,
       "parity": {
         "sdkGenerated": true,
         "tsMcpExact": true,
-        "goMcpExact": true,
         "cliExact": true,
         "curated": false
       }
@@ -721,13 +652,11 @@
       ],
       "tsMcp": "clockify_expenses_categories_list",
       "exactOperation": "clockify_api_expense_categories_list",
-      "goMcp": "clockify_expenses_categories_list",
       "cli": null,
       "overrideReason": "Category tools live under the expenses_categories prefix.",
       "parity": {
         "sdkGenerated": true,
         "tsMcpExact": true,
-        "goMcpExact": true,
         "cliExact": false,
         "curated": true
       }
@@ -743,13 +672,11 @@
       ],
       "tsMcp": "clockify_expenses_categories_create",
       "exactOperation": "clockify_api_expense_categories_create",
-      "goMcp": "clockify_expenses_categories_create",
       "cli": null,
       "overrideReason": "Category tools live under the expenses_categories prefix.",
       "parity": {
         "sdkGenerated": true,
         "tsMcpExact": true,
-        "goMcpExact": true,
         "cliExact": false,
         "curated": true
       }
@@ -765,13 +692,11 @@
       ],
       "tsMcp": "clockify_expenses_categories_update",
       "exactOperation": "clockify_api_expense_categories_update",
-      "goMcp": "clockify_expenses_categories_update",
       "cli": null,
       "overrideReason": "Category tools live under the expenses_categories prefix.",
       "parity": {
         "sdkGenerated": true,
         "tsMcpExact": true,
-        "goMcpExact": true,
         "cliExact": false,
         "curated": true
       }
@@ -787,13 +712,11 @@
       ],
       "tsMcp": "clockify_expenses_categories_delete",
       "exactOperation": "clockify_api_expense_categories_delete",
-      "goMcp": "clockify_expenses_categories_delete",
       "cli": null,
       "overrideReason": "Category tools live under the expenses_categories prefix.",
       "parity": {
         "sdkGenerated": true,
         "tsMcpExact": true,
-        "goMcpExact": true,
         "cliExact": false,
         "curated": true
       }
@@ -809,13 +732,11 @@
       ],
       "tsMcp": "clockify_expenses_categories_archive",
       "exactOperation": "clockify_api_expense_categories_archive",
-      "goMcp": null,
       "cli": null,
-      "overrideReason": "The TS MCP has an archive helper; GOCLMCP models archive under update/delete style category operations.",
+      "overrideReason": "Archiving a category has its own tool.",
       "parity": {
         "sdkGenerated": true,
         "tsMcpExact": true,
-        "goMcpExact": false,
         "cliExact": false,
         "curated": true
       }
@@ -831,13 +752,11 @@
       ],
       "tsMcp": "clockify_expenses_get",
       "exactOperation": "clockify_api_expenses_get",
-      "goMcp": "clockify_expenses_get",
       "cli": "expenses get",
       "overrideReason": null,
       "parity": {
         "sdkGenerated": true,
         "tsMcpExact": true,
-        "goMcpExact": true,
         "cliExact": true,
         "curated": false
       }
@@ -853,13 +772,11 @@
       ],
       "tsMcp": "clockify_expenses_update",
       "exactOperation": "clockify_api_expenses_update",
-      "goMcp": "clockify_expenses_update",
       "cli": "expenses update",
       "overrideReason": null,
       "parity": {
         "sdkGenerated": true,
         "tsMcpExact": true,
-        "goMcpExact": true,
         "cliExact": true,
         "curated": false
       }
@@ -875,13 +792,11 @@
       ],
       "tsMcp": "clockify_expenses_delete",
       "exactOperation": "clockify_api_expenses_delete",
-      "goMcp": "clockify_expenses_delete",
       "cli": "expenses delete",
       "overrideReason": null,
       "parity": {
         "sdkGenerated": true,
         "tsMcpExact": true,
-        "goMcpExact": true,
         "cliExact": true,
         "curated": false
       }
@@ -897,13 +812,11 @@
       ],
       "tsMcp": null,
       "exactOperation": "clockify_api_expenses_download_receipt",
-      "goMcp": null,
       "cli": null,
       "overrideReason": "No curated tool; served by the exact operation tool clockify_api_expenses_download_receipt.",
       "parity": {
         "sdkGenerated": true,
         "tsMcpExact": false,
-        "goMcpExact": false,
         "cliExact": false,
         "curated": true
       }
@@ -919,13 +832,11 @@
       ],
       "tsMcp": "clockify_holidays_list",
       "exactOperation": "clockify_api_holidays_list",
-      "goMcp": "clockify_holidays_list",
       "cli": null,
       "overrideReason": null,
       "parity": {
         "sdkGenerated": true,
         "tsMcpExact": true,
-        "goMcpExact": true,
         "cliExact": false,
         "curated": false
       }
@@ -941,13 +852,11 @@
       ],
       "tsMcp": "clockify_holidays_create",
       "exactOperation": "clockify_api_holidays_create",
-      "goMcp": "clockify_holidays_create",
       "cli": null,
       "overrideReason": null,
       "parity": {
         "sdkGenerated": true,
         "tsMcpExact": true,
-        "goMcpExact": true,
         "cliExact": false,
         "curated": false
       }
@@ -963,13 +872,11 @@
       ],
       "tsMcp": "clockify_holidays_list_in_period",
       "exactOperation": "clockify_api_holidays_list_in_period",
-      "goMcp": null,
       "cli": null,
       "overrideReason": null,
       "parity": {
         "sdkGenerated": true,
         "tsMcpExact": true,
-        "goMcpExact": false,
         "cliExact": false,
         "curated": false
       }
@@ -985,13 +892,11 @@
       ],
       "tsMcp": "clockify_holidays_update",
       "exactOperation": "clockify_api_holidays_update",
-      "goMcp": "clockify_holidays_update",
       "cli": null,
       "overrideReason": null,
       "parity": {
         "sdkGenerated": true,
         "tsMcpExact": true,
-        "goMcpExact": true,
         "cliExact": false,
         "curated": false
       }
@@ -1007,13 +912,11 @@
       ],
       "tsMcp": "clockify_holidays_delete",
       "exactOperation": "clockify_api_holidays_delete",
-      "goMcp": "clockify_holidays_delete",
       "cli": null,
       "overrideReason": null,
       "parity": {
         "sdkGenerated": true,
         "tsMcpExact": true,
-        "goMcpExact": true,
         "cliExact": false,
         "curated": false
       }
@@ -1029,13 +932,11 @@
       ],
       "tsMcp": null,
       "exactOperation": "clockify_api_workspaces_update_billable_rate",
-      "goMcp": null,
       "cli": null,
       "overrideReason": "No curated tool; served by the exact operation tool clockify_api_workspaces_update_billable_rate.",
       "parity": {
         "sdkGenerated": true,
         "tsMcpExact": false,
-        "goMcpExact": false,
         "cliExact": false,
         "curated": true
       }
@@ -1051,13 +952,11 @@
       ],
       "tsMcp": "clockify_invoices_list",
       "exactOperation": "clockify_api_invoices_list",
-      "goMcp": "clockify_invoices_list",
       "cli": "invoices list",
       "overrideReason": null,
       "parity": {
         "sdkGenerated": true,
         "tsMcpExact": true,
-        "goMcpExact": true,
         "cliExact": true,
         "curated": false
       }
@@ -1073,13 +972,11 @@
       ],
       "tsMcp": "clockify_invoices_create",
       "exactOperation": "clockify_api_invoices_create",
-      "goMcp": "clockify_invoices_create",
       "cli": "invoices create",
       "overrideReason": null,
       "parity": {
         "sdkGenerated": true,
         "tsMcpExact": true,
-        "goMcpExact": true,
         "cliExact": true,
         "curated": false
       }
@@ -1096,13 +993,11 @@
       ],
       "tsMcp": "clockify_invoices_info",
       "exactOperation": "clockify_api_invoices_filter",
-      "goMcp": "clockify_invoices_info",
       "cli": null,
-      "overrideReason": "Clockify invoice info search is a filtered list, not the plain invoice list tool; both surfaces route it to the richer POST /invoices/info projection tool.",
+      "overrideReason": "A filtered invoice search is POST /invoices/info, not the plain invoice list, so the richer info tool serves it.",
       "parity": {
         "sdkGenerated": true,
         "tsMcpExact": true,
-        "goMcpExact": true,
         "cliExact": false,
         "curated": true
       }
@@ -1118,13 +1013,11 @@
       ],
       "tsMcp": null,
       "exactOperation": "clockify_api_invoice_settings_get",
-      "goMcp": null,
       "cli": null,
       "overrideReason": "No curated tool; served by the exact operation tool clockify_api_invoice_settings_get.",
       "parity": {
         "sdkGenerated": true,
         "tsMcpExact": false,
-        "goMcpExact": false,
         "cliExact": false,
         "curated": true
       }
@@ -1140,13 +1033,11 @@
       ],
       "tsMcp": null,
       "exactOperation": "clockify_api_invoice_settings_update",
-      "goMcp": null,
       "cli": null,
       "overrideReason": "No curated tool; served by the exact operation tool clockify_api_invoice_settings_update.",
       "parity": {
         "sdkGenerated": true,
         "tsMcpExact": false,
-        "goMcpExact": false,
         "cliExact": false,
         "curated": true
       }
@@ -1162,13 +1053,11 @@
       ],
       "tsMcp": "clockify_invoices_get",
       "exactOperation": "clockify_api_invoices_get",
-      "goMcp": "clockify_invoices_get",
       "cli": null,
       "overrideReason": null,
       "parity": {
         "sdkGenerated": true,
         "tsMcpExact": true,
-        "goMcpExact": true,
         "cliExact": false,
         "curated": false
       }
@@ -1184,13 +1073,11 @@
       ],
       "tsMcp": "clockify_invoices_update",
       "exactOperation": "clockify_api_invoices_update",
-      "goMcp": "clockify_invoices_update",
       "cli": null,
       "overrideReason": null,
       "parity": {
         "sdkGenerated": true,
         "tsMcpExact": true,
-        "goMcpExact": true,
         "cliExact": false,
         "curated": false
       }
@@ -1206,13 +1093,11 @@
       ],
       "tsMcp": "clockify_invoices_delete",
       "exactOperation": "clockify_api_invoices_delete",
-      "goMcp": "clockify_invoices_delete",
       "cli": null,
       "overrideReason": null,
       "parity": {
         "sdkGenerated": true,
         "tsMcpExact": true,
-        "goMcpExact": true,
         "cliExact": false,
         "curated": false
       }
@@ -1228,13 +1113,11 @@
       ],
       "tsMcp": null,
       "exactOperation": "clockify_api_invoices_duplicate",
-      "goMcp": null,
       "cli": null,
       "overrideReason": "No curated tool; served by the exact operation tool clockify_api_invoices_duplicate.",
       "parity": {
         "sdkGenerated": true,
         "tsMcpExact": false,
-        "goMcpExact": false,
         "cliExact": false,
         "curated": true
       }
@@ -1250,13 +1133,11 @@
       ],
       "tsMcp": null,
       "exactOperation": "clockify_api_invoices_export",
-      "goMcp": "clockify_invoices_export",
       "cli": null,
       "overrideReason": "No curated tool; served by the exact operation tool clockify_api_invoices_export.",
       "parity": {
         "sdkGenerated": true,
         "tsMcpExact": false,
-        "goMcpExact": true,
         "cliExact": false,
         "curated": true
       }
@@ -1272,13 +1153,11 @@
       ],
       "tsMcp": "clockify_invoices_items_add",
       "exactOperation": "clockify_api_invoice_items_create",
-      "goMcp": "clockify_invoices_items_add",
       "cli": null,
-      "overrideReason": "Both surfaces group invoice item operations under invoices_items; the generic invoices_create inference candidate is a same-family false match.",
+      "overrideReason": "The tools group invoice item operations under invoices_items; the generic invoices_create inference candidate is a same-family false match.",
       "parity": {
         "sdkGenerated": true,
         "tsMcpExact": true,
-        "goMcpExact": true,
         "cliExact": false,
         "curated": true
       }
@@ -1294,13 +1173,11 @@
       ],
       "tsMcp": "clockify_invoices_import_time",
       "exactOperation": "clockify_api_invoice_items_import",
-      "goMcp": "clockify_invoices_import_time",
       "cli": null,
-      "overrideReason": "Import time/expenses into an existing invoice; both surfaces expose it under invoices_import_time.",
+      "overrideReason": "Importing time and expenses into an existing invoice has its own tool.",
       "parity": {
         "sdkGenerated": true,
         "tsMcpExact": true,
-        "goMcpExact": true,
         "cliExact": false,
         "curated": true
       }
@@ -1316,13 +1193,11 @@
       ],
       "tsMcp": "clockify_invoices_items_delete",
       "exactOperation": "clockify_api_invoice_items_delete",
-      "goMcp": "clockify_invoices_items_delete",
       "cli": null,
-      "overrideReason": "Both surfaces group invoice item operations under invoices_items; the generic invoices_delete inference candidate is a same-family false match.",
+      "overrideReason": "The tools group invoice item operations under invoices_items; the generic invoices_delete inference candidate is a same-family false match.",
       "parity": {
         "sdkGenerated": true,
         "tsMcpExact": true,
-        "goMcpExact": true,
         "cliExact": false,
         "curated": true
       }
@@ -1338,13 +1213,11 @@
       ],
       "tsMcp": "clockify_invoices_payments_list",
       "exactOperation": "clockify_api_invoice_payments_list",
-      "goMcp": "clockify_invoices_payments_list",
       "cli": null,
-      "overrideReason": "Both surfaces group invoice payment operations under invoices_payments; the generic invoices_list inference candidate is a same-family false match.",
+      "overrideReason": "The tools group invoice payment operations under invoices_payments; the generic invoices_list inference candidate is a same-family false match.",
       "parity": {
         "sdkGenerated": true,
         "tsMcpExact": true,
-        "goMcpExact": true,
         "cliExact": false,
         "curated": true
       }
@@ -1360,13 +1233,11 @@
       ],
       "tsMcp": "clockify_invoices_payments_create",
       "exactOperation": "clockify_api_invoice_payments_create",
-      "goMcp": "clockify_invoices_payments_create",
       "cli": null,
-      "overrideReason": "Both surfaces group invoice payment operations under invoices_payments; the generic invoices_create inference candidate is a same-family false match.",
+      "overrideReason": "The tools group invoice payment operations under invoices_payments; the generic invoices_create inference candidate is a same-family false match.",
       "parity": {
         "sdkGenerated": true,
         "tsMcpExact": true,
-        "goMcpExact": true,
         "cliExact": false,
         "curated": true
       }
@@ -1382,13 +1253,11 @@
       ],
       "tsMcp": "clockify_invoices_payments_delete",
       "exactOperation": "clockify_api_invoice_payments_delete",
-      "goMcp": "clockify_invoices_payments_delete",
       "cli": null,
-      "overrideReason": "Both surfaces group invoice payment operations under invoices_payments; the generic invoices_delete inference candidate is a same-family false match.",
+      "overrideReason": "The tools group invoice payment operations under invoices_payments; the generic invoices_delete inference candidate is a same-family false match.",
       "parity": {
         "sdkGenerated": true,
         "tsMcpExact": true,
-        "goMcpExact": true,
         "cliExact": false,
         "curated": true
       }
@@ -1404,13 +1273,11 @@
       ],
       "tsMcp": "clockify_invoices_update_status",
       "exactOperation": "clockify_api_invoices_update_status",
-      "goMcp": null,
       "cli": null,
       "overrideReason": null,
       "parity": {
         "sdkGenerated": true,
         "tsMcpExact": true,
-        "goMcpExact": false,
         "cliExact": false,
         "curated": false
       }
@@ -1426,13 +1293,11 @@
       ],
       "tsMcp": null,
       "exactOperation": "clockify_api_workspaces_add_limited_users_with_info",
-      "goMcp": null,
       "cli": null,
       "overrideReason": "No curated tool; served by the exact operation tool clockify_api_workspaces_add_limited_users_with_info.",
       "parity": {
         "sdkGenerated": true,
         "tsMcpExact": false,
-        "goMcpExact": false,
         "cliExact": false,
         "curated": true
       }
@@ -1448,13 +1313,11 @@
       ],
       "tsMcp": "clockify_member_profile_get",
       "exactOperation": "clockify_api_member_profiles_get",
-      "goMcp": "clockify_users_profile",
       "cli": null,
-      "overrideReason": "Member profile lookup; TS names it member_profile_get, GOCLMCP users_profile.",
+      "overrideReason": "Member profile lookup is member_profile_get.",
       "parity": {
         "sdkGenerated": true,
         "tsMcpExact": true,
-        "goMcpExact": true,
         "cliExact": false,
         "curated": true
       }
@@ -1470,13 +1333,11 @@
       ],
       "tsMcp": "clockify_member_profile_update",
       "exactOperation": "clockify_api_member_profiles_update",
-      "goMcp": null,
       "cli": "users update-profile",
       "overrideReason": "PATCH member-profile is surfaced as the member_profile_update tool (the singular member_profile prefix matches member_profile_get; not the dead PUT alias).",
       "parity": {
         "sdkGenerated": true,
         "tsMcpExact": true,
-        "goMcpExact": false,
         "cliExact": true,
         "curated": true
       }
@@ -1492,13 +1353,11 @@
       ],
       "tsMcp": "clockify_projects_list",
       "exactOperation": "clockify_api_projects_list",
-      "goMcp": "clockify_projects_list",
       "cli": "projects list",
       "overrideReason": null,
       "parity": {
         "sdkGenerated": true,
         "tsMcpExact": true,
-        "goMcpExact": true,
         "cliExact": true,
         "curated": false
       }
@@ -1514,13 +1373,11 @@
       ],
       "tsMcp": "clockify_projects_create",
       "exactOperation": "clockify_api_projects_create",
-      "goMcp": "clockify_projects_create",
       "cli": "projects create",
       "overrideReason": null,
       "parity": {
         "sdkGenerated": true,
         "tsMcpExact": true,
-        "goMcpExact": true,
         "cliExact": true,
         "curated": false
       }
@@ -1536,13 +1393,11 @@
       ],
       "tsMcp": null,
       "exactOperation": "clockify_api_projects_create_from_template",
-      "goMcp": null,
       "cli": null,
       "overrideReason": "No curated tool; served by the exact operation tool clockify_api_projects_create_from_template.",
       "parity": {
         "sdkGenerated": true,
         "tsMcpExact": false,
-        "goMcpExact": false,
         "cliExact": false,
         "curated": true
       }
@@ -1558,13 +1413,11 @@
       ],
       "tsMcp": "clockify_projects_get",
       "exactOperation": "clockify_api_projects_get",
-      "goMcp": "clockify_projects_get",
       "cli": "projects get",
       "overrideReason": null,
       "parity": {
         "sdkGenerated": true,
         "tsMcpExact": true,
-        "goMcpExact": true,
         "cliExact": true,
         "curated": false
       }
@@ -1580,13 +1433,11 @@
       ],
       "tsMcp": "clockify_projects_update",
       "exactOperation": "clockify_api_projects_update",
-      "goMcp": "clockify_projects_update",
       "cli": "projects update",
       "overrideReason": null,
       "parity": {
         "sdkGenerated": true,
         "tsMcpExact": true,
-        "goMcpExact": true,
         "cliExact": true,
         "curated": false
       }
@@ -1602,13 +1453,11 @@
       ],
       "tsMcp": "clockify_projects_delete",
       "exactOperation": "clockify_api_projects_delete",
-      "goMcp": "clockify_projects_delete",
       "cli": "projects delete",
       "overrideReason": null,
       "parity": {
         "sdkGenerated": true,
         "tsMcpExact": true,
-        "goMcpExact": true,
         "cliExact": true,
         "curated": false
       }
@@ -1624,13 +1473,11 @@
       ],
       "tsMcp": "clockify_project_custom_fields_list",
       "exactOperation": "clockify_api_custom_fields_list_for_project",
-      "goMcp": null,
       "cli": null,
       "overrideReason": "Project-scoped custom field listing lives under its own project_custom_fields group, distinct from the workspace-level group.",
       "parity": {
         "sdkGenerated": true,
         "tsMcpExact": true,
-        "goMcpExact": false,
         "cliExact": false,
         "curated": true
       }
@@ -1646,13 +1493,11 @@
       ],
       "tsMcp": "clockify_project_custom_fields_update",
       "exactOperation": "clockify_api_custom_fields_update_for_project",
-      "goMcp": null,
       "cli": null,
       "overrideReason": "Project-scoped custom field update.",
       "parity": {
         "sdkGenerated": true,
         "tsMcpExact": true,
-        "goMcpExact": false,
         "cliExact": false,
         "curated": true
       }
@@ -1668,13 +1513,11 @@
       ],
       "tsMcp": "clockify_project_custom_fields_remove",
       "exactOperation": "clockify_api_custom_fields_remove_from_project",
-      "goMcp": null,
       "cli": null,
       "overrideReason": "Project-scoped custom field removal.",
       "parity": {
         "sdkGenerated": true,
         "tsMcpExact": true,
-        "goMcpExact": false,
         "cliExact": false,
         "curated": true
       }
@@ -1690,13 +1533,11 @@
       ],
       "tsMcp": "clockify_projects_estimates_update",
       "exactOperation": "clockify_api_projects_update_estimate",
-      "goMcp": null,
       "cli": null,
       "overrideReason": "Project estimate PATCH is grouped under projects_estimates rather than the generic operationId phrase.",
       "parity": {
         "sdkGenerated": true,
         "tsMcpExact": true,
-        "goMcpExact": false,
         "cliExact": false,
         "curated": true
       }
@@ -1712,13 +1553,11 @@
       ],
       "tsMcp": null,
       "exactOperation": "clockify_api_projects_set_members",
-      "goMcp": null,
       "cli": null,
       "overrideReason": "Bulk project membership assignment/removal; clockify_projects_set_member_rate only sets an existing member's rate, it does not add or remove membership.",
       "parity": {
         "sdkGenerated": true,
         "tsMcpExact": false,
-        "goMcpExact": false,
         "cliExact": false,
         "curated": true
       }
@@ -1734,13 +1573,11 @@
       ],
       "tsMcp": "clockify_projects_memberships_update",
       "exactOperation": "clockify_api_projects_update_memberships",
-      "goMcp": null,
       "cli": null,
       "overrideReason": "The literal project-membership backlog uses membership-first public naming for the generated typed PATCH operation.",
       "parity": {
         "sdkGenerated": true,
         "tsMcpExact": true,
-        "goMcpExact": false,
         "cliExact": false,
         "curated": true
       }
@@ -1756,13 +1593,11 @@
       ],
       "tsMcp": "clockify_tasks_list",
       "exactOperation": "clockify_api_tasks_list",
-      "goMcp": "clockify_tasks_list",
       "cli": "tasks list",
       "overrideReason": null,
       "parity": {
         "sdkGenerated": true,
         "tsMcpExact": true,
-        "goMcpExact": true,
         "cliExact": true,
         "curated": false
       }
@@ -1778,13 +1613,11 @@
       ],
       "tsMcp": "clockify_tasks_create",
       "exactOperation": "clockify_api_tasks_create",
-      "goMcp": "clockify_tasks_create",
       "cli": "tasks create",
       "overrideReason": null,
       "parity": {
         "sdkGenerated": true,
         "tsMcpExact": true,
-        "goMcpExact": true,
         "cliExact": true,
         "curated": false
       }
@@ -1800,13 +1633,11 @@
       ],
       "tsMcp": "clockify_tasks_get",
       "exactOperation": "clockify_api_tasks_get",
-      "goMcp": "clockify_tasks_get",
       "cli": "tasks get",
       "overrideReason": null,
       "parity": {
         "sdkGenerated": true,
         "tsMcpExact": true,
-        "goMcpExact": true,
         "cliExact": true,
         "curated": false
       }
@@ -1822,13 +1653,11 @@
       ],
       "tsMcp": "clockify_tasks_update",
       "exactOperation": "clockify_api_tasks_update",
-      "goMcp": "clockify_tasks_update",
       "cli": "tasks update",
       "overrideReason": null,
       "parity": {
         "sdkGenerated": true,
         "tsMcpExact": true,
-        "goMcpExact": true,
         "cliExact": true,
         "curated": false
       }
@@ -1844,13 +1673,11 @@
       ],
       "tsMcp": "clockify_tasks_delete",
       "exactOperation": "clockify_api_tasks_delete",
-      "goMcp": "clockify_tasks_delete",
       "cli": "tasks delete",
       "overrideReason": null,
       "parity": {
         "sdkGenerated": true,
         "tsMcpExact": true,
-        "goMcpExact": true,
         "cliExact": true,
         "curated": false
       }
@@ -1866,13 +1693,11 @@
       ],
       "tsMcp": "clockify_tasks_set_rate",
       "exactOperation": "clockify_api_tasks_update_cost_rate",
-      "goMcp": null,
       "cli": null,
       "overrideReason": "clockify_tasks_set_rate is one combined tool for both cost and billable rate on a task (client.tasks.updateCostRate / updateBillableRate chosen by which argument is supplied).",
       "parity": {
         "sdkGenerated": true,
         "tsMcpExact": true,
-        "goMcpExact": false,
         "cliExact": false,
         "curated": true
       }
@@ -1888,13 +1713,11 @@
       ],
       "tsMcp": "clockify_tasks_set_rate",
       "exactOperation": "clockify_api_tasks_update_billable_rate",
-      "goMcp": null,
       "cli": null,
       "overrideReason": "Same combined rate tool as updateTaskCostRate; see that row.",
       "parity": {
         "sdkGenerated": true,
         "tsMcpExact": true,
-        "goMcpExact": false,
         "cliExact": false,
         "curated": true
       }
@@ -1910,13 +1733,11 @@
       ],
       "tsMcp": "clockify_projects_templates_mark",
       "exactOperation": "clockify_api_projects_update_template",
-      "goMcp": null,
       "cli": null,
       "overrideReason": "Marking a project as a template is exposed under the projects_templates group.",
       "parity": {
         "sdkGenerated": true,
         "tsMcpExact": true,
-        "goMcpExact": false,
         "cliExact": false,
         "curated": true
       }
@@ -1932,13 +1753,11 @@
       ],
       "tsMcp": "clockify_projects_set_member_rate",
       "exactOperation": "clockify_api_projects_update_user_cost_rate",
-      "goMcp": null,
       "cli": null,
       "overrideReason": "clockify_projects_set_member_rate is one combined tool for both cost and hourly rate on a project member.",
       "parity": {
         "sdkGenerated": true,
         "tsMcpExact": true,
-        "goMcpExact": false,
         "cliExact": false,
         "curated": true
       }
@@ -1954,13 +1773,11 @@
       ],
       "tsMcp": "clockify_projects_set_member_rate",
       "exactOperation": "clockify_api_projects_update_user_hourly_rate",
-      "goMcp": null,
       "cli": null,
       "overrideReason": "Same combined rate tool as updateProjectUserCostRate; see that row.",
       "parity": {
         "sdkGenerated": true,
         "tsMcpExact": true,
-        "goMcpExact": false,
         "cliExact": false,
         "curated": true
       }
@@ -1976,15 +1793,13 @@
       ],
       "tsMcp": "clockify_reports_attendance",
       "exactOperation": "clockify_api_reports_attendance",
-      "goMcp": "clockify_reports_attendance",
       "cli": "reports attendance",
-      "overrideReason": "GOCLMCP reports use report-family names instead of generic operation verbs.",
+      "overrideReason": null,
       "parity": {
         "sdkGenerated": true,
         "tsMcpExact": true,
-        "goMcpExact": true,
         "cliExact": true,
-        "curated": true
+        "curated": false
       }
     },
     {
@@ -1998,15 +1813,13 @@
       ],
       "tsMcp": "clockify_reports_detailed",
       "exactOperation": "clockify_api_reports_detailed",
-      "goMcp": "clockify_reports_detailed",
       "cli": "reports detailed",
-      "overrideReason": "GOCLMCP reports use report-family names instead of generic operation verbs.",
+      "overrideReason": null,
       "parity": {
         "sdkGenerated": true,
         "tsMcpExact": true,
-        "goMcpExact": true,
         "cliExact": true,
-        "curated": true
+        "curated": false
       }
     },
     {
@@ -2021,13 +1834,11 @@
       ],
       "tsMcp": "clockify_reports_expense",
       "exactOperation": "clockify_api_expense_report_generate_detailed_report_v1",
-      "goMcp": "clockify_reports_expense",
       "cli": null,
-      "overrideReason": "Both surfaces use a reports-family tool for the expense detailed report; the generic invoices-adjacent expenses_list inference candidate is a same-resource-family false match (this operation is POST /reports/expenses/detailed, not GET /expenses).",
+      "overrideReason": "The expense detailed report has its own reports tool; the inference candidate expenses_list is a false match, because this operation is POST /reports/expenses/detailed, not GET /expenses.",
       "parity": {
         "sdkGenerated": true,
         "tsMcpExact": true,
-        "goMcpExact": true,
         "cliExact": false,
         "curated": true
       }
@@ -2043,15 +1854,13 @@
       ],
       "tsMcp": "clockify_reports_summary",
       "exactOperation": "clockify_api_reports_summary",
-      "goMcp": "clockify_reports_summary",
       "cli": "reports summary",
-      "overrideReason": "GOCLMCP reports use report-family names instead of generic operation verbs.",
+      "overrideReason": null,
       "parity": {
         "sdkGenerated": true,
         "tsMcpExact": true,
-        "goMcpExact": true,
         "cliExact": true,
-        "curated": true
+        "curated": false
       }
     },
     {
@@ -2065,15 +1874,13 @@
       ],
       "tsMcp": "clockify_reports_weekly",
       "exactOperation": "clockify_api_reports_weekly",
-      "goMcp": "clockify_reports_weekly",
       "cli": "reports weekly",
-      "overrideReason": "GOCLMCP reports use report-family names instead of generic operation verbs.",
+      "overrideReason": null,
       "parity": {
         "sdkGenerated": true,
         "tsMcpExact": true,
-        "goMcpExact": true,
         "cliExact": true,
-        "curated": true
+        "curated": false
       }
     },
     {
@@ -2087,13 +1894,11 @@
       ],
       "tsMcp": "clockify_scheduling_assignments_list",
       "exactOperation": "clockify_api_scheduling_list",
-      "goMcp": null,
       "cli": "scheduling list",
       "overrideReason": "Scheduling assignment listing lives under the scheduling_assignments group.",
       "parity": {
         "sdkGenerated": true,
         "tsMcpExact": true,
-        "goMcpExact": false,
         "cliExact": true,
         "curated": true
       }
@@ -2109,13 +1914,11 @@
       ],
       "tsMcp": null,
       "exactOperation": "clockify_api_scheduling_deprecated_get_project_totals",
-      "goMcp": null,
       "cli": null,
       "overrideReason": "Deprecated operation imported from the live official OpenAPI for complete generated coverage; no curated TS MCP tool is exposed because the upstream contract marks it deprecated (documented-only compatibility surface).",
       "parity": {
         "sdkGenerated": true,
         "tsMcpExact": false,
-        "goMcpExact": false,
         "cliExact": false,
         "curated": true
       }
@@ -2131,13 +1934,11 @@
       ],
       "tsMcp": "clockify_scheduling_assignments_list_per_project",
       "exactOperation": "clockify_api_scheduling_list_per_project",
-      "goMcp": "clockify_scheduling_project_totals",
       "cli": null,
-      "overrideReason": "Project totals POST is the existing per-project assignments list tool; GOCLMCP names it as a scheduling aggregate.",
+      "overrideReason": "Project totals POST is the existing per-project assignments list tool.",
       "parity": {
         "sdkGenerated": true,
         "tsMcpExact": true,
-        "goMcpExact": true,
         "cliExact": false,
         "curated": true
       }
@@ -2153,13 +1954,11 @@
       ],
       "tsMcp": "clockify_scheduling_assignments_list_per_project",
       "exactOperation": "clockify_api_scheduling_list_on_project",
-      "goMcp": null,
       "cli": null,
       "overrideReason": "Per-project scheduling totals is a distinct tool from the workspace-wide assignments list.",
       "parity": {
         "sdkGenerated": true,
         "tsMcpExact": true,
-        "goMcpExact": false,
         "cliExact": false,
         "curated": true
       }
@@ -2175,13 +1974,11 @@
       ],
       "tsMcp": "clockify_scheduling_publish",
       "exactOperation": "clockify_api_scheduling_publish",
-      "goMcp": "clockify_scheduling_publish",
       "cli": "scheduling create",
       "overrideReason": null,
       "parity": {
         "sdkGenerated": true,
         "tsMcpExact": true,
-        "goMcpExact": true,
         "cliExact": true,
         "curated": false
       }
@@ -2197,13 +1994,11 @@
       ],
       "tsMcp": "clockify_scheduling_assignments_create",
       "exactOperation": "clockify_api_scheduling_create_recurring",
-      "goMcp": null,
       "cli": "scheduling create",
       "overrideReason": "Recurring-assignment creation is exposed through the same assignments_create tool (recurrence fields are optional inputs), not a separate recurring-only tool.",
       "parity": {
         "sdkGenerated": true,
         "tsMcpExact": true,
-        "goMcpExact": false,
         "cliExact": true,
         "curated": true
       }
@@ -2219,13 +2014,11 @@
       ],
       "tsMcp": "clockify_scheduling_assignments_update",
       "exactOperation": "clockify_api_scheduling_update_recurring",
-      "goMcp": null,
       "cli": null,
       "overrideReason": "Same pattern as createRecurringAssignment: one update tool covers both one-off and recurring assignments.",
       "parity": {
         "sdkGenerated": true,
         "tsMcpExact": true,
-        "goMcpExact": false,
         "cliExact": false,
         "curated": true
       }
@@ -2241,13 +2034,11 @@
       ],
       "tsMcp": "clockify_scheduling_assignments_delete",
       "exactOperation": "clockify_api_scheduling_delete_recurring",
-      "goMcp": null,
       "cli": null,
       "overrideReason": "Same pattern: one delete tool covers both one-off and recurring assignments.",
       "parity": {
         "sdkGenerated": true,
         "tsMcpExact": true,
-        "goMcpExact": false,
         "cliExact": false,
         "curated": true
       }
@@ -2263,13 +2054,11 @@
       ],
       "tsMcp": null,
       "exactOperation": "clockify_api_scheduling_change_recurring_period",
-      "goMcp": null,
       "cli": null,
       "overrideReason": "No curated tool; served by the exact operation tool clockify_api_scheduling_change_recurring_period.",
       "parity": {
         "sdkGenerated": true,
         "tsMcpExact": false,
-        "goMcpExact": false,
         "cliExact": false,
         "curated": true
       }
@@ -2285,13 +2074,11 @@
       ],
       "tsMcp": "clockify_scheduling_capacity",
       "exactOperation": "clockify_api_scheduling_get_users_capacity_filtered",
-      "goMcp": "clockify_scheduling_capacity",
       "cli": null,
-      "overrideReason": "GOCLMCP names capacity totals as the capacity workflow.",
+      "overrideReason": "Capacity totals are the capacity workflow tool.",
       "parity": {
         "sdkGenerated": true,
         "tsMcpExact": true,
-        "goMcpExact": true,
         "cliExact": false,
         "curated": true
       }
@@ -2307,13 +2094,11 @@
       ],
       "tsMcp": null,
       "exactOperation": "clockify_api_scheduling_get_user_capacity",
-      "goMcp": null,
       "cli": null,
       "overrideReason": "Per-user scheduling capacity total for one userId; distinct from clockify_scheduling_capacity, which covers the bulk multi-user capacity-totals endpoint (POST assignments/users/totals), not this single-user GET.",
       "parity": {
         "sdkGenerated": true,
         "tsMcpExact": false,
-        "goMcpExact": false,
         "cliExact": false,
         "curated": true
       }
@@ -2329,13 +2114,11 @@
       ],
       "tsMcp": "clockify_scheduling_copy",
       "exactOperation": "clockify_api_scheduling_copy",
-      "goMcp": null,
       "cli": null,
       "overrideReason": null,
       "parity": {
         "sdkGenerated": true,
         "tsMcpExact": true,
-        "goMcpExact": false,
         "cliExact": false,
         "curated": false
       }
@@ -2351,13 +2134,11 @@
       ],
       "tsMcp": "clockify_shared_reports_list",
       "exactOperation": "clockify_api_shared_reports_list",
-      "goMcp": null,
       "cli": "shared-reports list",
       "overrideReason": null,
       "parity": {
         "sdkGenerated": true,
         "tsMcpExact": true,
-        "goMcpExact": false,
         "cliExact": true,
         "curated": false
       }
@@ -2373,13 +2154,11 @@
       ],
       "tsMcp": "clockify_shared_reports_create",
       "exactOperation": "clockify_api_shared_reports_create",
-      "goMcp": null,
       "cli": "shared-reports create",
       "overrideReason": null,
       "parity": {
         "sdkGenerated": true,
         "tsMcpExact": true,
-        "goMcpExact": false,
         "cliExact": true,
         "curated": false
       }
@@ -2395,13 +2174,11 @@
       ],
       "tsMcp": "clockify_shared_reports_update",
       "exactOperation": "clockify_api_shared_reports_update",
-      "goMcp": null,
       "cli": "shared-reports update",
       "overrideReason": null,
       "parity": {
         "sdkGenerated": true,
         "tsMcpExact": true,
-        "goMcpExact": false,
         "cliExact": true,
         "curated": false
       }
@@ -2417,13 +2194,11 @@
       ],
       "tsMcp": "clockify_shared_reports_delete",
       "exactOperation": "clockify_api_shared_reports_delete",
-      "goMcp": null,
       "cli": "shared-reports delete",
       "overrideReason": null,
       "parity": {
         "sdkGenerated": true,
         "tsMcpExact": true,
-        "goMcpExact": false,
         "cliExact": true,
         "curated": false
       }
@@ -2439,13 +2214,11 @@
       ],
       "tsMcp": "clockify_tags_list",
       "exactOperation": "clockify_api_tags_list",
-      "goMcp": "clockify_tags_list",
       "cli": "tags list",
       "overrideReason": null,
       "parity": {
         "sdkGenerated": true,
         "tsMcpExact": true,
-        "goMcpExact": true,
         "cliExact": true,
         "curated": false
       }
@@ -2461,13 +2234,11 @@
       ],
       "tsMcp": "clockify_tags_create",
       "exactOperation": "clockify_api_tags_create",
-      "goMcp": "clockify_tags_create",
       "cli": "tags create",
       "overrideReason": null,
       "parity": {
         "sdkGenerated": true,
         "tsMcpExact": true,
-        "goMcpExact": true,
         "cliExact": true,
         "curated": false
       }
@@ -2483,13 +2254,11 @@
       ],
       "tsMcp": "clockify_tags_get",
       "exactOperation": "clockify_api_tags_get",
-      "goMcp": "clockify_tags_get",
       "cli": "tags get",
       "overrideReason": null,
       "parity": {
         "sdkGenerated": true,
         "tsMcpExact": true,
-        "goMcpExact": true,
         "cliExact": true,
         "curated": false
       }
@@ -2505,13 +2274,11 @@
       ],
       "tsMcp": "clockify_tags_update",
       "exactOperation": "clockify_api_tags_update",
-      "goMcp": "clockify_tags_update",
       "cli": "tags update",
       "overrideReason": null,
       "parity": {
         "sdkGenerated": true,
         "tsMcpExact": true,
-        "goMcpExact": true,
         "cliExact": true,
         "curated": false
       }
@@ -2527,13 +2294,11 @@
       ],
       "tsMcp": "clockify_tags_delete",
       "exactOperation": "clockify_api_tags_delete",
-      "goMcp": "clockify_tags_delete",
       "cli": "tags delete",
       "overrideReason": null,
       "parity": {
         "sdkGenerated": true,
         "tsMcpExact": true,
-        "goMcpExact": true,
         "cliExact": true,
         "curated": false
       }
@@ -2549,13 +2314,11 @@
       ],
       "tsMcp": null,
       "exactOperation": "clockify_api_template_deprecated_get_templates",
-      "goMcp": null,
       "cli": null,
       "overrideReason": "Deprecated operation imported from the live official OpenAPI for complete generated coverage; no curated TS MCP tool is exposed because the upstream contract marks it deprecated (documented-only compatibility surface).",
       "parity": {
         "sdkGenerated": true,
         "tsMcpExact": false,
-        "goMcpExact": false,
         "cliExact": false,
         "curated": true
       }
@@ -2571,13 +2334,11 @@
       ],
       "tsMcp": null,
       "exactOperation": "clockify_api_template_deprecated_create_many",
-      "goMcp": null,
       "cli": null,
       "overrideReason": "Deprecated operation imported from the live official OpenAPI for complete generated coverage; no curated TS MCP tool is exposed because the upstream contract marks it deprecated (documented-only compatibility surface).",
       "parity": {
         "sdkGenerated": true,
         "tsMcpExact": false,
-        "goMcpExact": false,
         "cliExact": false,
         "curated": true
       }
@@ -2593,13 +2354,11 @@
       ],
       "tsMcp": null,
       "exactOperation": "clockify_api_template_deprecated_get_template",
-      "goMcp": null,
       "cli": null,
       "overrideReason": "Deprecated operation imported from the live official OpenAPI for complete generated coverage; no curated TS MCP tool is exposed because the upstream contract marks it deprecated (documented-only compatibility surface).",
       "parity": {
         "sdkGenerated": true,
         "tsMcpExact": false,
-        "goMcpExact": false,
         "cliExact": false,
         "curated": true
       }
@@ -2615,13 +2374,11 @@
       ],
       "tsMcp": null,
       "exactOperation": "clockify_api_template_deprecated_update",
-      "goMcp": null,
       "cli": null,
       "overrideReason": "Deprecated operation imported from the live official OpenAPI for complete generated coverage; no curated TS MCP tool is exposed because the upstream contract marks it deprecated (documented-only compatibility surface).",
       "parity": {
         "sdkGenerated": true,
         "tsMcpExact": false,
-        "goMcpExact": false,
         "cliExact": false,
         "curated": true
       }
@@ -2637,13 +2394,11 @@
       ],
       "tsMcp": null,
       "exactOperation": "clockify_api_template_deprecated_delete1",
-      "goMcp": null,
       "cli": null,
       "overrideReason": "Deprecated operation imported from the live official OpenAPI for complete generated coverage; no curated TS MCP tool is exposed because the upstream contract marks it deprecated (documented-only compatibility surface).",
       "parity": {
         "sdkGenerated": true,
         "tsMcpExact": false,
-        "goMcpExact": false,
         "cliExact": false,
         "curated": true
       }
@@ -2659,13 +2414,11 @@
       ],
       "tsMcp": "clockify_entries_log",
       "exactOperation": "clockify_api_time_entries_create",
-      "goMcp": "clockify_entries_create",
       "cli": "start",
       "overrideReason": "POST /time-entries is the workflow-first create exposed as clockify_entries_log.",
       "parity": {
         "sdkGenerated": true,
         "tsMcpExact": true,
-        "goMcpExact": true,
         "cliExact": true,
         "curated": true
       }
@@ -2681,13 +2434,11 @@
       ],
       "tsMcp": "clockify_entries_get_many",
       "exactOperation": "clockify_api_time_entries_get_multiple_time_entries",
-      "goMcp": null,
       "cli": "entries get-many",
       "overrideReason": "The batch read lives in the entries group whose tools use terse verbs; get_multiple_time_entries would restate the group noun.",
       "parity": {
         "sdkGenerated": true,
         "tsMcpExact": true,
-        "goMcpExact": false,
         "cliExact": true,
         "curated": true
       }
@@ -2703,13 +2454,11 @@
       ],
       "tsMcp": "clockify_entries_mark_invoiced",
       "exactOperation": "clockify_api_time_entries_mark_invoiced",
-      "goMcp": "clockify_entries_mark_invoiced",
       "cli": null,
       "overrideReason": null,
       "parity": {
         "sdkGenerated": true,
         "tsMcpExact": true,
-        "goMcpExact": true,
         "cliExact": false,
         "curated": false
       }
@@ -2726,13 +2475,11 @@
       ],
       "tsMcp": "clockify_entries_list",
       "exactOperation": "clockify_api_time_entries_list_in_progress",
-      "goMcp": "clockify_entries_list",
       "cli": null,
       "overrideReason": null,
       "parity": {
         "sdkGenerated": true,
         "tsMcpExact": true,
-        "goMcpExact": true,
         "cliExact": false,
         "curated": false
       }
@@ -2748,13 +2495,11 @@
       ],
       "tsMcp": "clockify_entries_get",
       "exactOperation": "clockify_api_time_entries_get",
-      "goMcp": "clockify_entries_get",
       "cli": null,
       "overrideReason": null,
       "parity": {
         "sdkGenerated": true,
         "tsMcpExact": true,
-        "goMcpExact": true,
         "cliExact": false,
         "curated": false
       }
@@ -2770,13 +2515,11 @@
       ],
       "tsMcp": "clockify_entries_update",
       "exactOperation": "clockify_api_time_entries_update",
-      "goMcp": "clockify_entries_update",
       "cli": "stop",
       "overrideReason": null,
       "parity": {
         "sdkGenerated": true,
         "tsMcpExact": true,
-        "goMcpExact": true,
         "cliExact": true,
         "curated": false
       }
@@ -2792,13 +2535,11 @@
       ],
       "tsMcp": "clockify_entries_delete",
       "exactOperation": "clockify_api_time_entries_delete",
-      "goMcp": "clockify_entries_delete",
       "cli": "entries delete",
       "overrideReason": null,
       "parity": {
         "sdkGenerated": true,
         "tsMcpExact": true,
-        "goMcpExact": true,
         "cliExact": true,
         "curated": false
       }
@@ -2814,13 +2555,11 @@
       ],
       "tsMcp": "clockify_time_off_balance_assignments_create",
       "exactOperation": "clockify_api_balance_assignment_create_balance_assignment",
-      "goMcp": null,
       "cli": "timeoff balance-assignment create",
       "overrideReason": "Balance assignments use the established time_off group, matching clockify_time_off_balances_update.",
       "parity": {
         "sdkGenerated": true,
         "tsMcpExact": true,
-        "goMcpExact": false,
         "cliExact": true,
         "curated": true
       }
@@ -2836,13 +2575,11 @@
       ],
       "tsMcp": "clockify_time_off_balance_assignments_list",
       "exactOperation": "clockify_api_balance_assignment_get_balance_assignm_60156c58",
-      "goMcp": null,
       "cli": "timeoff balance-assignment list",
       "overrideReason": "Balance assignments use the established time_off group, matching clockify_time_off_balances_update.",
       "parity": {
         "sdkGenerated": true,
         "tsMcpExact": true,
-        "goMcpExact": false,
         "cliExact": true,
         "curated": true
       }
@@ -2858,13 +2595,11 @@
       ],
       "tsMcp": "clockify_time_off_balance_assignments_update",
       "exactOperation": "clockify_api_balance_assignment_update_balance_assignment",
-      "goMcp": null,
       "cli": "timeoff balance-assignment update",
       "overrideReason": "Balance assignments use the established time_off group, matching clockify_time_off_balances_update.",
       "parity": {
         "sdkGenerated": true,
         "tsMcpExact": true,
-        "goMcpExact": false,
         "cliExact": true,
         "curated": true
       }
@@ -2880,13 +2615,11 @@
       ],
       "tsMcp": "clockify_time_off_balance_assignments_delete",
       "exactOperation": "clockify_api_balance_assignment_delete_balance_assignment",
-      "goMcp": null,
       "cli": "timeoff balance-assignment delete",
       "overrideReason": "Balance assignments use the established time_off group, matching clockify_time_off_balances_update.",
       "parity": {
         "sdkGenerated": true,
         "tsMcpExact": true,
-        "goMcpExact": false,
         "cliExact": true,
         "curated": true
       }
@@ -2902,13 +2635,11 @@
       ],
       "tsMcp": "clockify_time_off_balances_list",
       "exactOperation": "clockify_api_balances_list_for_policy",
-      "goMcp": null,
       "cli": null,
       "overrideReason": "Policy-scoped balance listing is exposed through the general balances_list tool (filtered by policy).",
       "parity": {
         "sdkGenerated": true,
         "tsMcpExact": true,
-        "goMcpExact": false,
         "cliExact": false,
         "curated": true
       }
@@ -2924,13 +2655,11 @@
       ],
       "tsMcp": "clockify_time_off_balances_update",
       "exactOperation": "clockify_api_balances_update",
-      "goMcp": null,
       "cli": null,
       "overrideReason": "The generated balances update is exposed under the established time_off_balances group with explicit replacement-value semantics and stored-preview confirmation.",
       "parity": {
         "sdkGenerated": true,
         "tsMcpExact": true,
-        "goMcpExact": false,
         "cliExact": false,
         "curated": true
       }
@@ -2946,13 +2675,11 @@
       ],
       "tsMcp": "clockify_time_off_balance_for_user",
       "exactOperation": "clockify_api_balances_get_for_user",
-      "goMcp": null,
       "cli": null,
       "overrideReason": "Dedicated single-user balance lookup.",
       "parity": {
         "sdkGenerated": true,
         "tsMcpExact": true,
-        "goMcpExact": false,
         "cliExact": false,
         "curated": true
       }
@@ -2968,13 +2695,11 @@
       ],
       "tsMcp": "clockify_time_off_policies_list",
       "exactOperation": "clockify_api_time_off_policies_list",
-      "goMcp": "clockify_time_off_policies_list",
       "cli": null,
       "overrideReason": "Time-off policy listing.",
       "parity": {
         "sdkGenerated": true,
         "tsMcpExact": true,
-        "goMcpExact": true,
         "cliExact": false,
         "curated": true
       }
@@ -2990,13 +2715,11 @@
       ],
       "tsMcp": "clockify_time_off_policies_create",
       "exactOperation": "clockify_api_time_off_policies_create",
-      "goMcp": "clockify_time_off_policies_create",
       "cli": null,
       "overrideReason": "Time-off policy creation.",
       "parity": {
         "sdkGenerated": true,
         "tsMcpExact": true,
-        "goMcpExact": true,
         "cliExact": false,
         "curated": true
       }
@@ -3012,13 +2735,11 @@
       ],
       "tsMcp": "clockify_time_off_policies_get",
       "exactOperation": "clockify_api_time_off_policies_get",
-      "goMcp": "clockify_time_off_policies_get",
       "cli": null,
       "overrideReason": "Single time-off policy lookup by ID; clockify_time_off_policies_update also calls it internally to preview the change.",
       "parity": {
         "sdkGenerated": true,
         "tsMcpExact": true,
-        "goMcpExact": true,
         "cliExact": false,
         "curated": true
       }
@@ -3034,13 +2755,11 @@
       ],
       "tsMcp": "clockify_time_off_policies_update",
       "exactOperation": "clockify_api_time_off_policies_update",
-      "goMcp": "clockify_time_off_policies_update",
       "cli": null,
       "overrideReason": "Time-off policy update.",
       "parity": {
         "sdkGenerated": true,
         "tsMcpExact": true,
-        "goMcpExact": true,
         "cliExact": false,
         "curated": true
       }
@@ -3056,13 +2775,11 @@
       ],
       "tsMcp": "clockify_time_off_policies_archive",
       "exactOperation": "clockify_api_time_off_policies_update_status",
-      "goMcp": null,
       "cli": null,
       "overrideReason": "The archive/activate status transition is exposed as the explicit archive tool rather than the generic operationId phrase.",
       "parity": {
         "sdkGenerated": true,
         "tsMcpExact": true,
-        "goMcpExact": false,
         "cliExact": false,
         "curated": true
       }
@@ -3078,13 +2795,11 @@
       ],
       "tsMcp": null,
       "exactOperation": "clockify_api_time_off_policies_delete",
-      "goMcp": null,
       "cli": null,
       "overrideReason": "No curated tool; served by the exact operation tool clockify_api_time_off_policies_delete.",
       "parity": {
         "sdkGenerated": true,
         "tsMcpExact": false,
-        "goMcpExact": false,
         "cliExact": false,
         "curated": true
       }
@@ -3101,13 +2816,11 @@
       ],
       "tsMcp": "clockify_time_off_requests_submit",
       "exactOperation": "clockify_api_time_off_submit",
-      "goMcp": null,
       "cli": "timeoff submit",
       "overrideReason": "Submitting a time-off request against a policy for the caller.",
       "parity": {
         "sdkGenerated": true,
         "tsMcpExact": true,
-        "goMcpExact": false,
         "cliExact": true,
         "curated": true
       }
@@ -3123,13 +2836,11 @@
       ],
       "tsMcp": "clockify_time_off_requests_update_status",
       "exactOperation": "clockify_api_time_off_change_time_off_request_status",
-      "goMcp": "clockify_time_off_requests_update",
       "cli": null,
-      "overrideReason": "TS MCP names the status transition explicitly; GOCLMCP exposes a generic request update tool plus approve/deny helpers.",
+      "overrideReason": "The tool names the status transition explicitly.",
       "parity": {
         "sdkGenerated": true,
         "tsMcpExact": true,
-        "goMcpExact": true,
         "cliExact": false,
         "curated": true
       }
@@ -3145,13 +2856,11 @@
       ],
       "tsMcp": "clockify_time_off_requests_delete",
       "exactOperation": "clockify_api_time_off_withdraw",
-      "goMcp": null,
       "cli": null,
       "overrideReason": "Withdrawing/deleting a time-off request.",
       "parity": {
         "sdkGenerated": true,
         "tsMcpExact": true,
-        "goMcpExact": false,
         "cliExact": false,
         "curated": true
       }
@@ -3167,13 +2876,11 @@
       ],
       "tsMcp": "clockify_time_off_requests_create_for_user",
       "exactOperation": "clockify_api_time_off_submit_for_user",
-      "goMcp": null,
       "cli": null,
       "overrideReason": "Manager-submitted request on behalf of another user.",
       "parity": {
         "sdkGenerated": true,
         "tsMcpExact": true,
-        "goMcpExact": false,
         "cliExact": false,
         "curated": true
       }
@@ -3189,13 +2896,11 @@
       ],
       "tsMcp": "clockify_time_off_requests_list",
       "exactOperation": "clockify_api_time_off_list",
-      "goMcp": null,
       "cli": "timeoff list",
       "overrideReason": "Workspace-wide time-off request search; clockify_time_off_requests_get also calls the same list endpoint internally and filters to one ID (the API has no single-request GET).",
       "parity": {
         "sdkGenerated": true,
         "tsMcpExact": true,
-        "goMcpExact": false,
         "cliExact": true,
         "curated": true
       }
@@ -3211,13 +2916,11 @@
       ],
       "tsMcp": "clockify_groups_list",
       "exactOperation": "clockify_api_user_groups_list",
-      "goMcp": "clockify_groups_list",
       "cli": null,
       "overrideReason": null,
       "parity": {
         "sdkGenerated": true,
         "tsMcpExact": true,
-        "goMcpExact": true,
         "cliExact": false,
         "curated": false
       }
@@ -3233,13 +2936,11 @@
       ],
       "tsMcp": "clockify_groups_create",
       "exactOperation": "clockify_api_user_groups_create",
-      "goMcp": "clockify_groups_create",
       "cli": null,
       "overrideReason": null,
       "parity": {
         "sdkGenerated": true,
         "tsMcpExact": true,
-        "goMcpExact": true,
         "cliExact": false,
         "curated": false
       }
@@ -3255,13 +2956,11 @@
       ],
       "tsMcp": "clockify_groups_update",
       "exactOperation": "clockify_api_user_groups_update",
-      "goMcp": "clockify_groups_update",
       "cli": null,
       "overrideReason": null,
       "parity": {
         "sdkGenerated": true,
         "tsMcpExact": true,
-        "goMcpExact": true,
         "cliExact": false,
         "curated": false
       }
@@ -3277,13 +2976,11 @@
       ],
       "tsMcp": "clockify_groups_delete",
       "exactOperation": "clockify_api_user_groups_delete",
-      "goMcp": "clockify_groups_delete",
       "cli": null,
       "overrideReason": null,
       "parity": {
         "sdkGenerated": true,
         "tsMcpExact": true,
-        "goMcpExact": true,
         "cliExact": false,
         "curated": false
       }
@@ -3299,13 +2996,11 @@
       ],
       "tsMcp": "clockify_groups_add_member",
       "exactOperation": "clockify_api_user_groups_add_members",
-      "goMcp": "clockify_groups_add_user",
       "cli": null,
-      "overrideReason": "TS MCP uses member terminology; GOCLMCP uses user terminology.",
+      "overrideReason": "The tools say member where the API says user.",
       "parity": {
         "sdkGenerated": true,
         "tsMcpExact": true,
-        "goMcpExact": true,
         "cliExact": false,
         "curated": true
       }
@@ -3321,13 +3016,11 @@
       ],
       "tsMcp": "clockify_groups_remove_member",
       "exactOperation": "clockify_api_user_groups_remove_member",
-      "goMcp": "clockify_groups_remove_user",
       "cli": null,
-      "overrideReason": "TS MCP uses member terminology; GOCLMCP uses user terminology.",
+      "overrideReason": "The tools say member where the API says user.",
       "parity": {
         "sdkGenerated": true,
         "tsMcpExact": true,
-        "goMcpExact": true,
         "cliExact": false,
         "curated": true
       }
@@ -3343,13 +3036,11 @@
       ],
       "tsMcp": "clockify_entries_list",
       "exactOperation": "clockify_api_time_entries_list_for_user",
-      "goMcp": null,
       "cli": "entries list",
       "overrideReason": "Listing another user's time entries is exposed as an optional userId parameter on the same entries_list tool used for the caller's own entries, not a separate for-user tool. The CLI leaf is pinned to entries list because status and stop (registered first) also call this route, self-scoped with in-progress=true, to find the caller's running timer.",
       "parity": {
         "sdkGenerated": true,
         "tsMcpExact": true,
-        "goMcpExact": false,
         "cliExact": true,
         "curated": true
       }
@@ -3365,13 +3056,11 @@
       ],
       "tsMcp": null,
       "exactOperation": "clockify_api_time_entries_create_for_user",
-      "goMcp": null,
       "cli": null,
       "overrideReason": "Manager-created time entry on behalf of another user. clockify_entries_log only creates for the caller; there is no curated create-for-user tool (read-for-user IS exposed via clockify_entries_list's userId parameter — write-on-behalf-of-another-user is a narrower, more sensitive scope the curated tier does not model).",
       "parity": {
         "sdkGenerated": true,
         "tsMcpExact": false,
-        "goMcpExact": false,
         "cliExact": false,
         "curated": true
       }
@@ -3387,13 +3076,11 @@
       ],
       "tsMcp": null,
       "exactOperation": "clockify_api_time_entries_start_timer",
-      "goMcp": null,
       "cli": null,
       "overrideReason": "Manager-started timer on behalf of another user; same read-exposed/write-not-exposed asymmetry as postWorkspacesWorkspaceIdUserUserIdTimeEntries.",
       "parity": {
         "sdkGenerated": true,
         "tsMcpExact": false,
-        "goMcpExact": false,
         "cliExact": false,
         "curated": true
       }
@@ -3409,13 +3096,11 @@
       ],
       "tsMcp": null,
       "exactOperation": "clockify_api_time_entries_update_for_user",
-      "goMcp": null,
       "cli": "stop",
       "overrideReason": "Manager-updated time entry on behalf of another user; same asymmetry as postWorkspacesWorkspaceIdUserUserIdTimeEntries.",
       "parity": {
         "sdkGenerated": true,
         "tsMcpExact": false,
-        "goMcpExact": false,
         "cliExact": true,
         "curated": true
       }
@@ -3431,13 +3116,11 @@
       ],
       "tsMcp": null,
       "exactOperation": "clockify_api_time_entries_delete_many",
-      "goMcp": null,
       "cli": null,
       "overrideReason": "Bulk-deletes another user's time entries in one call; clockify_entries_delete only deletes one of the caller's own entries by ID.",
       "parity": {
         "sdkGenerated": true,
         "tsMcpExact": false,
-        "goMcpExact": false,
         "cliExact": false,
         "curated": true
       }
@@ -3453,13 +3136,11 @@
       ],
       "tsMcp": null,
       "exactOperation": "clockify_api_time_entries_duplicate",
-      "goMcp": null,
       "cli": null,
       "overrideReason": "No curated tool; served by the exact operation tool clockify_api_time_entries_duplicate.",
       "parity": {
         "sdkGenerated": true,
         "tsMcpExact": false,
-        "goMcpExact": false,
         "cliExact": false,
         "curated": true
       }
@@ -3475,15 +3156,13 @@
       ],
       "tsMcp": "clockify_users_list",
       "exactOperation": "clockify_api_users_list",
-      "goMcp": "clockify_users_list",
       "cli": "users list",
-      "overrideReason": "GOCLMCP exposes workspace users through the users_list tool.",
+      "overrideReason": null,
       "parity": {
         "sdkGenerated": true,
         "tsMcpExact": true,
-        "goMcpExact": true,
         "cliExact": true,
-        "curated": true
+        "curated": false
       }
     },
     {
@@ -3497,13 +3176,11 @@
       ],
       "tsMcp": "clockify_users_invite",
       "exactOperation": "clockify_api_workspaces_add_user",
-      "goMcp": null,
       "cli": "users invite",
       "overrideReason": "Adding a user to the workspace is surfaced under the users group as the invite tool.",
       "parity": {
         "sdkGenerated": true,
         "tsMcpExact": true,
-        "goMcpExact": false,
         "cliExact": true,
         "curated": true
       }
@@ -3519,13 +3196,11 @@
       ],
       "tsMcp": "clockify_groups_list_members",
       "exactOperation": "clockify_api_users_filter_workspace_users",
-      "goMcp": null,
       "cli": null,
       "overrideReason": "The workspace user-info search endpoint is used internally to resolve group membership rosters; there is no standalone user-search tool.",
       "parity": {
         "sdkGenerated": true,
         "tsMcpExact": true,
-        "goMcpExact": false,
         "cliExact": false,
         "curated": true
       }
@@ -3541,13 +3216,11 @@
       ],
       "tsMcp": "clockify_users_set_status",
       "exactOperation": "clockify_api_workspaces_update_user_status",
-      "goMcp": null,
       "cli": null,
       "overrideReason": "Workspace membership activation and deactivation are surfaced under the users group as one reversible, privileged status tool.",
       "parity": {
         "sdkGenerated": true,
         "tsMcpExact": true,
-        "goMcpExact": false,
         "cliExact": false,
         "curated": true
       }
@@ -3563,13 +3236,11 @@
       ],
       "tsMcp": null,
       "exactOperation": "clockify_api_workspace_deprecated_remove_member",
-      "goMcp": null,
       "cli": null,
       "overrideReason": "Deprecated workspace membership removal operation imported from the live official OpenAPI for complete generated coverage; no curated TS MCP tool is exposed because the upstream contract marks it deprecated and documented non-functional.",
       "parity": {
         "sdkGenerated": true,
         "tsMcpExact": false,
-        "goMcpExact": false,
         "cliExact": false,
         "curated": true
       }
@@ -3585,13 +3256,11 @@
       ],
       "tsMcp": "clockify_users_set_member_rate",
       "exactOperation": "clockify_api_workspaces_update_user_cost_rate",
-      "goMcp": null,
       "cli": null,
       "overrideReason": "clockify_users_set_member_rate is one combined tool for both cost and hourly rate on a workspace member.",
       "parity": {
         "sdkGenerated": true,
         "tsMcpExact": true,
-        "goMcpExact": false,
         "cliExact": false,
         "curated": true
       }
@@ -3607,13 +3276,11 @@
       ],
       "tsMcp": null,
       "exactOperation": "clockify_api_users_update_user_custom_field_value",
-      "goMcp": null,
       "cli": null,
       "overrideReason": "Sets a custom field value on a user entity, distinct from the exposed workspace/project custom-field definition tools (which manage field definitions, not per-user values).",
       "parity": {
         "sdkGenerated": true,
         "tsMcpExact": false,
-        "goMcpExact": false,
         "cliExact": false,
         "curated": true
       }
@@ -3629,13 +3296,11 @@
       ],
       "tsMcp": "clockify_users_set_member_rate",
       "exactOperation": "clockify_api_workspaces_update_user_hourly_rate",
-      "goMcp": null,
       "cli": null,
       "overrideReason": "Same combined rate tool as updateUserCostRate; see that row.",
       "parity": {
         "sdkGenerated": true,
         "tsMcpExact": true,
-        "goMcpExact": false,
         "cliExact": false,
         "curated": true
       }
@@ -3651,13 +3316,11 @@
       ],
       "tsMcp": null,
       "exactOperation": "clockify_api_users_find_user_team_managers",
-      "goMcp": null,
       "cli": null,
       "overrideReason": "No curated tool; served by the exact operation tool clockify_api_users_find_user_team_managers.",
       "parity": {
         "sdkGenerated": true,
         "tsMcpExact": false,
-        "goMcpExact": false,
         "cliExact": false,
         "curated": true
       }
@@ -3673,13 +3336,11 @@
       ],
       "tsMcp": "clockify_users_grant_role",
       "exactOperation": "clockify_api_users_give_role",
-      "goMcp": "clockify_users_role",
       "cli": null,
-      "overrideReason": "Grant a workspace role to a user; GOCLMCP groups role writes under users_role.",
+      "overrideReason": "Grants a workspace role to a user.",
       "parity": {
         "sdkGenerated": true,
         "tsMcpExact": true,
-        "goMcpExact": true,
         "cliExact": false,
         "curated": true
       }
@@ -3695,13 +3356,11 @@
       ],
       "tsMcp": "clockify_users_revoke_role",
       "exactOperation": "clockify_api_users_remove_role",
-      "goMcp": "clockify_users_role",
       "cli": null,
-      "overrideReason": "Revoke a workspace role from a user; GOCLMCP groups role writes under users_role.",
+      "overrideReason": "Revokes a workspace role from a user.",
       "parity": {
         "sdkGenerated": true,
         "tsMcpExact": true,
-        "goMcpExact": true,
         "cliExact": false,
         "curated": true
       }
@@ -3717,13 +3376,11 @@
       ],
       "tsMcp": "clockify_webhooks_list",
       "exactOperation": "clockify_api_webhooks_list",
-      "goMcp": "clockify_webhooks_list",
       "cli": "webhooks list",
       "overrideReason": null,
       "parity": {
         "sdkGenerated": true,
         "tsMcpExact": true,
-        "goMcpExact": true,
         "cliExact": true,
         "curated": false
       }
@@ -3739,13 +3396,11 @@
       ],
       "tsMcp": "clockify_webhooks_create",
       "exactOperation": "clockify_api_webhooks_create",
-      "goMcp": "clockify_webhooks_create",
       "cli": "webhooks create",
       "overrideReason": null,
       "parity": {
         "sdkGenerated": true,
         "tsMcpExact": true,
-        "goMcpExact": true,
         "cliExact": true,
         "curated": false
       }
@@ -3761,13 +3416,11 @@
       ],
       "tsMcp": "clockify_webhooks_get",
       "exactOperation": "clockify_api_webhooks_get",
-      "goMcp": "clockify_webhooks_get",
       "cli": null,
       "overrideReason": null,
       "parity": {
         "sdkGenerated": true,
         "tsMcpExact": true,
-        "goMcpExact": true,
         "cliExact": false,
         "curated": false
       }
@@ -3783,13 +3436,11 @@
       ],
       "tsMcp": "clockify_webhooks_update",
       "exactOperation": "clockify_api_webhooks_update",
-      "goMcp": "clockify_webhooks_update",
       "cli": null,
       "overrideReason": null,
       "parity": {
         "sdkGenerated": true,
         "tsMcpExact": true,
-        "goMcpExact": true,
         "cliExact": false,
         "curated": false
       }
@@ -3805,13 +3456,11 @@
       ],
       "tsMcp": "clockify_webhooks_delete",
       "exactOperation": "clockify_api_webhooks_delete",
-      "goMcp": "clockify_webhooks_delete",
       "cli": "webhooks delete",
       "overrideReason": null,
       "parity": {
         "sdkGenerated": true,
         "tsMcpExact": true,
-        "goMcpExact": true,
         "cliExact": true,
         "curated": false
       }
@@ -3827,13 +3476,11 @@
       ],
       "tsMcp": null,
       "exactOperation": "clockify_api_webhooks_search_logs",
-      "goMcp": null,
       "cli": null,
       "overrideReason": "Full webhook delivery-log search. clockify_webhooks_delivery_diagnose exposes status plus the latest log entry as a bounded, redacted diagnosis workflow, but not open-ended log search.",
       "parity": {
         "sdkGenerated": true,
         "tsMcpExact": false,
-        "goMcpExact": false,
         "cliExact": false,
         "curated": true
       }
@@ -3849,13 +3496,11 @@
       ],
       "tsMcp": "clockify_webhooks_delivery_diagnose",
       "exactOperation": "clockify_api_webhooks_get_webhook_event_statuses_wi_dfcec327",
-      "goMcp": null,
       "cli": null,
       "overrideReason": "The TS MCP exposes the status/latest-log endpoint as a bounded, redacted delivery-diagnosis workflow rather than the generated operationId phrase.",
       "parity": {
         "sdkGenerated": true,
         "tsMcpExact": true,
-        "goMcpExact": false,
         "cliExact": false,
         "curated": true
       }
@@ -3871,13 +3516,11 @@
       ],
       "tsMcp": null,
       "exactOperation": "clockify_api_webhooks_update_token",
-      "goMcp": null,
       "cli": null,
       "overrideReason": "No curated tool; served by the exact operation tool clockify_api_webhooks_update_token.",
       "parity": {
         "sdkGenerated": true,
         "tsMcpExact": false,
-        "goMcpExact": false,
         "cliExact": false,
         "curated": true
       }

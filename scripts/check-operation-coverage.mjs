@@ -10,7 +10,6 @@ const METRICS = {
     sdkOperationIdDerived: ["OperationId-derived SDK operations", "exact"],
     mcpOperationTools: ["MCP operation tools", "exact"],
     tsMcpExact: ["TS MCP exact operation/tool matches", "floor"],
-    goMcpExact: ["GOCLMCP exact operation/tool matches", "floor"],
     cliExact: ["CLI exact command/operation matches", "exact"],
     curated: ["Curated parity overrides", "floor"],
 };

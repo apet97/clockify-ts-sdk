@@ -4,9 +4,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { exactOperationName } from "./lib/exact-operation-name.mjs";
 import { clientPath, explicitlyNamed, namingProblems } from "./lib/operation-parity-contract.mjs";
-import { isDeepStrictEqual } from "node:util";
 import { writeFileAtomic } from "./lib/script-files.mjs";
-import { goMcpSource, withoutGoMcpProvenance } from "./lib/operation-parity-provenance.mjs";
 import { candidateTools } from "./lib/operation-parity-aliases.mjs";
 import { scanCliLeafCallSites, cliLeafByClientPath } from "./lib/operation-parity-cli.mjs";
 
@@ -14,7 +12,6 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const args = new Set(process.argv.slice(2));
 const openapiPath = path.join(root, "spec", "surface", "openapi-operations.json");
 const receiptPath = path.join(root, "output", "ts-sdk", "codegen-receipt.json");
-const goCatalogPath = path.join(root, "..", "GOCLMCP", "docs", "tool-catalog.json");
 const overridesPath = path.join(root, "spec", "surface", "operation-parity-overrides.json");
 const classificationsPath = path.join(root, "spec", "surface", "sdk-operation-naming-classifications.json");
 const jsonPath = path.join(root, "spec", "surface", "operation-parity.json");
@@ -26,14 +23,6 @@ function readJson(file) {
 function readTsMcpTools() {
     const manifest = readJson(path.join(root, "spec", "surface", "mcp-tool-manifest.json"));
     return new Set((manifest.tools ?? []).map((tool) => tool.name).filter(Boolean));
-}
-
-const goRecord = path.join(root, "spec", "surface", "go-mcp-verification.json");
-const pin = readJson(goRecord);
-const catalog = fs.existsSync(goCatalogPath) ? readJson(goCatalogPath) : undefined;
-const goSurface = goMcpSource(pin, catalog, args.has("--write"));
-if (!goSurface.catalogPresent) {
-    console.warn("GOCLMCP sibling absent. Using the tool selection verified " + goSurface.verifiedAt + ".");
 }
 
 /** One list of the overrides file, by the field that identifies an entry. */
@@ -72,7 +61,6 @@ function build({ inventory, receipt }) {
         const sdk = sdkByOperation.get(op.operationId);
         const exactOperation = exactOperationName(sdk);
         const tsMcp = Object.hasOwn(override, "tsMcp") ? override.tsMcp : inferredTsMcp;
-        const goMcp = goSurface.lookup(op.operationId, candidates, override.goMcp);
         const inferredCli = cliByClientPath.get(sdk) ?? null;
         const cli = Object.hasOwn(override, "cli") ? override.cli : inferredCli;
         return {
@@ -84,13 +72,11 @@ function build({ inventory, receipt }) {
             candidateTools: candidates,
             tsMcp,
             exactOperation,
-            goMcp,
             cli,
             overrideReason: override.reason ?? exactOnlyReason(override, tsMcp, exactOperation),
             parity: {
                 sdkGenerated: sdk !== undefined,
                 tsMcpExact: Boolean(tsMcp),
-                goMcpExact: Boolean(goMcp),
                 cliExact: Boolean(cli),
                 curated: overrides.has(op.operationId),
             },
@@ -103,24 +89,17 @@ function build({ inventory, receipt }) {
         sdkOperationIdDerived: inventory.operations.filter((op) => !explicitlyNamed(op)).length,
         mcpOperationTools: new Set(operations.map(op => op.exactOperation)).size,
         tsMcpExact: operations.filter((op) => op.parity.tsMcpExact).length,
-        goMcpExact: operations.filter((op) => op.parity.goMcpExact).length,
         cliExact: operations.filter((op) => op.parity.cliExact).length,
         curated: operations.filter((op) => op.parity.curated).length,
     };
     return {
         schemaVersion: 1,
-        purpose: "Receipt-derived operation-level parity map across generated SDK methods, TypeScript MCP tools, GOCLMCP tools, and CLI leaf commands.",
+        purpose: "Receipt-derived operation-level parity map across generated SDK methods, MCP tools, and CLI leaf commands.",
         sources: {
             openapi: "spec/surface/openapi-operations.json",
             sdkCodegenReceipt: "output/ts-sdk/codegen-receipt.json",
             sdkNamingClassifications: "spec/surface/sdk-operation-naming-classifications.json",
             tsMcp: "spec/surface/mcp-tool-manifest.json",
-            goMcp: {
-                path: "../GOCLMCP/docs/tool-catalog.json",
-                catalogPresent: goSurface.catalogPresent,
-                carriedForward: !goSurface.catalogPresent,
-                carriedFromVerifiedAt: goSurface.verifiedAt,
-            },
             cli: "cli/src/commands/*.ts (live-introspected via scripts/lib/operation-parity-cli.mjs)",
             overrides: "spec/surface/operation-parity-overrides.json",
         },
@@ -143,16 +122,6 @@ if (problems.length > 0) {
 const parity = build({ inventory, receipt });
 const expectedJson = jsonFor(parity);
 
-const selection = {
-    verifiedAt: goSurface.verifiedAt,
-    byOperation: Object.fromEntries(parity.operations.filter(op => op.goMcp).map(op => [op.operationId, op.goMcp])),
-};
-if (args.has("--write") && goSurface.catalogPresent) {
-    writeFileAtomic(goRecord, jsonFor(selection));
-} else if (!isDeepStrictEqual(selection, pin)) {
-    throw new Error("Go tool selection changed. Run make operation-parity with the current GOCLMCP catalog.");
-}
-
 if (args.has("--write")) {
     writeFileAtomic(jsonPath, expectedJson);
     console.log("wrote spec/surface/operation-parity.json");
@@ -161,7 +130,7 @@ if (args.has("--write")) {
 
 if (args.has("--check")) {
     const currentJson = fs.existsSync(jsonPath) ? fs.readFileSync(jsonPath, "utf8") : "";
-    if (withoutGoMcpProvenance(currentJson) !== withoutGoMcpProvenance(expectedJson)) {
+    if (currentJson !== expectedJson) {
         console.error("Operation parity drift: spec/surface/operation-parity.json. Run make operation-parity.");
         process.exit(1);
     }
