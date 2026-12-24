@@ -79,6 +79,7 @@ describe("clockify_approvals_list", () => {
         expect(res.isError).toBeFalsy();
         expect(captured.list).toEqual({
             workspaceId: "ws-1",
+            types: ["TIMESHEET", "EXPENSE", "TIMESHEET_AND_EXPENSE"],
             page: 1,
             "page-size": 50,
         });
@@ -100,6 +101,7 @@ describe("clockify_approvals_list", () => {
         expect(res.isError).toBeFalsy();
         expect(captured.list).toEqual({
             workspaceId: "ws-1",
+            types: ["TIMESHEET", "EXPENSE", "TIMESHEET_AND_EXPENSE"],
             page: 3,
             "page-size": 25,
             status: "PENDING",

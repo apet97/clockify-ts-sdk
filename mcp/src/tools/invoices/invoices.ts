@@ -235,7 +235,7 @@ export function registerInvoiceDocumentTools(server: McpServer, ctx: Context): v
                 "Requires invoice management access. Edit metadata and preserve untouched fields. Use clockify_invoices_update_status for status.",
             inputSchema: {
                 invoiceId: z.string().min(1),
-                clientId: z.string().min(1).optional(),
+                clientId: z.string().min(1).optional().describe("ID or name."),
                 number: z.string().min(1).optional(),
                 currency: z.string().min(1).optional(),
                 issuedDate: invoiceDateSchema.optional(),
@@ -263,6 +263,7 @@ export function registerInvoiceDocumentTools(server: McpServer, ctx: Context): v
                 const { invoiceId: _invoiceId, issuedDate, dueDate, ...fields } = args;
                 const patch: Partial<InvoiceUpdateBody> = defined({
                     ...fields,
+                    clientId: fields.clientId && await resolveClientId(ctx, fields.clientId),
                     issuedDate: issuedDate === undefined ? undefined : normaliseInvoiceDate(issuedDate),
                     dueDate: dueDate === undefined ? undefined : normaliseInvoiceDate(dueDate),
                 });

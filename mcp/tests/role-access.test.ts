@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 
 import type { Context } from "../src/client.js";
 import { stopRunningTimer } from "../src/tools/timer-stop.js";
-import { createWorkPackage, resolveUserId } from "../src/tools/workflows/resolve.js";
+import { createWorkPackage, resolveUserId, resolveUserIds } from "../src/tools/workflows/resolve.js";
 import { reviewPeriod } from "../src/tools/workflows/review.js";
 import { runWorkflow } from "../src/tools/workflows/run.js";
 import { logWork, stopWork } from "../src/tools/workflows/time-tracking.js";
@@ -368,6 +368,7 @@ describe("user names when the role cannot list users", () => {
 
         await expect(resolveUserId(ctx, "mia member")).resolves.toBe(ME.id);
         await expect(resolveUserId(ctx, "mia@example.com")).resolves.toBe(ME.id);
+        await expect(resolveUserIds(ctx, ["mia member", "mia@example.com"])).resolves.toEqual([ME.id, ME.id]);
     });
 
     it("names the switch when the name is someone else's", async () => {

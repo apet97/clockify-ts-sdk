@@ -494,6 +494,27 @@ function cleanChangeSet(changed: ChangeSet | undefined): ChangeSet | undefined {
     return Object.keys(out).length > 0 ? out : undefined;
 }
 
+/** A name that more than one record has, or that only near ones have. The tool answers with a question and changes nothing. */
+export class AmbiguousNameError extends Error {
+    constructor(readonly noun: string, readonly value: string, readonly candidates: EntityRef[], readonly question?: string) {
+        super(question ?? `multiple ${noun}s match ${JSON.stringify(value)}; provide an id`);
+        this.name = "AmbiguousNameError";
+    }
+}
+
+/** `field` is the argument that holds the name, for a task `taskId` and not a `projectId` or a title with the same text. */
+export function whichRecord(action: string, { noun, value, candidates, question }: AmbiguousNameError, args: JsonRecord): CallToolResult {
+    const kind = noun.split(" ").at(-1)!; // "category" of "expense category"
+    const holders = Object.keys(args).filter((key) => [args[key]].flat().includes(value));
+    return successResult(action, null, undefined, {
+        clarification: {
+            question: question ?? `More than one ${noun} is named ${JSON.stringify(value)}. Which one?`,
+            field: holders.find((key) => key.startsWith(kind)) ?? holders.find((key) => /Ids?$/.test(key)) ?? holders[0] ?? kind,
+            candidates,
+        },
+    });
+}
+
 export interface ToolConfig<InputArgs extends ZodRawShape = ZodRawShape> {
     title: string;
     description: string;
@@ -522,7 +543,7 @@ export function defineTool<InputArgs extends ZodRawShape = ZodRawShape>(
         server, name,
         registrationConfig(server, name, config, risk, "none"),
         async (args, extra) =>
-            invokeTool(server, extra, name, risk, recovery, () => handler(args, extra), args),
+            invokeTool(server, extra, name, risk, recovery, args, () => handler(args, extra)),
     );
     recordRegisteredTool(server, name, registered);
 }
@@ -698,7 +719,7 @@ export function defineGuardedTool<InputArgs extends ZodRawShape = ZodRawShape, P
             "preview_token",
         ),
         async (args, extra) =>
-            invokeTool(server, extra, name, risk, recovery, async () => {
+            invokeTool(server, extra, name, risk, recovery, args, async () => {
                 const guardedArgs: GuardedArgs<InputArgs> = args;
                 const transition = classifyGuardedCall<ShapeOutput<InputArgs>>(guardedArgs);
 
@@ -818,8 +839,8 @@ async function invokeTool(
     name: UnguardedToolName | GuardedToolName,
     risk: ToolRisk,
     recovery: string | RecoveryHint | RecoveryResolver | undefined,
+    args: JsonRecord,
     handler: () => CallToolResult | Promise<CallToolResult>,
-    readArgs?: JsonRecord,
 ): Promise<CallToolResult> {
     const startedAt = performance.now();
     let result: CallToolResult | undefined;
@@ -829,9 +850,9 @@ async function invokeTool(
             await authorizeToolRequest(server, name);
             result = await handler();
         } catch (err) {
-            result = errorResult(name, err, recovery);
+            result = err instanceof AmbiguousNameError ? whichRecord(name, err, args) : errorResult(name, err, recovery);
         }
-        if (readArgs && risk === "read") offerRepeatWhenRateLimited(result, name, readArgs);
+        if (risk === "read") offerRepeatWhenRateLimited(result, name, args);
         try {
             await explainForbidden(server, name, result);
         } finally {

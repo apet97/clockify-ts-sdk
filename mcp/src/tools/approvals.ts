@@ -30,6 +30,8 @@ const APPROVAL_UPDATE_STATES = [
 ] as const satisfies readonly ClockifyApi.ApprovalRequestState[];
 const APPROVAL_SELF_TYPES = ["TIMESHEET", "EXPENSE"] as const;
 const APPROVAL_OTHER_TYPES = ["TIMESHEET", "EXPENSE", "TIMESHEET_AND_EXPENSE"] as const;
+/** Without `types`, Clockify leaves out the requests for expenses alone (live-approval-details.json rows 23 and 85). */
+const EVERY_TYPE = { types: [...APPROVAL_OTHER_TYPES] };
 const APPROVAL_LIST_STATES = [
     "PENDING",
     "APPROVED",
@@ -39,7 +41,7 @@ const APPROVAL_LIST_STATES = [
 /** Whose period it is, for the person who confirms: an ID says nothing to them. Nothing when the newest 200 requests do not have it. */
 async function requestInWords(ctx: Context, approvalRequestId: string) {
     try {
-        const rows = await ctx.client.approvals.list({ workspaceId: ctx.workspaceId, page: 1, "page-size": 200 });
+        const rows = await ctx.client.approvals.list({ workspaceId: ctx.workspaceId, ...EVERY_TYPE, page: 1, "page-size": 200 });
         const found = rows.map((row) => row.approvalRequest).find((request) => request?.id === approvalRequestId);
         return found && { person: found.owner?.userName, ...found.dateRange, status: found.status?.state };
     } catch {
@@ -53,7 +55,7 @@ export function registerApprovalsTools(server: McpServer, ctx: Context): void {
         "clockify_approvals_list",
         {
             title: "List approval requests",
-            description: "List timesheet approval requests in the workspace.",
+            description: "List approval requests in the workspace.",
             inputSchema: {
                 status: z.enum(APPROVAL_LIST_STATES).optional(),
                 page: zNumberLike(z.number().int().min(1).default(1)).optional(),
@@ -64,6 +66,7 @@ export function registerApprovalsTools(server: McpServer, ctx: Context): void {
         async (args) => {
             const req: ClockifyApi.ListApprovalsRequest = {
                 workspaceId: ctx.workspaceId,
+                ...EVERY_TYPE,
                 page: args.page ?? 1,
                 "page-size": args.pageSize ?? DEFAULT_PAGE_SIZE,
             };
@@ -261,7 +264,7 @@ export function registerApprovalsTools(server: McpServer, ctx: Context): void {
             description:
                 "Submit an approval request on behalf of another workspace user for an explicit type. TIMESHEET_AND_EXPENSE submits both in one call and is accepted only on this tool.",
             inputSchema: {
-                userId: z.string().min(1).describe("ID, name or email of the person."),
+                userId: z.string().min(1).describe("ID, name or email."),
                 type: z.enum(APPROVAL_OTHER_TYPES),
                 period: z.enum(APPROVAL_PERIODS).optional(),
                 periodStart: z

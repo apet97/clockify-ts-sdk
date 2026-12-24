@@ -202,11 +202,19 @@ describe("clockify_shared_reports_view", () => {
     );
 
     it("gives a report as CSV text", async () => {
-        const csv = "Project,Duration (h)\nWebsite,01:30:00\n", view = vi.fn(async () => new Response(csv));
+        const csv = "Project,Duration (h)\nWebsite,01:30:00\n", view = vi.fn(async () => getBinaryResponse(new Response(csv)));
         const client = await connect({ workspaceId: "ws-1", client: { sharedReports: { view } } } as never);
         const res = await client.callTool({ name: "clockify_shared_reports_view", arguments: { shared_report_id: REPORT_ID, export_type: "CSV" } });
         expect(envelope(res).data).toBe(csv);
         expect(view).toHaveBeenCalledWith({ sharedReportId: REPORT_ID, exportType: "CSV" });
+    });
+
+    it("stops a CSV over 1 MiB and says how to get it", async () => {
+        const view = async () => getBinaryResponse(new Response("Website,01:30:00\n".repeat(100_000)));
+        const client = await connect({ workspaceId: "ws-1", client: { sharedReports: { view } } } as never);
+        const res = await client.callTool({ name: "clockify_shared_reports_view", arguments: { shared_report_id: REPORT_ID, export_type: "CSV" } });
+        expect(res.isError).toBe(true);
+        expect(JSON.stringify(res)).toMatch(/1048576 bytes.*clk115 shared-reports view/);
     });
 
     it("rejects an empty shared_report_id at the schema boundary", async () => {

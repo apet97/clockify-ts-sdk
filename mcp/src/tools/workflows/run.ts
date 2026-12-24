@@ -1,13 +1,14 @@
 import { recoveryForCode, type ClockifyErrorCode } from "@apet97/clockify115-sdk/error-codes";
 
 import {
+    AmbiguousNameError,
     errorResult,
     type RecoveryHint,
     type RecoveryResolver,
-    successResult,
+    whichRecord,
 } from "../../result.js";
 
-import { AmbiguousNameError, defaultRecovery } from "./resolve.js";
+import { defaultRecovery } from "./resolve.js";
 import type { AnyRecord } from "./types.js";
 
 const CODES_WITH_THEIR_OWN_STEP: ReadonlySet<ClockifyErrorCode> = new Set([
@@ -27,15 +28,7 @@ export async function runWorkflow<T>(
     try {
         return await fn();
     } catch (err) {
-        if (err instanceof AmbiguousNameError) {
-            return successResult(action, null, undefined, {
-                clarification: {
-                    question: err.question ?? `More than one ${err.field} is named ${JSON.stringify(err.value)}. Which one?`,
-                    field: err.field,
-                    candidates: err.candidates,
-                },
-            });
-        }
+        if (err instanceof AmbiguousNameError) return whichRecord(action, err, args);
         return errorResult(action, err, (error, code) => {
             if (CODES_WITH_THEIR_OWN_STEP.has(code)) return recoveryForCode(code);
             return typeof recovery === "function" ? recovery(error, code) : recovery;

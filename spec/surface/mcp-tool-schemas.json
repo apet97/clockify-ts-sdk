@@ -171,7 +171,7 @@
           "userId": {
             "type": "string",
             "minLength": 1,
-            "description": "ID, name or email of the person."
+            "description": "ID, name or email."
           },
           "type": {
             "type": "string",
@@ -1332,7 +1332,7 @@
           "categoryId": {
             "type": "string",
             "minLength": 1,
-            "description": "Category id (24-hex) or exact category name."
+            "description": "ID or name."
           },
           "projectId": {
             "type": "string",
@@ -1496,7 +1496,7 @@
           "categoryId": {
             "type": "string",
             "minLength": 1,
-            "description": "Category id (24-hex) or exact category name."
+            "description": "ID or name."
           },
           "date": {
             "type": "string",
@@ -2665,6 +2665,7 @@
             "minLength": 1
           },
           "clientId": {
+            "description": "ID or name.",
             "type": "string",
             "minLength": 1
           },
@@ -7586,6 +7587,7 @@
             ]
           },
           "assigneeIds": {
+            "description": "IDs or names.",
             "type": "array",
             "items": {
               "type": "string"

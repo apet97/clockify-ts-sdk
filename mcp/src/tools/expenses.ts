@@ -11,6 +11,7 @@ import { z } from "zod";
 import { DEFAULT_PAGE_SIZE, MAX_PAGE_SIZE, zNumberLike, zPageSize } from "../arg-shapes.js";
 import type { Context } from "../client.js";
 import { checkedWrite, deleteAfterUpdateError, dispatchedWrite, defineGuardedTool, defineTool, entityId, replacedFields, successResult, unchangedSincePreview, writeReceipt } from "../result.js";
+import { GuidedError } from "../workspace-diagnostics.js";
 
 import { expenseFlagWarnings } from "./billable.js";
 import { pageWithMeta } from "./paging.js";
@@ -38,7 +39,7 @@ export const expenseAmount = zNumberLike(
 
 const expenseAmountAndCategory = {
     amount: expenseAmount,
-    categoryId: z.string().min(1).describe("Category id (24-hex) or exact category name."),
+    categoryId: z.string().min(1).describe("ID or name."),
 };
 
 export function totalUnitOf(rows: ReadonlyArray<{ total?: unknown } | null | undefined>): { totalUnit?: "minor" } {
@@ -57,7 +58,15 @@ async function currentUserId(ctx: Context): Promise<string> {
 /** The project and the task of an expense, with the ID in the place of a name. */
 async function expenseWork(ctx: Context, asked: { projectId?: string | undefined; taskId?: string | undefined }) {
     const projectId = asked.projectId && await resolveProjectId(ctx, asked.projectId);
-    const taskId = asked.taskId && (looksLikeClockifyId(asked.taskId) ? asked.taskId : await resolveTaskId(ctx, projectId ?? "", asked.taskId));
+    let { taskId } = asked;
+    if (taskId && !looksLikeClockifyId(taskId)) {
+        if (!projectId) {
+            throw new GuidedError("invalid_request", "projectId is required to find a task by its name", {
+                hint: "Pass projectId, the ID or name of the project of the task, or the ID of the task. clockify_expenses_get gives the project of the expense.", retryable: false,
+            });
+        }
+        taskId = await resolveTaskId(ctx, projectId, taskId);
+    }
     return { ...(projectId && { projectId }), ...(taskId && { taskId }) };
 }
 

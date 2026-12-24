@@ -5,11 +5,11 @@ import { classifyWriteOutcome, type WriteOutcomeClassification } from "@apet97/c
 import { IntentResolutionError, readProjectTasks, resolveIntentRef, similarRecords, type IntentLookup, type ResolvedIntentRef } from "@apet97/clockify115-sdk/intents";
 import { iterAll, RepeatedPageError } from "@apet97/clockify115-sdk/iter";
 import { type ClockifyApi } from "@apet97/clockify115-sdk/requests";
-import { matchByName } from "@apet97/clockify115-sdk/resolve";
+import { looksLikeClockifyId, matchByName } from "@apet97/clockify115-sdk/resolve";
 import { clientUpdate, projectUpdate, taskUpdate } from "@apet97/clockify115-sdk/updates";
 
 import { accountNow, dayIn, type CalendarContext } from "../../calendar.js";
-import { dispatchedWrite, PartialWorkflowError, replacingWrite, successResult } from "../../result.js";
+import { AmbiguousNameError, dispatchedWrite, PartialWorkflowError, replacingWrite, successResult } from "../../result.js";
 import {
     GuidedError,
     isForbidden,
@@ -19,6 +19,7 @@ import {
     userLookupRestricted,
     workspacePlan,
 } from "../../workspace-diagnostics.js";
+import { userRefHelpers } from "../user-refs.js";
 
 import { pastDay } from "./given-day.js";
 import type { AnyRecord, Bucket, ChangeSet, EntityRef, NextAction, RecoveryHint, Warning } from "./types.js";
@@ -251,7 +252,7 @@ export async function createWorkPackage(ctx: Context, args: AnyRecord) {
     const outcome = await runComposition(steps);
     if (outcome.status.kind === "failed") {
         const error = outcome.status.error;
-        if (error instanceof AmbiguousNameError && error.field === "task"
+        if (error instanceof AmbiguousNameError && error.noun === "task"
             && !outcome.created.length && !outcome.status.rollbackWarnings.length && !outcome.warnings.length) throw error;
         const head = `create_work_package failed at ${outcome.status.label}: `;
         const tail = `. ${leftBehindNote(outcome.status.rollbackWarnings)}`;
@@ -628,9 +629,10 @@ async function lookup(
             throw new AmbiguousNameError(label, value, error.candidates.map((item) => ref(label, item)));
         }
         if (error.kind === "not-found") {
-            if (allowMissing && error.candidates.length) {
-                throw new GuidedError("invalid_request", `Only archived ${label} records match this name.`, {
-                    hint: "Choose an active record by ID or use a different name.", retryable: false,
+            if (error.candidates.length) {
+                const ids = error.candidates.slice(0, LISTED_CANDIDATES).map(({ id }) => id).join(", ");
+                throw new GuidedError("not_found", `the ${label} named ${JSON.stringify(value)} is archived (${ids}), and a name finds active records only`, {
+                    hint: "Pass the ID to read it. New work needs an active record or another name.", retryable: false,
                 });
             }
             if (allowMissing) return undefined;
@@ -719,6 +721,21 @@ export function resolveUserId(ctx: Context, value: string): Promise<string> {
     return resolveId(ctx, { kind: "user", value });
 }
 
+/** The IDs of several people. With two names or more, one read of the whole list finds them; a request for each could meet the rate limit. */
+export async function resolveUserIds(ctx: Context, refs: readonly string[]): Promise<string[]> {
+    const people = refs.filter((ref) => !looksLikeClockifyId(ref)).length < 2 ? []
+        : await userRefHelpers(ctx).listUsers().catch((err: unknown) => {
+            if (isForbidden(err)) return []; // resolveUserId finds the caller without the list
+            throw err;
+        });
+    const ids: string[] = [];
+    for (const ref of refs) {
+        const match = looksLikeClockifyId(ref) ? undefined : matchByName(people, ref, { matchKeys: ["name", "email"] });
+        ids.push(match?.kind === "one" ? match.entity.id : await resolveUserId(ctx, ref));
+    }
+    return ids;
+}
+
 export async function resolveTaskAcrossProjects(ctx: Context, taskName: string): Promise<{ projectId: string; taskId: string }> {
     try {
         const task = await resolveIntentRef(ctx.client, ctx.workspaceId, { kind: "task", name: taskName });
@@ -780,21 +797,6 @@ async function tasksOfOwnEntries(ctx: Context, projectId: string, tried: string[
         tried.push("your own time entries on the project (refused)");
     }
     return [...tasks.values()];
-}
-
-export class AmbiguousNameError extends Error {
-    readonly field: string;
-    readonly value: string;
-    readonly candidates: EntityRef[];
-
-    constructor(label: string, value: string, candidates: EntityRef[], readonly question?: string) {
-        super(question ?? `multiple ${label}s match ${JSON.stringify(value)}; provide an id`);
-        this.name = "AmbiguousNameError";
-        this.field = label;
-        this.value = value;
-        this.candidates = candidates;
-        Object.setPrototypeOf(this, AmbiguousNameError.prototype);
-    }
 }
 
 function createTracker(): {

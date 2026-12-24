@@ -4,7 +4,7 @@ import { currentRecord } from "@apet97/clockify115-sdk/operations";
 import { assertSafeWebhookUrl } from "@apet97/clockify115-sdk/webhooks";
 import type { McpServer } from "@modelcontextprotocol/server";
 
-import { cancelReaderWithoutWaiting, readStreamChunk, releaseReaderLock } from "../bounded-stream.js";
+import { boundedBytes, cancelReaderWithoutWaiting, releaseReaderLock } from "../bounded-stream.js";
 import type { Context } from "../client.js";
 import { DEFAULT_BODY_LIMIT } from "../http-limits.js";
 import { confirmLine, lineToDelete, type LineRef, type PreviewedLine } from "../invoice-line.js";
@@ -163,29 +163,6 @@ function multipart(op: ExactOperation, body: unknown) {
     return form;
 }
 
-async function boundedBytes(response: Response) {
-    const reader: ReadableStreamDefaultReader<Uint8Array> | undefined = response.body?.getReader();
-    if (!reader) return Buffer.alloc(0);
-    const chunks: Uint8Array[] = [];
-    const signal = currentRequestSignal();
-    let size = 0;
-    try {
-        for (;;) {
-            const chunk = signal ? await readStreamChunk(reader, signal) : await reader.read();
-            if (chunk.done) break;
-            size += chunk.value.byteLength;
-            if (size > DEFAULT_BODY_LIMIT) {
-                cancelReaderWithoutWaiting(reader);
-                throw new Error(`Response exceeded ${DEFAULT_BODY_LIMIT} bytes (received ${size} bytes)`);
-            }
-            chunks.push(chunk.value);
-        }
-        return Buffer.concat(chunks, size);
-    } finally {
-        releaseReaderLock(reader);
-    }
-}
-
 async function execute(ctx: Context, op: ExactOperation, preview: RequestPreview) {
     const { client, baseUrl } = transport(ctx, op);
     const url = new URL(baseUrl);
@@ -245,7 +222,7 @@ function decodeWebhookResponse(bytes: Buffer): unknown {
 async function responseResult(op: ExactOperation, preview: RequestPreview, response: Response, url: URL) {
     let bytes: Buffer;
     try {
-        bytes = await boundedBytes(response);
+        bytes = await boundedBytes(response.body);
     } catch (cause) {
         throwIfRequestAborted();
         if (response.ok) throw cause;
