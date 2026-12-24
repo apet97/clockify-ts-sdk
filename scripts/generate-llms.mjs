@@ -73,14 +73,20 @@ export function render({read=path=>readFileSync(join(ROOT,path),"utf8"),list=pat
 
     for(const [,path] of [...REFERENCE,...OPTIONAL])if(!exists(path))throw new Error("llms.txt links to missing "+path);
 
-    // Examples, indexed by the SDK entry points they import.
+    // Examples, with the purpose in their row of examples/README.md and the SDK entry points they import.
+    const purposes=new Map([...read("examples/README.md").matchAll(/^\| \[?`node examples\/([\w-]+\.mjs)`(?:\]\([^)]*\))? \| (.+) \|$/gm)]
+        .map(([,name,purpose])=>[name,firstSentence(purpose)]));
     const subpaths=Object.keys(api.subpaths);
     const examples=list("examples").filter(name=>/\.mjs$/.test(name) && !/\.test\.mjs$/.test(name)).map(name=>{
         const text=read("examples/"+name);
         const used=[...text.matchAll(/from "@apet97\/clockify115-sdk(\/[\w.-]+)?"/g)].map(m=>"."+(m[1]??""));
         for(const entry of used)if(!subpaths.includes(entry))throw new Error("examples/"+name+" imports "+entry+", which the SDK does not export");
         return {name,used:[...new Set(used)].sort()};
-    }).filter(e=>e.used.length);
+    }).filter(e=>e.used.length).map(e=>{
+        const purpose=purposes.get(e.name);
+        if(!purpose)throw new Error("examples/README.md has no row for "+e.name);
+        return {...e,purpose};
+    });
 
     const addonLimit=claim("rate.addon.limit").value;
     const ms=n=>n>=1000 && n%1000===0?n/1000+" s":n+" ms";
@@ -111,7 +117,7 @@ export function render({read=path=>readFileSync(join(ROOT,path),"utf8"),list=pat
         "",
         "## Examples",
         "",
-        ...examples.map(e=>link(e.name,"examples/"+e.name,"uses "+e.used.map(u=>u==="."?"the root":"`"+u.slice(2)+"`").join(", "))),
+        ...examples.map(e=>link(e.name,"examples/"+e.name,e.purpose+" Uses "+e.used.map(u=>u==="."?"the root":"`"+u.slice(2)+"`").join(", "))),
         "",
         "## Rules an agent must follow",
         "",

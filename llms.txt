@@ -38,19 +38,19 @@ MCP hosts use `@apet97/clockify115-mcp`. Keys come from the environment or the O
 
 ## Examples
 
-- [capabilities.mjs](https://raw.githubusercontent.com/apet97/clockify-ts-sdk/main/examples/capabilities.mjs): uses the root, `capabilities`
-- [changes.mjs](https://raw.githubusercontent.com/apet97/clockify-ts-sdk/main/examples/changes.mjs): uses `changes`, `create-client`, `webhooks`
-- [domain.mjs](https://raw.githubusercontent.com/apet97/clockify-ts-sdk/main/examples/domain.mjs): uses `create-client`, `domain`
-- [emulator-changes.mjs](https://raw.githubusercontent.com/apet97/clockify-ts-sdk/main/examples/emulator-changes.mjs): uses `changes`, `create-client`
-- [emulator.mjs](https://raw.githubusercontent.com/apet97/clockify-ts-sdk/main/examples/emulator.mjs): uses `create-client`, `webhooks`
-- [entry-fields.mjs](https://raw.githubusercontent.com/apet97/clockify-ts-sdk/main/examples/entry-fields.mjs): uses the root, `domain`, `intents`
-- [intents.mjs](https://raw.githubusercontent.com/apet97/clockify-ts-sdk/main/examples/intents.mjs): uses `create-client`
-- [lock-schedules.mjs](https://raw.githubusercontent.com/apet97/clockify-ts-sdk/main/examples/lock-schedules.mjs): uses `create-client`, `intents`
-- [plan.mjs](https://raw.githubusercontent.com/apet97/clockify-ts-sdk/main/examples/plan.mjs): uses `create-client`
-- [report-measures.mjs](https://raw.githubusercontent.com/apet97/clockify-ts-sdk/main/examples/report-measures.mjs): uses `create-client`, `report-query`
-- [report-query.mjs](https://raw.githubusercontent.com/apet97/clockify-ts-sdk/main/examples/report-query.mjs): uses `create-client`, `report-query`, `reports`
-- [sync.mjs](https://raw.githubusercontent.com/apet97/clockify-ts-sdk/main/examples/sync.mjs): uses `create-client`, `sync`, `sync-sqlite`, `webhooks`
-- [twin.mjs](https://raw.githubusercontent.com/apet97/clockify-ts-sdk/main/examples/twin.mjs): uses the root
+- [capabilities.mjs](https://raw.githubusercontent.com/apet97/clockify-ts-sdk/main/examples/capabilities.mjs): Counts the known actions of the owner and a member in a redacted workspace. Uses the root, `capabilities`
+- [changes.mjs](https://raw.githubusercontent.com/apet97/clockify-ts-sdk/main/examples/changes.mjs): Checkpoints a tag count, restarts in the middle of a change log and recovers a missed removal. Uses `changes`, `create-client`, `webhooks`
+- [domain.mjs](https://raw.githubusercontent.com/apet97/clockify-ts-sdk/main/examples/domain.mjs): Checks a local work receipt and a fractional USD quote with checked IDs and elapsed seconds. Uses `create-client`, `domain`
+- [emulator-changes.mjs](https://raw.githubusercontent.com/apet97/clockify-ts-sdk/main/examples/emulator-changes.mjs): Delivers a local tag webhook, reconciles a rename and a deletion, and replays the events from SQLite, all in memory. Uses `changes`, `create-client`
+- [emulator.mjs](https://raw.githubusercontent.com/apet97/clockify-ts-sdk/main/examples/emulator.mjs): Delivers a tag event to the SDK's local webhook receiver, checks a delayed read and a required description, all in one process. Uses `create-client`, `webhooks`
+- [entry-fields.mjs](https://raw.githubusercontent.com/apet97/clockify-ts-sdk/main/examples/entry-fields.mjs): Counts local refusals and timer warnings, and checks for four roles that an explicit false checkbox survives a separate read. Uses the root, `domain`, `intents`
+- [intents.mjs](https://raw.githubusercontent.com/apet97/clockify-ts-sdk/main/examples/intents.mjs): Measures a two-hour shift across a DST change and counts project creates offline. Uses `create-client`
+- [lock-schedules.mjs](https://raw.githubusercontent.com/apet97/clockify-ts-sdk/main/examples/lock-schedules.mjs): Checks six recorded lock cutoffs in the local testkit: it counts the requests of refused writes and logs one minute at each cutoff. Uses `create-client`, `intents`
+- [plan.mjs](https://raw.githubusercontent.com/apet97/clockify-ts-sdk/main/examples/plan.mjs): Opens a saved plan again and counts skipped, remaining and total creates. Uses `create-client`
+- [report-measures.mjs](https://raw.githubusercontent.com/apet97/clockify-ts-sdk/main/examples/report-measures.mjs): Compares earned, cost, profit and rounded totals with the recorded entries, by replay only. Uses `create-client`, `report-query`
+- [report-query.mjs](https://raw.githubusercontent.com/apet97/clockify-ts-sdk/main/examples/report-query.mjs): Replays three pages and compares all three report types with five recorded entries. Uses `create-client`, `report-query`, `reports`
+- [sync.mjs](https://raw.githubusercontent.com/apet97/clockify-ts-sdk/main/examples/sync.mjs): Keeps a SQLite copy of the tags: it counts the writes of a repeated webhook and repairs a deletion that no webhook reported. Uses `create-client`, `sync`, `sync-sqlite`, `webhooks`
+- [twin.mjs](https://raw.githubusercontent.com/apet97/clockify-ts-sdk/main/examples/twin.mjs): Points the SDK quickstart at the twin, the testkit's in-memory emulator: it lists projects and creates an entry. Uses the root
 
 ## Rules an agent must follow
 
