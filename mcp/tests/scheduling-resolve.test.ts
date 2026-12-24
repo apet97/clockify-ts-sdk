@@ -80,8 +80,8 @@ describe("scheduling assignments resolve NAME -> id", () => {
             arguments: {
                 userId: "Alice",
                 projectId: "Apollo",
-                start: "2026-06-01",
-                end: "2026-06-07",
+                start: "2026-06-01T00:00:00Z",
+                end: "2026-06-07T00:00:00Z",
                 hoursPerDay: 8,
             },
         });
@@ -104,8 +104,8 @@ describe("scheduling assignments resolve NAME -> id", () => {
             arguments: {
                 userId: "Alice",
                 projectId: "Nonexistent",
-                start: "2026-06-01",
-                end: "2026-06-07",
+                start: "2026-06-01T00:00:00Z",
+                end: "2026-06-07T00:00:00Z",
                 hoursPerDay: 8,
             },
         });
@@ -124,8 +124,8 @@ describe("scheduling assignments resolve NAME -> id", () => {
             arguments: {
                 userId: "Sam",
                 projectId: "Apollo",
-                start: "2026-06-01",
-                end: "2026-06-07",
+                start: "2026-06-01T00:00:00Z",
+                end: "2026-06-07T00:00:00Z",
                 hoursPerDay: 8,
             },
         });
@@ -144,8 +144,8 @@ describe("scheduling assignments resolve NAME -> id", () => {
             arguments: {
                 userId: ALICE,
                 projectId: PROJ,
-                start: "2026-06-01",
-                end: "2026-06-07",
+                start: "2026-06-01T00:00:00Z",
+                end: "2026-06-07T00:00:00Z",
                 hoursPerDay: 8,
             },
         });
@@ -167,7 +167,7 @@ describe("scheduling assignments resolve NAME -> id", () => {
         const client = await connect(ctx);
         const result = await callGuarded(client, {
             name: "clockify_scheduling_assignments_create",
-            arguments: { userId: ALICE, projectId: PROJ, start: "2026-06-01", end: "2026-06-07", hoursPerDay: 8 },
+            arguments: { userId: ALICE, projectId: PROJ, start: "2026-06-01T00:00:00Z", end: "2026-06-07T00:00:00Z", hoursPerDay: 8 },
         });
         expect(envelope(result)).toMatchObject({ ok: true, clarification: { field: "userId" } });
         expect(captured.createRecurring).toBeUndefined();
@@ -180,7 +180,7 @@ describe("scheduling assignments resolve NAME -> id", () => {
         const client = await connect(ctx);
         const result = await callGuarded(client, {
             name: "clockify_scheduling_assignments_create",
-            arguments: { userId: "Alice", projectId: "Apollo", start: "2026-06-01", end: "2026-06-07", hoursPerDay: 8 },
+            arguments: { userId: "Alice", projectId: "Apollo", start: "2026-06-01T00:00:00Z", end: "2026-06-07T00:00:00Z", hoursPerDay: 8 },
         });
         expect(envelope(result)).toMatchObject({ ok: true, clarification: { field: "projectId" } });
         expect(captured.createRecurring).toBeUndefined();
@@ -198,7 +198,7 @@ describe("scheduling assignments resolve NAME -> id", () => {
         const client = await connect(ctx);
         const result = await callGuarded(client, {
             name: "clockify_scheduling_assignments_create",
-            arguments: { userId: "Alice", projectId: "Apollo", start: "2026-06-01", end: "2026-06-07", hoursPerDay: 8 },
+            arguments: { userId: "Alice", projectId: "Apollo", start: "2026-06-01T00:00:00Z", end: "2026-06-07T00:00:00Z", hoursPerDay: 8 },
         });
         expect(envelope(result)).toMatchObject({ ok: false, error: { message: expect.stringContaining("incomplete") } });
         expect(captured.createRecurring).toBeUndefined();
@@ -212,8 +212,8 @@ describe("scheduling assignments resolve NAME -> id", () => {
             arguments: {
                 userId: "Alice",
                 projectId: "Apollo",
-                start: "2026-06-01",
-                end: "2026-06-07",
+                start: "2026-06-01T00:00:00Z",
+                end: "2026-06-07T00:00:00Z",
                 hoursPerDay: 8,
                 published: true,
             },
@@ -222,8 +222,8 @@ describe("scheduling assignments resolve NAME -> id", () => {
         expect(envelope(res)).toMatchObject({ data: [{ published: true }], meta: { published: true } });
         expect(captured.publish).toEqual({
             workspaceId: "ws-1",
-            start: "2026-06-01",
-            end: "2026-06-07",
+            start: "2026-06-01T00:00:00Z",
+            end: "2026-06-07T00:00:00Z",
             userFilter: { contains: "CONTAINS", ids: [ALICE] },
         });
     });
@@ -236,8 +236,8 @@ describe("scheduling assignments resolve NAME -> id", () => {
             arguments: {
                 userId: "Alice",
                 projectId: "Apollo",
-                start: "2026-06-01",
-                end: "2026-06-07",
+                start: "2026-06-01T00:00:00Z",
+                end: "2026-06-07T00:00:00Z",
                 hoursPerDay: 8,
             },
         });
@@ -270,8 +270,8 @@ describe("scheduling assignments resolve NAME -> id", () => {
             arguments: {
                 userId: "Alice",
                 projectId: "Apollo",
-                start: "2026-06-01",
-                end: "2026-06-07",
+                start: "2026-06-01T00:00:00Z",
+                end: "2026-06-07T00:00:00Z",
                 hoursPerDay: 8,
             },
         });
@@ -300,8 +300,8 @@ describe("scheduling assignments resolve NAME -> id", () => {
             const res = await callGuarded(client, {
                 name: "clockify_scheduling_assignments_create",
                 arguments: {
-                    userId: "Alice", projectId: "Apollo", start: "2000-01-01",
-                    end: "2000-01-02", hoursPerDay: 8, published: true,
+                    userId: "Alice", projectId: "Apollo", start: "2000-01-01T00:00:00Z",
+                    end: "2000-01-02T00:00:00Z", hoursPerDay: 8, published: true,
                 },
             });
             expect(reads).toBe(1);
@@ -328,7 +328,7 @@ describe("scheduling assignments resolve NAME -> id", () => {
                 ? { user_id: ALICE, project_id: PROJ, hours_per_day: 8 }
                 : { userId: ALICE, projectId: PROJ, hoursPerDay: 8 };
             const result = await callGuarded(client, {
-                name, arguments: { ...args, start: "2000-01-01", end: "2000-01-02" },
+                name, arguments: { ...args, start: "2000-01-01T00:00:00Z", end: "2000-01-02T00:00:00Z" },
             });
             expect(envelope(result)).toMatchObject({
                 ok: true, changed: { created: [{ id: "one" }, { id: "two" }] },
@@ -350,8 +350,8 @@ describe("scheduling assignments resolve NAME -> id", () => {
             arguments: {
                 userId: "Alice",
                 projectId: "Apollo",
-                start: "2026-06-01",
-                end: "2026-06-07",
+                start: "2026-06-01T00:00:00Z",
+                end: "2026-06-07T00:00:00Z",
                 hoursPerDay: 8,
                 published: true,
             },

@@ -42,7 +42,7 @@ it("MCP-16 discloses the publication filter before and after a range publish", a
         scheduling: { createRecurring: async () => [{ id: created }], publish, list },
     } as unknown as Context["client"] });
     const name = "clockify_scheduling_assignments_create";
-    const scope = { start: "2026-01-05", end: "2026-01-09", userId };
+    const scope = { start: "2026-01-05T00:00:00Z", end: "2026-01-09T00:00:00Z", userId };
     const args = { ...scope, projectId, hoursPerDay: 2, published: true };
     expect(await app.call(name, { ...args, dry_run: true })).toMatchObject({
         data: { preview: { publishScope: scope, publishNotice: expect.stringMatching(/other drafts/i) } },
@@ -70,7 +70,7 @@ it("MCP-16 discloses the publication filter before and after a range publish", a
 it("MCP-16 reports the actual range for a stored preview issued before publishScope existed", async () => {
     const name = "clockify_scheduling_assignments_create";
     const confirmationTokens = new ConfirmationTokenStore();
-    const args = { userId, projectId: id(), start: "2026-01-01", end: "2026-01-02", hoursPerDay: 2, published: true };
+    const args = { userId, projectId: id(), start: "2026-01-01T00:00:00Z", end: "2026-01-02T00:00:00Z", hoursPerDay: 2, published: true };
     const { start, end, projectId, hoursPerDay } = args;
     const { confirmToken } = await confirmationTokens.issue({ toolName: name, workspaceId, risk: "business_write", businessArgs: args }, {
         action: "create", entity: "scheduling_assignment",

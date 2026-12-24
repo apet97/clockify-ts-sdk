@@ -303,6 +303,18 @@ describe("a day in words, said on Wednesday 23 December 2026", () => {
         expect(answer).toMatchObject({ isError: true });
         expect(answer.text).toContain('"invalid_request"');
     });
+
+    // These tools ask for a date or an instant, and take no words.
+    it.each(["tomorrow", "2027-02-30T00:00:00Z"])("gives no preview of the tools for exact records with the date %s", async (day) => {
+        const { client, workspaceId, twin, call, plan, invoice } = await wednesday();
+        const projectId = (await client.projects.create({ workspaceId, name: "Shop" })).id, period = { start: day, end: "2027-03-02T00:00:00Z" };
+        const invoiceId = (await client.invoices.create({ workspaceId, clientId: invoice.client_id, number: "1", currency: "USD", issuedDate: "2026-12-01T00:00:00Z", dueDate: "2026-12-20T00:00:00Z" })).id;
+        for (const [tool, args] of [
+            ["clockify_scheduling_assignments_create", { userId: plan.user_id, projectId, hoursPerDay: 4, ...period }], ["clockify_scheduling_publish", period],
+            ["clockify_invoices_payments_create", { invoiceId, amount: 100, paymentDate: day }],
+        ] as const) expect(await call(tool, { ...args, dry_run: true }), tool).toMatchObject({ isError: true, text: expect.stringContaining("invalid_request") as string });
+        expect(twin.state.assignments).toEqual([]);
+    });
 });
 
 describe("invoices", () => {

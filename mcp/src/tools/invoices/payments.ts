@@ -8,6 +8,7 @@ import { dayBound, DEFAULT_PAGE_SIZE, zNumberLike, zPageSize } from "../../arg-s
 import type { Context } from "../../client.js";
 import { dispatchedWrite, defineGuardedTool, defineTool, successResult, writeReceipt } from "../../result.js";
 import { collectPagedList, pageMeta } from "../paging.js";
+import { instantMs } from "../worked-interval.js";
 
 import { INVOICE_WITH_ITEMS_UNITS, PAYMENT_UNITS } from "./units.js";
 
@@ -90,16 +91,19 @@ export function registerInvoicePaymentTools(server: McpServer, ctx: Context): vo
             },
         },
         {
-            preview: (args) =>
-                ({
+            preview: (args) => {
+                const paymentDate = args.paymentDate === undefined ? `${new Date().toISOString().slice(0, 19)}Z` : dayBound(args.paymentDate);
+                instantMs("paymentDate", paymentDate);
+                return {
                     workspaceId: ctx.workspaceId,
                     invoiceId: args.invoiceId,
                     body: {
                         amount: args.amount,
-                        paymentDate: args.paymentDate === undefined ? `${new Date().toISOString().slice(0, 19)}Z` : dayBound(args.paymentDate),
+                        paymentDate,
                         ...(args.note !== undefined ? { note: args.note } : {}),
                     },
-                }) satisfies ClockifyApi.AddInvoicePaymentRequest,
+                } satisfies ClockifyApi.AddInvoicePaymentRequest;
+            },
             execute: async (request) => {
                 const before = new Set((await listPayments(ctx, request.invoiceId)).map(row => row.id));
                 const invoice = await dispatchedWrite(() => ctx.client.invoicePayments.create(request));
