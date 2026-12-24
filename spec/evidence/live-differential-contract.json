@@ -6,7 +6,7 @@
         "checker": "scripts/live/check-live-differential.mjs",
         "credentialed": true,
         "inAggregateGates": false,
-        "reason": "Requires sandbox credentials and network, so it must stay out of contract-gates, perfect-fast, and perfect-full, all of which are offline and deterministic. Run it alongside perfect-live."
+        "reason": "Requires sandbox credentials and network, so it must stay out of contract-gates and verify:full, which are offline and deterministic. Run it alongside perfect-live."
     },
     "sources": {
         "correctedOpenApi": "spec/corrected/clockify.corrected.openapi.yaml",

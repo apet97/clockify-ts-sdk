@@ -1,4 +1,4 @@
-.PHONY: help perfect-fast perfect-full contract-gates model-gates release-proof formal-verify formal-anchors \
+.PHONY: help contract-gates model-gates release-proof formal-verify formal-anchors \
 	perfect-live live-differential live-harness-tests \
 	mcp-remote-proof mcp-remote-live-proof mcp-container-service-proof \
 	lint pack-snapshot pack-snapshot-check pack-smoke mcpb mcpb-validate mcpb-smoke \
@@ -28,8 +28,6 @@ help:
 	'  make contract-gates   Offline API-truth, package, security, release-workflow and doc checks (CI).' \
 	'  make model-gates      Behaviour model links, generated-output drift, spec corrections and the trap registry (part of contract-gates).' \
 	'  make release-proof    breaking-typecheck, operation coverage, published-surface diff.' \
-	'  make perfect-fast     scripts/verify.mjs fast: codegen, build, lint, type-check, tests, pack snapshot, perf.' \
-	'  make perfect-full     contract-gates + release-proof + scripts/verify.mjs full.' \
 	'  make formal-verify    TLA+ models: formal/sync.test.mjs, then formal/verify.mjs.' \
 	'' \
 	'Local loopback measurements of the built SDK (scripts/qualification/README.md):' \
@@ -46,11 +44,6 @@ help:
 	'  make mcp-tool-schemas  error-docs  troubleshooting  readme-tables  llms' \
 	'' \
 	'Every leaf target is listed in .PHONY above.'
-
-perfect-fast:
-	node scripts/verify.mjs fast
-perfect-full: contract-gates release-proof
-	node scripts/verify.mjs full
 
 contract-gates: \
 	model-gates generated-edit-check openapi-lint pagination-coverage service-routing-matrix \
@@ -341,7 +334,7 @@ changelog-drift:
 	node scripts/check-changelog-entry.mjs
 
 ci-contract:
-	node --test scripts/release-workflow-rules.test.mjs scripts/lib/verify-plan.test.mjs scripts/ship.test.mjs \
+	node --test scripts/release-workflow-rules.test.mjs scripts/ship.test.mjs \
 		scripts/verify-quick.test.mjs scripts/test-targets.test.mjs scripts/check-scripts-spaced-path.test.mjs \
 		scripts/lib/script-files.test.mjs scripts/mcpb-artifacts.test.mjs
 
