@@ -194,6 +194,18 @@ describe("Reports MCP App resource", () => {
             expect(html).toContain("Clockify Reports Ledger");
             expect(html).not.toContain("__REPORTS_APP_");
             expect(await readFile(runtimeModule, "utf8")).toBe("runtime sentinel\n");
+
+            const notices = await readFile(
+                join(fixtureDirectory, "dist", "apps", "THIRD_PARTY_NOTICES.txt"),
+                "utf8",
+            );
+            for (const name of ["@modelcontextprotocol/ext-apps", "zod", "content-type"]) {
+                expect(notices).toContain(name);
+                const license = join(fixtureDirectory, "node_modules", name, "LICENSE");
+                expect(notices).toContain((await readFile(license, "utf8")).trim());
+            }
+            expect(notices).toContain("@cfworker/json-schema");
+            expect(notices).toContain("Copyright (c) 2020 Jeremy Danyow");
         } finally {
             await rm(fixtureDirectory, { recursive: true, force: true });
         }

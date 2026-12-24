@@ -1,4 +1,4 @@
-import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import { copyFile, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -19,7 +19,6 @@ const [template, styles, browserBuild, htmlBuild] = await Promise.all([
         platform: "browser",
         target: "es2022",
         write: false,
-        legalComments: "none",
         minify: true,
     }),
     build({
@@ -55,4 +54,8 @@ await writeFile(
     join(outputDirectory, "reports-dashboard.html"),
     buildReportsAppHtml({ template, styles, script }),
     "utf8",
+);
+await copyFile(
+    join(sourceDirectory, "THIRD_PARTY_NOTICES.txt"),
+    join(outputDirectory, "THIRD_PARTY_NOTICES.txt"),
 );

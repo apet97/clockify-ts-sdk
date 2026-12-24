@@ -27,6 +27,7 @@ import {
     validateMcpbLocalDistFiles,
     validateSpdxDocument,
     validateStagedVersions,
+    withCompiledInPackage,
 } from "./mcpb-artifacts.mjs";
 import { evaluateAuditCommand } from "./lib/npm-audit-exceptions.mjs";
 
@@ -228,11 +229,12 @@ try {
     if (sbom.status !== 0 || sbom.signal !== null || sbom.error !== undefined || sbom.value === undefined) {
         fail("npm sbom failed or returned invalid JSON for the staged production install");
     }
-    validateSpdxDocument(sbom.value, version);
-    if (JSON.stringify(sbom.value).includes(stageRoot)) {
+    const spdxDocument = withCompiledInPackage(sbom.value, rootLock);
+    validateSpdxDocument(spdxDocument, version);
+    if (JSON.stringify(spdxDocument).includes(stageRoot)) {
         fail("generated SPDX document contains the temporary staging path");
     }
-    writeFileSync(artifacts.sbom, `${JSON.stringify(sbom.value, null, 2)}\n`, { mode: 0o600 });
+    writeFileSync(artifacts.sbom, `${JSON.stringify(spdxDocument, null, 2)}\n`, { mode: 0o600 });
 
     rmSync(lockPath, { force: true });
     pruneProductionTree(bundleDir);

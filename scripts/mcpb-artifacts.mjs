@@ -63,6 +63,7 @@ export const MCPB_REMOTE_DIST_ENTRIES = Object.freeze(
 );
 export const MCPB_REQUIRED_DIST_FILES = Object.freeze([
     ...LOCAL_DIST_MODULES.map((name) => name + ".js"),
+    "apps/THIRD_PARTY_NOTICES.txt",
     "apps/report-app/resource.js",
     "apps/reports-dashboard.html",
     "exact/catalog.js",
@@ -308,6 +309,50 @@ export function validateSpdxDocument(document, version) {
     if (rootPackage == null || typeof rootPackage.SPDXID !== "string") {
         throw new Error(`SPDX document is missing clockify115-mcp ${version}`);
     }
+    const compiledIn = document.packages.find((pkg) => pkg.name === COMPILED_IN_PACKAGE);
+    const contained = document.relationships?.some(
+        (relationship) =>
+            relationship.spdxElementId === rootPackage.SPDXID &&
+            relationship.relationshipType === "CONTAINS" &&
+            relationship.relatedSpdxElement === compiledIn?.SPDXID,
+    );
+    if (compiledIn === undefined || !contained) {
+        throw new Error(`SPDX document does not say that the bundle contains ${COMPILED_IN_PACKAGE}`);
+    }
+}
+
+// npm sbom lists only production dependencies. This development dependency is compiled into reports-dashboard.html.
+const COMPILED_IN_PACKAGE = "@modelcontextprotocol/ext-apps";
+
+export function withCompiledInPackage(document, rootLock) {
+    const { version, resolved, license } = rootLock.packages[`node_modules/${COMPILED_IN_PACKAGE}`];
+    const SPDXID = `SPDXRef-Package-modelcontextprotocol.ext-apps-${version}`;
+    const rootPackage = document.packages.find((pkg) => pkg.name === "clockify115-mcp");
+    return {
+        ...document,
+        packages: [
+            ...document.packages,
+            {
+                name: COMPILED_IN_PACKAGE,
+                SPDXID,
+                versionInfo: version,
+                downloadLocation: resolved,
+                filesAnalyzed: false,
+                licenseDeclared: license,
+                externalRefs: [
+                    {
+                        referenceCategory: "PACKAGE-MANAGER",
+                        referenceType: "purl",
+                        referenceLocator: `pkg:npm/%40modelcontextprotocol/ext-apps@${version}`,
+                    },
+                ],
+            },
+        ],
+        relationships: [
+            ...document.relationships,
+            { spdxElementId: rootPackage.SPDXID, relatedSpdxElement: SPDXID, relationshipType: "CONTAINS" },
+        ],
+    };
 }
 
 function findLockedVersion(rootLock, name) {

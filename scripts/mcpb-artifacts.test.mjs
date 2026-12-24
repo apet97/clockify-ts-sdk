@@ -21,6 +21,7 @@ import {
     validateProtocolSurface,
     validateSpdxDocument,
     validateStagedVersions,
+    withCompiledInPackage,
     zipInfoLineIsSymlink,
 } from "./mcpb-artifacts.mjs";
 
@@ -265,6 +266,18 @@ const VALID_SPDX = {
             name: "clockify115-mcp",
             versionInfo: "0.6.0",
         },
+        {
+            SPDXID: "SPDXRef-Package-modelcontextprotocol.ext-apps-2.0.4",
+            name: "@modelcontextprotocol/ext-apps",
+            versionInfo: "2.0.4",
+        },
+    ],
+    relationships: [
+        {
+            spdxElementId: "SPDXRef-Package-clockify115-mcp",
+            relatedSpdxElement: "SPDXRef-Package-modelcontextprotocol.ext-apps-2.0.4",
+            relationshipType: "CONTAINS",
+        },
     ],
 };
 const spdxWithComment = (comment) => ({
@@ -292,6 +305,27 @@ for (const [label, mutate] of [
         assert.throws(() => validateSpdxDocument(mutate(VALID_SPDX), "0.6.0"), /SPDX/i);
     });
 }
+
+test("the SPDX document names the library that is compiled into the Reports App page", () => {
+    const fromNpm = { ...VALID_SPDX, packages: [VALID_SPDX.packages[0]], relationships: [] };
+    assert.throws(() => validateSpdxDocument(fromNpm, "0.6.0"), /contains @modelcontextprotocol\/ext-apps/);
+    assert.throws(() => validateSpdxDocument({ ...VALID_SPDX, relationships: [] }, "0.6.0"), /ext-apps/);
+    const rootLock = {
+        packages: {
+            "node_modules/@modelcontextprotocol/ext-apps": {
+                version: "2.0.4",
+                resolved: "https://registry.npmjs.org/@modelcontextprotocol/ext-apps/-/ext-apps-2.0.4.tgz",
+                license: "MIT",
+            },
+        },
+    };
+    const complete = withCompiledInPackage(fromNpm, rootLock);
+    assert.doesNotThrow(() => validateSpdxDocument(complete, "0.6.0"));
+    assert.equal(
+        complete.packages.at(-1).externalRefs[0].referenceLocator,
+        "pkg:npm/%40modelcontextprotocol/ext-apps@2.0.4",
+    );
+});
 
 test("rejects temporary build paths anywhere in SPDX metadata", () => {
     const document = spdxWithComment("built at /private/tmp/clockify115-mcpb-secret/bundle");

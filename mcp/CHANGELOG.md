@@ -54,6 +54,7 @@ All notable changes to `@apet97/clockify115-mcp` are documented here. The format
 
 ### Fixed
 
+- The package and the desktop bundle ship `dist/apps/THIRD_PARTY_NOTICES.txt` with the licences of the code compiled into the Reports App page. The bundle's SBOM names `@modelcontextprotocol/ext-apps`, so a search for a vulnerable version finds it.
 - The desktop bundle (`.mcpb`) holds the dependency versions of the repository's lockfile, with which the server is tested. The build took the newest versions of that minute, so the same commit could give another bundle, and one such bundle did not start.
 - `clockify_stop_work`, `clockify_switch_work` and `clockify_timer_stop` say what to do when Clockify refuses to stop a timer because its project was archived after the start: the timer still runs, and `clockify_fix_entry` sets another project. They gave only Clockify's sentence, and `clockify_switch_work` then tried to start the next timer.
 - `clockify_invoices_update` changes a note or a date of an invoice with two taxes, or with an item without tax, and leaves its taxes as they are. It refused most of these, and it started to charge a tax that was set but not charged. A new `tax2Percent` is charged as a new `taxPercent` is. The warning `invoice_items_taxed` comes only when the update adds a tax to the items.
