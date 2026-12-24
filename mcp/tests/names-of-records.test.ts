@@ -11,6 +11,7 @@ beforeEach(() => {
 
 const person = (number: number, name = `Person ${number}`) =>
     ({ id: number.toString(16).padStart(24, "c0"), name, email: `person${number}@example.com`, status: "ACTIVE", roles: [] });
+type Office = Awaited<ReturnType<typeof office>>;
 
 async function office(users = [person(1, "Ana Kovac")], plan = "ENTERPRISE") {
     const run = await session({ plan, seed: { users } }), { client, workspaceId } = run;
@@ -19,6 +20,46 @@ async function office(users = [person(1, "Ana Kovac")], plan = "ENTERPRISE") {
     const newTask = async (projectId: string, name: string) => (await client.tasks.create({ workspaceId, projectId, body: { name } })).id!;
     return { ...run, users, newClient, newProject, newTask };
 }
+
+const answer = async ({ call }: Office, tool: string, args: Json) =>
+    JSON.parse((await call(tool, args)).text) as { ok: boolean; clarification?: Json; error?: { code: string; message: string }; recovery?: { hint: string } };
+
+describe("a name that two records have", () => {
+    const twins = [person(1, "Ana Kovac"), person(2, "Ana Kovac")];
+
+    it.each([
+        ["clockify_member_profile_get", { userId: "Ana Kovac" }, "userId"],
+        ["clockify_tasks_create", { projectId: "Internal", name: "Copy", assigneeIds: ["Ana Kovac"] }, "assigneeIds"],
+        ["clockify_tasks_create", { projectId: "Internal", name: "Copy", assigneeIds: ["Person 3", "Ana Kovac"] }, "assigneeIds"],
+        ["clockify_approvals_submit_for_user_with_type", { userId: "Ana Kovac", type: "TIMESHEET", periodStart: "2026-12-07T00:00:00Z", dry_run: true }, "userId"],
+        ["clockify_schedule_work", { user: "Ana Kovac", project: "Internal", start: "2026-12-16", end: "2026-12-17", hours_per_day: 4, dry_run: true }, "user"],
+    ])("makes %s ask which person is meant, with their IDs", async (tool, args, field) => {
+        const run = await office([...twins, person(3)]);
+        await run.newProject("Internal");
+        expect(await answer(run, tool, args)).toMatchObject({
+            ok: true, clarification: { field, candidates: twins.map(({ id, name }) => ({ type: "user", id, name })) },
+        });
+        expect(run.sent.filter(({ path }) => !path.endsWith("/projects"))).toEqual([]);
+    });
+
+    it.each([
+        ["clockify_tasks_list", { projectId: "Website" }, "projectId"],
+        ["clockify_log_work", { project: "Website", start: "2026-12-16T08:00:00Z", end: "2026-12-16T09:00:00Z" }, "project"],
+    ])("makes %s ask which project is meant", async (tool, args, field) => {
+        const run = await office(), ids = [await run.newProject("Website", await run.newClient("Acme")), await run.newProject("Website", await run.newClient("Beta"))];
+        const { clarification } = await answer(run, tool, args);
+        expect(clarification).toMatchObject({ field });
+        expect((clarification!.candidates as { id: string }[]).map(({ id }) => id).sort()).toEqual(ids.sort());
+    });
+
+    it("names the argument that holds the name, also when another one has the same text", async () => {
+        const run = await office(), project = await run.newProject("Design");
+        await run.newTask(project, "Design");
+        await run.newTask(project, "design");
+        const { clarification } = await answer(run, "clockify_expenses_create", { projectId: "Design", taskId: "Design", categoryId: "x", amount: 1, date: "2026-12-10", dry_run: true });
+        expect(clarification).toMatchObject({ field: "taskId" });
+    });
+});
 
 it("a request for expenses alone is in the list of approvals, and its preview says whose it is", async () => {
     const run = await office(), { client, workspaceId, twin } = run;

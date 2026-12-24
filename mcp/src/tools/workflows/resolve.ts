@@ -9,7 +9,7 @@ import { matchByName } from "@apet97/clockify115-sdk/resolve";
 import { clientUpdate, projectUpdate, taskUpdate } from "@apet97/clockify115-sdk/updates";
 
 import { accountNow, dayIn, type CalendarContext } from "../../calendar.js";
-import { dispatchedWrite, PartialWorkflowError, replacingWrite, successResult } from "../../result.js";
+import { AmbiguousNameError, dispatchedWrite, PartialWorkflowError, replacingWrite, successResult } from "../../result.js";
 import {
     GuidedError,
     isForbidden,
@@ -250,7 +250,7 @@ export async function createWorkPackage(ctx: Context, args: AnyRecord) {
     const outcome = await runComposition(steps);
     if (outcome.status.kind === "failed") {
         const error = outcome.status.error;
-        if (error instanceof AmbiguousNameError && error.field === "task"
+        if (error instanceof AmbiguousNameError && error.noun === "task"
             && !outcome.created.length && !outcome.status.rollbackWarnings.length && !outcome.warnings.length) throw error;
         const head = `create_work_package failed at ${outcome.status.label}: `;
         const tail = `. ${leftBehindNote(outcome.status.rollbackWarnings)}`;
@@ -779,21 +779,6 @@ async function tasksOfOwnEntries(ctx: Context, projectId: string, tried: string[
         tried.push("your own time entries on the project (refused)");
     }
     return [...tasks.values()];
-}
-
-export class AmbiguousNameError extends Error {
-    readonly field: string;
-    readonly value: string;
-    readonly candidates: EntityRef[];
-
-    constructor(label: string, value: string, candidates: EntityRef[], readonly question?: string) {
-        super(question ?? `multiple ${label}s match ${JSON.stringify(value)}; provide an id`);
-        this.name = "AmbiguousNameError";
-        this.field = label;
-        this.value = value;
-        this.candidates = candidates;
-        Object.setPrototypeOf(this, AmbiguousNameError.prototype);
-    }
 }
 
 function createTracker(): {

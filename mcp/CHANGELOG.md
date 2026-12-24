@@ -52,6 +52,7 @@ All notable changes to `@apet97/clockify115-mcp` are documented here. The format
 ### Fixed
 
 - `clockify_scheduling_assignments_update` moves an assignment to dates that do not touch its present ones. It refused that and asked for steps.
+- A tool asks which record is meant when two records have the name that it was given, and gives their IDs, also in the project, task, expense, invoice, member profile and approval tools. They failed with "provide an id" and no ID. `field` of the question is the argument that holds the name, such as `projectId`.
 - `clockify_approvals_list` lists the requests for expenses alone too, and the preview of `clockify_approvals_update_state` says whose such a request is. Clockify leaves them out unless the request names every type ([`live-approval-details.json`](../spec/evidence/recordings/live-approval-details.json), rows 23 and 85), so nobody saw them.
 - `clockify_record_expense` takes a day in words, such as `yesterday`. Its preview showed the word and Clockify refused it after the confirmation.
 - The which-tool guide says that `role_access_restricted` can also mean that the role cannot make a write. It named only a failed name lookup and told the assistant to pass an ID.
