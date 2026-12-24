@@ -765,6 +765,11 @@ export function defineGuardedTool<InputArgs extends ZodRawShape = ZodRawShape, P
                             const pending = await confirmationStore(ctx).read(transition.confirmToken, scope);
                             if (pending !== undefined) return askPerson(config.title, transition.businessArgs, pending);
                         }
+                        if (answer === "decline" || answer === "cancel") {
+                            // An answer that comes after the token expired still counts: an error about the token would offer a new preview.
+                            await confirmationStore(ctx).consume(transition.confirmToken, scope).catch(() => undefined);
+                            throw notConfirmed(answer);
+                        }
                         const storedPreview = (await confirmationStore(ctx).consume(
                             transition.confirmToken,
                             scope,

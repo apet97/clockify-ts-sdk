@@ -32,10 +32,10 @@ Do not approve `clockify_tools_write` permanently ("don't ask again"). That appr
 
 ## Deletes ask you, in a host that can
 
-Before a delete, a role change, an invitation or another privileged write, the server asks the person through the host: it shows the record and one field to confirm. The write is sent only after a yes. After a no, or a closed question, nothing is sent and the token is used up. This is MCP form elicitation, so it works when the host declares it. Claude Code and VS Code do.
+Before a delete, a role change, an invitation or another privileged write, the server asks the person through the host: it shows the stored preview and one field to confirm. The preview has names and dates for an entry, a project, a client, a task, a plan or the demo cleanup. For some other records it has only the ID: say no, and ask the assistant for the name. The write is sent only after a yes. After a no, or a closed question, nothing is sent and the token is used up. This is MCP form elicitation, so it works when the host declares it. Claude Code and VS Code do.
 
 - **Other hosts.** The `confirm_token` alone confirms, and the host's own permission prompt is the only control. The same holds for a client of an earlier protocol than 2026-07-28 over HTTP, because stateless HTTP cannot ask it.
-- **Runs without a person.** Set `CLOCKIFY_MCP_UNATTENDED=true`. Otherwise a host that nobody answers refuses the question, and no delete goes through.
+- **Runs without a person.** Set `CLOCKIFY_MCP_UNATTENDED=true`. Otherwise nobody answers the question, and no delete goes through.
 
 [Claude Code elicitation](https://code.claude.com/docs/en/mcp#respond-to-mcp-elicitation-requests) · [VS Code MCP support](https://code.visualstudio.com/api/extension-guides/ai/mcp)
 

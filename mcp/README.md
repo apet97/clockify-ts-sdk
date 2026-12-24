@@ -346,8 +346,8 @@ effects, privileged writes and destructive writes are two calls:
    confirmation store.
 
 For a destructive or privileged write, the second call also asks the person, if the host supports MCP form elicitation: the
-server shows the record and waits for a yes. After a no or a closed question, the call answers `aborted`, nothing was sent, and
-the token is used up. A host without elicitation keeps the two calls alone. For a run without a person, set
+server shows the stored preview and waits for a yes. After a no or a closed question, the call answers `aborted`, nothing was
+sent, and the token is used up. A host without elicitation keeps the two calls alone. For a run without a person, set
 `CLOCKIFY_MCP_UNATTENDED=true`. See [which hosts can ask](../docs/mcp-host-compatibility.md#deletes-ask-you-in-a-host-that-can).
 
 Some updates replace a whole record: an invoice, a webhook, a holiday, a time-off policy, an expense category, a project's

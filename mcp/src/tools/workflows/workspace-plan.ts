@@ -10,7 +10,7 @@ import { defineGuardedTool, defineTool, InvalidToolArguments, successResult } fr
 import { authorizeToolRequest, type ToolName } from "../../tool-authorization.js";
 import { GuidedError } from "../../workspace-diagnostics.js";
 
-import { executeReviewedPlan, summarizePlan } from "./plan-result.js";
+import { executeReviewedPlan, planInWords, summarizePlan } from "./plan-result.js";
 import { planChange } from "./plan.js";
 import { runWorkflow } from "./run.js";
 
@@ -157,7 +157,7 @@ export function registerPlanTools(server: McpServer, ctx: Context): void {
         preview: async args => {
             const { plan } = await prepare(server, ctx, args.changes, true);
             verify(args, plan);
-            return { ...args, review: summarizePlan(plan) };
+            return { ...args, review: summarizePlan(plan), about: planInWords(plan) };
         },
         execute: async preview => {
             const { ws, plan } = await prepare(server, ctx, preview.changes, true);

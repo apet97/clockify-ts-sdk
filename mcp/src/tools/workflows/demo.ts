@@ -440,13 +440,24 @@ export async function demoCleanup(ctx: Context, args: AnyRecord) {
         });
     }
 
-    return {
-        prefix,
+    const counts = {
         entries: matchedEntries.length,
         projects: projects.length,
         tasks: matchedTasks.length,
         tags: tags.length,
         clients: clients.length,
+    };
+    const deletes = (kind: string, records: AnyRecord[]) => records.map((record) => ({ delete: `${kind} ${JSON.stringify(record.name)}` }));
+    return {
+        prefix,
+        ...counts,
+        about: {
+            ...counts,
+            will_delete: [ // The stored preview is sorted by name, so the counts come first.
+                ...deletes("client", clients), ...deletes("project", projects), ...deletes("task", matchedTasks), ...deletes("tag", tags),
+                ...matchedEntries.map((entry) => ({ delete: `entry ${JSON.stringify(entry.description)}, start ${entryStartOf(entry)}` })),
+            ],
+        },
         execution: {
             entries: entryPlans,
             tasks: taskPlans,

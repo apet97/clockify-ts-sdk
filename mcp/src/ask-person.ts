@@ -83,5 +83,5 @@ function inWords(args: unknown, preview: unknown): string[] {
         say(preview, "preview");
     }
     const all = [...lines];
-    return all.length > MAX_LINES ? [...all.slice(0, MAX_LINES), `and ${all.length - MAX_LINES} more fields`] : all;
+    return all.length > MAX_LINES ? [...all.slice(0, MAX_LINES), `and ${all.length - MAX_LINES} more`] : all;
 }

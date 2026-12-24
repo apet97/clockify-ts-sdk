@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { createClockifyEmulator } from "../../testkit/emulator.mjs";
 import { createContext } from "../src/client.js";
 import { createClockifyMcpHttpHandler } from "../src/http.js";
+import { ConfirmationTokenStore } from "../src/orchestration/confirmation.js";
 import { buildServer } from "../src/server.js";
 import type { ToolOutcome } from "../src/tool-observability.js";
 
@@ -37,14 +38,15 @@ async function world() {
     });
     const me = await client.users.getCurrentUser();
     writes.length = 0;
-    return { ctx, writes, entryId: entry.id!, me: me.name! };
+    return { ctx, writes, entryId: entry.id!, projectId: project.id!, me: me.name! };
 }
 
-interface HostOptions { capabilities?: Json; unattended?: boolean; tools?: string; answer?: Answer }
+interface HostOptions { capabilities?: Json; unattended?: boolean; tools?: string; answer?: Answer | (() => Answer); confirmationStore?: ConfirmationTokenStore }
 
 /** A host of the 2025 protocol over a connection. It answers each question with `answer` and keeps the texts. */
-async function host({ capabilities = { elicitation: { form: {} } }, unattended = false, tools = "full", answer = YES }: HostOptions = {}) {
+async function host({ capabilities = { elicitation: { form: {} } }, unattended = false, tools = "full", answer = YES, confirmationStore }: HostOptions = {}) {
     const { ctx, ...rest } = await world();
+    if (confirmationStore) ctx.confirmationTokens = confirmationStore;
     const outcomes: ToolOutcome[] = [];
     const server = buildServer(ctx, { discoveryEnv: { CLOCKIFY_MCP_TOOLS: tools }, unattended, toolObserver: (outcome) => { outcomes.push(outcome); } });
     const client = new Client({ name: "host", version: "1" }, { capabilities });
@@ -52,7 +54,7 @@ async function host({ capabilities = { elicitation: { form: {} } }, unattended =
     if ("elicitation" in capabilities) {
         client.setRequestHandler("elicitation/create", async ({ params }) => {
             questions.push(params.message);
-            return answer;
+            return typeof answer === "function" ? answer() : answer;
         });
     }
     const [left, right] = InMemoryTransport.createLinkedPair();
@@ -135,6 +137,50 @@ describe("a delete or a privileged write asks the person through the host", () =
         expect(writes).toEqual([]);
         expect((await confirm("clockify_entries_update", { timeEntryId: entryId, start: "2026-06-01T09:00:00Z", description: "Design" })).isError).toBe(false);
         expect(questions).toHaveLength(2);
+    });
+
+    it("names each change of a plan", async () => {
+        const { call, questions, writes, entryId, projectId } = await host({ answer: { action: "decline" } });
+        const changes = [
+            { key: "a", action: "timeEntries.delete", path: { timeEntryId: entryId } },
+            { key: "b", action: "projects.update", path: { projectId }, patch: { name: "Archive 2026" } },
+            { key: "c", action: "clients.create", body: { name: "Beta" } },
+        ];
+        const review = await call("clockify_plan_change", { changes });
+        const { plan_id } = review.envelope.data!;
+        const args = { changes, plan_id, budget: 3 };
+        const preview = await call("clockify_apply_plan", { ...args, dry_run: true });
+        expect(preview.isError, JSON.stringify(preview.envelope)).toBe(false);
+        await call("clockify_apply_plan", { ...args, confirm_token: preview.envelope.data!.confirm_token });
+        const lines = questions[0]!.split("\n");
+        expect(lines).toContain("changes: 3");
+        expect(lines).toContainEqual(expect.stringMatching(/^change: delete time_entry: description "Design\\nreview", start "2026-06-01T09:00:00Z"/));
+        expect(lines).toContain('change: update project "Website relaunch": name "Archive 2026"');
+        expect(lines).toContain('change: create client: name "Beta"');
+        expect(writes).toEqual([]);
+    });
+
+    it("names each record of the demo cleanup", async () => {
+        const { call, questions } = await host({ answer: { action: "decline" } });
+        expect((await call("clockify_demo_seed", {})).isError).toBe(false);
+        const preview = await call("clockify_demo_cleanup", { dry_run: true });
+        await call("clockify_demo_cleanup", { confirm_token: preview.envelope.data!.confirm_token });
+        const lines = questions[0]!.split("\n");
+        for (const kind of ["client", "project", "task", "tag", "entry"]) {
+            expect(lines, kind).toContainEqual(expect.stringMatching(new RegExp(`^delete: ${kind} "DEMO-`)));
+        }
+        expect(lines.join("\n")).not.toContain("more");
+    });
+
+    it("says that the person said no, also when the token expired before the answer", async () => {
+        let now = 0;
+        const { deleteEntry, writes } = await host({
+            confirmationStore: new ConfirmationTokenStore({ ttlMs: 1000, now: () => now }),
+            answer: () => { now += 2000; return { action: "decline" }; },
+        });
+        const { confirmed } = await deleteEntry();
+        expect(confirmed.envelope.error).toMatchObject({ code: "aborted", message: expect.stringMatching(/said no/) });
+        expect(writes).toEqual([]);
     });
 
     it("does not ask about a token of another call, and refuses it", async () => {
