@@ -397,7 +397,7 @@ export async function findEntryForFix(
         ...entryListBounds(window),
     };
     const matches: ClockifyApi.TimeEntry[] = [];
-    let scanned = 0;
+    let scanned = 0, cut = false;
     for await (const entry of iterAll<
         ClockifyApi.ListForUserTimeEntriesRequest,
         ClockifyApi.TimeEntry
@@ -415,14 +415,15 @@ export async function findEntryForFix(
             );
         }
         scanned++;
-        if (entryStartsIn(entry, window) && matchesEntry(entry)) {
-            matches.push(entry);
-            if (matches.length > 1) {
-                throw new Error(
-                    `expected exactly one matching entry, found at least ${matches.length}; provide entry_id`,
-                );
-            }
-        }
+        if (entryStartsIn(entry, window) && matchesEntry(entry)) matches.push(entry);
+        // The page that shows the second match is read to its end, and no other one is read for more matches.
+        cut = matches.length === LISTED_CANDIDATES || (matches.length > 1 && scanned % policy.paging.fixSize === 0);
+        if (cut) break;
+    }
+    if (matches.length > 1) {
+        throw new AmbiguousNameError("entry", exact || contains,
+            matches.map((entry) => ({ type: "entry", id: idOf(entry), name: `${entry.timeInterval.start} ${str(entry.description)}`.trim() })),
+            `More than one entry matches. Which one?${cut ? " There can be more than these: narrow the search with start_after and start_before." : ""}`, "entry_id");
     }
     if (matches.length !== 1)
         throw new Error(

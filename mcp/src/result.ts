@@ -496,20 +496,20 @@ function cleanChangeSet(changed: ChangeSet | undefined): ChangeSet | undefined {
 
 /** A name that more than one record has, or that only near ones have. The tool answers with a question and changes nothing. */
 export class AmbiguousNameError extends Error {
-    constructor(readonly noun: string, readonly value: string, readonly candidates: EntityRef[], readonly question?: string) {
+    constructor(readonly noun: string, readonly value: string, readonly candidates: EntityRef[], readonly question?: string, readonly field?: string) {
         super(question ?? `multiple ${noun}s match ${JSON.stringify(value)}; provide an id`);
         this.name = "AmbiguousNameError";
     }
 }
 
 /** `field` is the argument that holds the name, for a task `taskId` and not a `projectId` or a title with the same text. */
-export function whichRecord(action: string, { noun, value, candidates, question }: AmbiguousNameError, args: JsonRecord): CallToolResult {
+export function whichRecord(action: string, { noun, value, candidates, question, field }: AmbiguousNameError, args: JsonRecord): CallToolResult {
     const kind = noun.split(" ").at(-1)!; // "category" of "expense category"
     const holders = Object.keys(args).filter((key) => [args[key]].flat().includes(value));
     return successResult(action, null, undefined, {
         clarification: {
             question: question ?? `More than one ${noun} is named ${JSON.stringify(value)}. Which one?`,
-            field: holders.find((key) => key.startsWith(kind)) ?? holders.find((key) => /Ids?$/.test(key)) ?? holders[0] ?? kind,
+            field: field ?? holders.find((key) => key.startsWith(kind)) ?? holders.find((key) => /Ids?$/.test(key)) ?? holders[0] ?? kind,
             candidates,
         },
     });
