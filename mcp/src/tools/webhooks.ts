@@ -35,6 +35,16 @@ function projectWebhookDeliveryStatus({
     return defined({ id, webhookId, webhookLogId, status, statusCode, respondedAt, retryCount });
 }
 
+/** Clockify stops a webhook after many failures or a plan change, and leaves `enabled` true. */
+function stoppedWarning({ enabled, deliveryEnabled, planEnabled, disabledReasons }: ClockifyApi.WebhookDtoV1): { code: string; message: string }[] {
+    if (enabled !== false && deliveryEnabled !== false && planEnabled !== false && !disabledReasons?.length) return [];
+    const reasons = disabledReasons?.length ? ` (${disabledReasons.join(", ")})` : "";
+    return [{
+        code: "webhook_stopped",
+        message: `Clockify sends nothing to this webhook now${reasons}. Later events can be missing here: compare with the records themselves.`,
+    }];
+}
+
 function webhookBody(workspaceId: string, current: unknown, patch: Parameters<typeof webhookUpdate.body>[1]) {
     const merged = webhookUpdate.body(current, patch);
     return { ...merged, triggerSource: webhookTriggerSource({ workspaceId, ...merged }) };
@@ -112,6 +122,7 @@ export function registerWebhooksTools(server: McpServer, ctx: Context): void {
                 size: pageSize,
                 ...(args.status ? { statuses: args.status } : {}),
             }), { workspaceId: ctx.workspaceId, page, pageSize });
+            const stopped = stoppedWarning(await ctx.client.webhooks.get({ workspaceId: ctx.workspaceId, webhookId: args.webhookId }));
             const omittedResponseBody = items.some((item) => item.responseBody !== undefined);
             return successResult(
                 "clockify_webhooks_delivery_diagnose",
@@ -119,6 +130,7 @@ export function registerWebhooksTools(server: McpServer, ctx: Context): void {
                 { ...meta, webhookId: args.webhookId, ...(args.status ? { status: args.status } : {}) },
                 {
                     warnings: [
+                        ...stopped,
                         ...(meta.hasMore ? [{ code: "newer_deliveries_follow", message: "These are not the newest deliveries: the oldest come first, and later pages follow." }] : []),
                         ...(omittedResponseBody ? [{ message: "Webhook response bodies are omitted from MCP results for safety." }] : []),
                     ],

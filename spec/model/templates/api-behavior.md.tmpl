@@ -1102,6 +1102,9 @@ These answer 404 or 405, so the SDK has no method for them.
 | Route | Instead |
 | --- | --- |
 | Archive a project or client | `projectUpdate`, `clientUpdate` with `archived: true` |
+- After many failures Clockify stops a webhook. Then `disabledReasons` has `DELIVERY_FAILURES` and `deliveryEnabled` is
+  false, while `enabled` stays true ([recording](../spec/evidence/recordings/webhook-redelivery.json)). The number of
+  failures, and how to switch the webhook on again, are not documented.
 | Get one time-off request | `findTimeOffRequest` |
 | Get one holiday | `findHoliday` |
 | Get one custom field | `findCustomField` |

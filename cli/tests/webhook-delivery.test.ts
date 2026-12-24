@@ -576,6 +576,16 @@ describe("webhooks recover", () => {
         expect(queries).toEqual(["?page=1&size=50&statuses=FAILED"]);
     });
 
+    // The recorded state of a webhook after many failures: webhook-redelivery.json rows[0].
+    it("says that Clockify has stopped the webhook, and why", async () => {
+        pages = [[failed("d1")]];
+        expect((await run("--json", "webhooks", "recover", "hook")).err).toBe("");
+        webhook = { ...webhook, enabled: true, deliveryEnabled: false, planEnabled: true, disabledReasons: ["DELIVERY_FAILURES"] };
+        const { code, err: warned } = await run("--json", "webhooks", "recover", "hook");
+        expect(code).toBe(0);
+        expect(warned).toContain("Clockify sends nothing to this webhook now (DELIVERY_FAILURES).");
+    });
+
     it("reads every page", async () => {
         pages = [[failed("d1")], [failed("d2")], [failed("d3")]];
         const { out: text } = await run("--json", "webhooks", "recover", "hook", "--fields", "id");

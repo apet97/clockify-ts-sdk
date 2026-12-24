@@ -50,6 +50,7 @@ Each breaking change since the versions on npm (SDK 0.14.0, CLI 0.2.0, MCP 0.2.0
 | What you had | What to write now |
 |---|---|
 | A `batch` write that was `rejected` after one 429 <!-- `batch` sends a write again when Clockify refuse --> | The CLI now sends it again after Clockify's own rate limit. `rejected` means not applied. |
+| `enabled: true` in `webhooks list` for a webhook that Clockify has stopped <!-- `webhooks list` prints `enabled: false` --> | It is `false`; `disabledReasons` has the reason. |
 | `batch --on-error continue` past a 4xx <!-- `batch --on-error continue` no longer continues --> | The batch stops with `unknown`. Read the record back before you send the row again. |
 | A script that resends each `rejected` row <!-- `rejected` changed meaning in `batch` output: it --> | Send only `rejected` rows again: a 4xx is now `unknown`. If the row starts or stops a timer or deletes an invoice line, read the timer or the invoice first: the row can now change another record. |
 | CLI 0.2.0 with SDK 0.3.0 <!-- This release requires SDK 0.14.x. Install the ne --> | Install the SDK that this CLI needs as its peer. |
