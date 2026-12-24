@@ -116,6 +116,7 @@ export const registerStopCommand: Registrar = (program, services) => {
                 // For a member or a team manager Clockify drops an archived tag that the timer had already, and answers 200.
                 const dropped = Array.isArray(repaired.tagIds) || repaired.tagIds === null ? (latest.tagIds ?? []).filter((id) => !repaired.tagIds?.includes(id)) : [];
                 if (dropped.length > 0) warnings.push(`Clockify removed tags that the update sent: ${dropped.join(", ")}. For a member or a team manager it drops an archived tag.`);
+                for (const warning of warnings) printWarning(warning, output);
             }
 
             const end = new Date().toISOString();
@@ -132,7 +133,6 @@ export const registerStopCommand: Registrar = (program, services) => {
                 description: stopped.description ?? "",
                 duration: stopped.timeInterval?.duration ?? "",
             };
-            for (const warning of warnings) printWarning(warning, output);
             printReceipt(
                 {
                     ok: true,

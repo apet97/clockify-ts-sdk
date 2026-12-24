@@ -1357,8 +1357,9 @@ describe("project estimate body", () => {
     it("refuses to keep on a budget whose amount the caller cannot see", () => {
         const hidden = { ...project, timeEstimate: { ...project.timeEstimate, active: false }, budgetEstimate: { ...project.budgetEstimate, estimate: null, active: true } };
         const refusal = new UnsafeUpdateError("project", "budgetEstimate.estimate");
-        for (const patch of [{}, { budgetEstimate: { includeExpenses: false } }, { timeEstimate: { includeNonBillable: true } }]) {
-            expect(() => projectEstimateBody(hidden, patch)).toThrow(refusal);
+        for (const patch of [{}, { budgetEstimate: { includeExpenses: false } }, { timeEstimate: { includeNonBillable: true } },
+            { budgetEstimate: { ...hidden.budgetEstimate, includeExpenses: false } }]) {
+            expect(() => projectEstimateBody(hidden, patch as object)).toThrow(refusal);
         }
         const off = { ...hidden, budgetEstimate: { ...hidden.budgetEstimate, active: false } };
         expect(() => projectEstimateBody(off, { budgetEstimate: { active: true } })).toThrow(refusal);

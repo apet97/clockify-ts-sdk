@@ -164,6 +164,16 @@ describe("Reports App model normalization", () => {
         expect(model.limits.truncated).toBe(true);
     });
 
+    // Clockify gives 0 in the days of a group for time without an amount, and the time itself in the days of its children.
+    it.each([[125, "USER"], [128, "PROJECT"]] as const)("shows the hours of every day of weekly row %i", (index, group) => {
+        const recording = JSON.parse(readFileSync(new URL("../../spec/evidence/recordings/report-surface-summary-weekly.json", import.meta.url), "utf8")) as { rows: { request: { body: { dateRangeStart: string; dateRangeEnd: string } }; response: ClockifyApi.WeeklyReportResponse }[] };
+        const { request: { body: { dateRangeStart, dateRangeEnd } }, response } = recording.rows[index]!;
+        const { view } = normalizeWeeklyReport(response, { dateRangeStart, dateRangeEnd, group });
+        if (view.kind !== "weekly") throw new Error("Expected weekly view");
+        expect(view.rows).toHaveLength(5);
+        for (const { days, durationSeconds } of view.rows) expect(days.reduce((sum, day) => sum + (day.durationSeconds ?? 0), 0)).toBe(durationSeconds);
+    });
+
     it("does not positionally assign unknown or malformed day totals", () => {
         const model = normalizeWeeklyReport(
             {
