@@ -204,7 +204,7 @@ test("a request whose answer no recording shows gets 501 and changes nothing", a
 });
 
 test("a write in an approved week is refused as recorded, or it gets a 501 with the reason", async () => {
-    // role-access-matrix.json row 163 (the owner's update), 347 and 348 (a member's update and delete) and 349 (a member's new entry). No other write is recorded.
+    // live-open-approved-week.json row 55 (the owner's delete), and role-access-matrix.json row 163 (the owner's update), 347 and 348 (a member's update and delete) and 349 (a member's new entry). No other write is recorded.
     const { start, end } = past, own = id(9001), e1 = id(9100), e2 = id(9101), all = "/workspaces/" + id(1) + "/time-entries";
     const week = userId => ({ id: id(1), status: { state: "APPROVED" }, owner: { userId }, dateRange: { start: "2023-11-06T00:00:00Z", end: "2023-11-12T23:59:59Z" } });
     const text = { start, end, billable: false, description: "new" }, later = { start: "2023-11-14T09:00:00Z", end: "2023-11-14T10:00:00Z", duration: "PT1H" };
@@ -215,7 +215,7 @@ test("a write in an approved week is refused as recorded, or it gets a 501 with 
             createForUser: ["POST", list, text], move: ["PUT", all + "/" + e2, text], "move in a list": ["PUT", list, [{ id: e2, ...text }]] };
     };
     const adds = { create: ["POST", all, text], timer: ["POST", all, { start, billable: false }] };
-    const recorded = { owner: { update: 163 }, member: { update: 347, delete: 348 } }, refused = { status: 403, code: 4005, message: "Can't edit approved time entry." };
+    const matrix = "role-access-matrix.json#/rows/", recorded = { owner: { update: matrix + 163, delete: "recordings/live-open-approved-week.json#/rows/55" }, member: { update: matrix + 347, delete: matrix + 348 } }, refused = { status: 403, code: 4005, message: "Can't edit approved time entry." };
     for (const decisions of ["recorded", "model"]) for (const role of ["owner", "admin", "team_manager", "project_manager", "member"]) for (const whose of ["own", "other"]) {
         for (const name of Object.keys({ ...writes(own), ...(whose === "own" && adds) })) {
             const e = twin({ role, decisions, settings: { canManagerEditUsersTime: false } }), who = whose === "own" ? own : e.fixtures.otherUserId, what = [decisions, role, whose, name].join(" ");
@@ -229,8 +229,8 @@ test("a write in an approved week is refused as recorded, or it gets a 501 with 
             assert.deepEqual(e.state.entries, before, what);
             // A role that may not write another person's entry, or mark one as invoiced, is refused as everywhere.
             if (!["owner", "admin"].includes(role) && (whose === "other" || name === "invoiced")) assert.deepEqual([status, reply.code], [403, 501], what);
-            // The owner's update is recorded for the entry of a member, so the refusal for an own one is inferred.
-            else if (row) assert.deepEqual([{ status, ...reply }, log.source, guessed], [refused, "spec/evidence/role-access-matrix.json#/rows/" + row, role === "owner" && whose === "own"], what);
+            // The owner's update and delete are recorded for the entry of a member, so the refusal for an own one is inferred.
+            else if (row) assert.deepEqual([{ status, ...reply }, log.source, guessed], [refused, "spec/evidence/" + row, role === "owner" && whose === "own"], what);
             else assert.deepEqual([status, log.refusal?.parameter, /^No recording shows this write in an approved week\./.test(log.refusal?.reason)], [501, "seed.approvals", true], what);
         }
     }

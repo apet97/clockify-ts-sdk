@@ -393,6 +393,22 @@ test("the installation token gets the recorded answer on each operation that is 
     }
 });
 
+test("new limited users are closed to add-ons with a whole body too, and a list without names is not answered", async () => {
+    const seen = [], local = emulateAddon({ manifest: { key, scopes: ["WORKSPACE_WRITE"], components: [{ path: "/page" }] }, rateLimit: false,
+        handler: request => { seen.push(new URL(request.url).searchParams.get("auth_token")); return new Response(""); } });
+    await local.sendComponent("/page", { role: "owner" });
+    for (const token of [local.authToken, seen[0]]) {
+        const send = async body => {
+            const response = await local.fetch(local.backendUrl + root(local) + "/limited-users", { method: "POST", headers: auth(token), body: JSON.stringify(body) });
+            return [response.status, await response.json()];
+        };
+        assert.deepEqual(await send({ users: [{ name: "Kiosk person" }] }), [401, { code: 401, message: "API is not accessible." }]);
+        assert.deepEqual((await send({ users: [] }))[0], 400);
+        const [status, { parameter }] = await send({ users: [{ name: 5 }] });
+        assert.deepEqual([status, parameter], [501, "body.users"]);
+    }
+});
+
 test("all catalog operations enforce their recorded scope status before body decoding or mutation", async () => {
     const local = emulateAddon({ manifest: { key }, rateLimit: false });
     const before = structuredClone(local.state);
@@ -1236,9 +1252,9 @@ test("expense, assignment and invoice events use the stored record even for empt
     for (const key of ["subtotal", "discount", "discountAmount", "tax", "tax2", "taxAmount", "amount", "visibleZeroFields", "companyId"]) {
         assert.deepEqual(billed[key], read[key], key);
     }
-    // The form of a line in a delivery is recorded (webhook-log/records.json, step 5).
+    // The form of a line in a delivery is recorded (webhook-log/records.json, step 5). An update that begins to show the second tax puts it on the line.
     assert.deepEqual(billed.items, [{ invoiceItemId: null, order: 1, description: "Work", quantity: 150, unitPrice: 5000, entityIds: [],
-        invoiceItemEntityType: null, itemType: "Service", applyTaxes: "NONE", tax: false, tax2: false, entityType: null, amount: 7500 }]);
+        invoiceItemEntityType: null, itemType: "Service", applyTaxes: "TAX2", tax: false, tax2: false, entityType: null, amount: 7500 }]);
     assert.deepEqual(local.unrecorded().map(({ event, change }) => [event, change]), [["INVOICE_UPDATED", "invoices.update"]]);
     assert.deepEqual([billed.subtotal, billed.discountAmount, billed.amount, billed.discountPercent, billed.taxPercent], [7500, 900, 6600, 12, 7.5]);
 });

@@ -196,7 +196,7 @@ test("an import that no recording decides is not answered and adds no line", asy
     assert.deepEqual(plain.body.items.map(({ quantity, unitPrice, amount }) => [quantity, unitPrice, amount]), [[33, 3333, 1100], [300, 73, 219]]);
     for (const [name, state, body, expected] of [
         ["a rate in another currency", { entry: { hourlyRate: { amount: 3333, currency: "EUR" } } }, {}, "seed.entries"],
-        ["an invoice in another currency", { currency: "GBP" }, {}, "seed.entries"],
+        ["a rate in neither the currency of the invoice nor that of the workspace", { currency: "GBP", entry: { hourlyRate: { amount: 3333, currency: "EUR" } } }, {}, "seed.entries"],
         ["an expense for an invoice in another currency", { currency: "GBP", entries: [] }, withExpenses, "seed.expenses"],
         ["a category with a new price", { category: { priceInCents: 100 } }, withExpenses, "seed.expenseCategories"],
         ["a category with a new price, grouped", { category: { priceInCents: 100 } }, grouped, "seed.expenseCategories"],

@@ -164,14 +164,18 @@ export function entryRates(entry, ctx) {
  * which can be a stronger one (live-rates-on-entries.json row 123). A rate that came from a stronger level stays, even when that level has another
  * rate since, or none (live-rates-after-updates.json rows 69 and 78). A rate of 0 is such a new rate (live-person-rate-off.json rows 24 and 59). A rate that
  * is taken away with null or with the person changes no entry (live-rates-on-entries.json rows 135 and 140, live-person-rate-off.json rows 78 and 115).
- * No recording gives another amount to an approved entry, or a new rate to a person in the workspace or to the whole workspace. Such an entry loses the rate,
- * so that a report asks for it.
+ * The billing rate of a person in the workspace reaches the entries in the same way (live-open-person-rate.json rows 15 to 29). An approved entry keeps its
+ * rates when the project or its member gets another one, whatever includeApproved says (live-open-approved-week.json rows 18 to 53).
+ * No recording gives an approved entry a new rate of its task or of the person, or any entry a cost rate of the person or a rate of the whole workspace. Such an
+ * entry loses the rate, so that a report asks for it.
  */
 export function newRate(level, field, since, ctx, concerns) {
     const { state } = ctx, from = Date.parse(since ?? new Date(ctx.now()).toISOString().slice(0, 10));
     for (const entry of [...state.entries]) {
         if (!concerns(entry) || Date.parse(entry.timeInterval.start) < from || rateSources.get(entry[field]) < level) continue;
-        const rate = rateOf(field, entry, ctx), recorded = level < PERSON_RATE && !inApprovedWeek(entry, state);
+        const approved = inApprovedWeek(entry, state);
+        if (approved && [MEMBER_RATE, PROJECT_RATE].includes(level)) continue;
+        const rate = rateOf(field, entry, ctx), recorded = !approved && (level < PERSON_RATE || (level === PERSON_RATE && field === "hourlyRate"));
         ctx.view.writeUnlisted("entries", entry.id, { ...entry, [field]: recorded || rate?.amount === entry[field]?.amount ? rate : undefined });
     }
 }

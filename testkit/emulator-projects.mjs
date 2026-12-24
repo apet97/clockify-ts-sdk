@@ -549,11 +549,15 @@ export function estimatesAfter(project, body, state) {
         // Only the type MANUAL keeps an amount. With AUTO, and also without a type, the active estimate comes from the tasks, and Clockify drops the
         // amount of the request with status 200 (live-estimate-types.json rows 11 to 36). Without `active` it changes nothing (rows 23 to 27, 38 and 39).
         const { estimate, type = "AUTO", resetOption = null, includeNonBillable = held.timeEstimate.includeNonBillable, includeExpenses = false } = body[on], auto = type === "AUTO";
-        if (auto ? Object.keys(body[on]).some(key => !["active", "type", "estimate"].includes(key)) : type !== "MANUAL" || estimate == null) {
-            return outside("An active estimate is recorded only with the type MANUAL and an amount, or from the tasks and without another setting.", "body." + on);
+        if (auto ? Object.keys(body[on]).some(key => !["active", "type", "estimate"].includes(key)) : type !== "MANUAL") {
+            return outside("An active estimate is recorded only with the type MANUAL, or from the tasks and without another setting.", "body." + on);
         }
-        next[on] = on === "timeEstimate" ? { estimate: auto ? "PT0S" : formatDuration(seconds(estimate)), type, resetOption, active: true, includeNonBillable } :
-            { estimate: auto ? 0 : Math.trunc(estimate), type, resetOption, active: true, includeExpenses };
+        // Without an amount, or with null, the time keeps its own one and the budget becomes 0 (live-open-estimate-without-amount.json rows 13 to 26).
+        if (on === "timeEstimate" && !auto && estimate == null && held.timeEstimate.type !== "MANUAL") {
+            return outside("A time estimate without an amount is recorded only for a project that has one of the type MANUAL.", "body.timeEstimate.estimate");
+        }
+        next[on] = on === "timeEstimate" ? { estimate: auto ? "PT0S" : formatDuration(seconds(estimate ?? held.timeEstimate.estimate)), type, resetOption, active: true, includeNonBillable } :
+            { estimate: auto ? 0 : Math.trunc(estimate ?? 0), type, resetOption, active: true, includeExpenses };
     }
     for (const [key, old] of Object.entries(held).filter(([name, row]) => name !== on && row)) {
         next[key] = { ...old, active: false, resetOption: on ? old.resetOption ?? null : null };

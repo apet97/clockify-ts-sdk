@@ -37,6 +37,11 @@ function strayQuery(query, keys) {
 
 /** The filters by ID that a recorded shared report has. */
 const lists = ["projects", "users", "clients", "tasks", "tags", "userGroups", "currency"];
+/** The values in such a filter: the first of each is the recorded one. The rules of the reports check `contains`, and the status of people. */
+const statuses = { userGroups: ["ALL", "ACTIVE", "INACTIVE", "PENDING", "DECLINED"] }, statusesOf = (key) => statuses[key] ?? ["ALL", "ACTIVE", "ARCHIVED"];
+const tagPlaces = ["CONTAINS", "CONTAINS_ONLY", "DOES_NOT_CONTAIN"];
+/** The stored list of amounts. A report without amounts has the earned ones all the same (live-open-existing-reports.json row 35, live-open-shared-filter.json rows 14 and 16, held out). */
+const storedAmounts = ({ amountShown }) => [amountShown === "HIDE_AMOUNT" ? "EARNED" : amountShown ?? "EARNED"];
 /**
  * The other parts of a filter with Clockify's default. A new report stores each value as it was sent, and the default for null (live-everyday-gaps.json rows 92
  * to 167, all of a SUMMARY report).
@@ -63,11 +68,14 @@ function writeProblem(body, creating) {
     const accepted = [...bounds, "timeZone", "exportType", "amountShown", ...ids, ...sent, ...(own ? [own] : ["page", "pageSize"])];
     const other = Object.keys(filter).find((key) => !accepted.includes(key)) ?? (own && Object.keys(filter[own]).find((key) => !known[own].includes(key)));
     if (other) return ["No recording shows how Clockify stores " + other + " of a shared report. Leave it out, or give this request a reply of your own in the test.", "body.filter." + other];
-    const value = sent.find((key) => filter[key] != null && !(key === "description" ? text(filter[key]) : key === "amounts" ? isDeepStrictEqual(filter[key], [filter.amountShown ?? "EARNED"]) : sentValues[key].includes(filter[key])));
+    const value = sent.find((key) => filter[key] != null && !(key === "description" ? text(filter[key]) : key === "amounts" ? isDeepStrictEqual(filter[key], ["EARNED"]) && isDeepStrictEqual(filter[key], storedAmounts(filter)) : sentValues[key].includes(filter[key])));
     if (value) return ["No recording shows how Clockify stores this value of " + value + " in a shared report. " + (value === "description" ? "Send a text that is not empty." :
-        "Send " + (value === "amounts" ? "a list with the value of amountShown" : sentValues[value].join(" or ")) + "."), "body.filter." + value];
+        "Send " + (value === "amounts" ? "[\"EARNED\"] with amountShown EARNED or HIDE_AMOUNT, or leave it out" : sentValues[value].join(" or ")) + "."), "body.filter." + value];
     const short = lists.find((key) => filter[key] != null && !(Object.keys(filter[key]).toSorted().join() === (key === "tags" ? "containedInTimeentry," : "") + "contains,ids,status" && Array.isArray(filter[key].ids) && filter[key].ids.every(text)));
     if (short) return ["A shared report is recorded with " + short + " only as a list of ids together with contains and status" + (short === "tags" ? " and containedInTimeentry." : "."), "body.filter." + short];
+    const strange = lists.find((key) => filter[key] != null && key !== "users" && !statusesOf(key).includes(filter[key].status));
+    if (strange) return ["No recording has this status in a filter of " + strange + ". Send " + statusesOf(strange).join(", ") + ".", "body.filter." + strange + ".status"];
+    if (filter.tags && !tagPlaces.includes(filter.tags.containedInTimeentry)) return ["No recording has this value of containedInTimeentry. Send " + tagPlaces.join(", ") + ".", "body.filter.tags.containedInTimeentry"];
 }
 
 /** What Clockify refuses, undefined for an accepted request, and null with a reason (outside) for one that no recording covers. */
@@ -156,6 +164,8 @@ export function sharedReportRefusal(verb, params, { query = {}, body }, { role, 
 const kept = (part) => part ? { ...part, ids: inSetOrder(part.ids) } : null;
 /** The recorded set holds people. No recording has a filter with two projects, so their order is inferred. So is a stored part with another value or in another type than the recorded ones. */
 const inferredFilter = (filter, type) => lists.some((key) => filter[key] && key !== "users" && (filter[key].ids?.length > 1 || (key !== "projects" && type !== "SUMMARY"))) ||
+    lists.some((key) => filter[key] && (filter[key].contains !== "CONTAINS" || filter[key].status !== "ALL" || (filter[key].containedInTimeentry ?? "CONTAINS") !== "CONTAINS")) ||
+    !["EARNED", "HIDE_AMOUNT", undefined, null].includes(filter.amountShown) ||
     Object.keys(defaults).some((key) => filter[key] != null && filter[key] !== defaults[key] && (type !== "SUMMARY" || (key !== "description" && filter[key] !== recordedValues[key])));
 /**
  * The saved filter: every field, with Clockify's defaults and the time zone and formats of the author. The week starts on MONDAY (live row 13), which the
@@ -169,14 +179,17 @@ function storedFilter(body, ctx) {
         ...Object.fromEntries(Object.entries(defaults).map(([key, value]) => [key, filter[key] ?? value])),
         detailedFilter: part("detailedFilter", "DETAILED", { sortColumn: "DATE", auditFilter: null, options: { totals: "CALCULATE" } }),
         summaryFilter: part("summaryFilter", "SUMMARY", { sortColumn: "GROUP", summaryChartType: "BILLABILITY" }), weeklyFilter: part("weeklyFilter", "WEEKLY"),
-        attendanceFilter: null, exportType: "JSON_V1", amounts: [amountShown], amountShown, customFields: null, userLocale: null, timeZone: filter.timeZone ?? timeZone ?? null,
+        attendanceFilter: null, exportType: "JSON_V1", amounts: storedAmounts(filter), amountShown, customFields: null, userLocale: null, timeZone: filter.timeZone ?? timeZone ?? null,
         timeFormat: filter.timeFormat ?? timeFormat, dateFormat: filter.dateFormat ?? dateFormat,
     };
 }
 
 const given = (query, keys) => Object.fromEntries(keys.filter((key) => query[key] !== undefined).map((key) => [key, query[key]]));
-/** A filter that Clockify has read back from its store: whole seconds lose their milliseconds, and the range has a type. */
-const readBack = (filter) => filter && { ...filter, dateRangeStart: filter.dateRangeStart.replace(".000Z", "Z"), dateRangeEnd: filter.dateRangeEnd.replace(".000Z", "Z"), dateRangeType: "ABSOLUTE" };
+/**
+ * A filter that Clockify has read back from its store: whole seconds lose their milliseconds, the range has a type, and a report without amounts has none in its
+ * list (live-open-shared-filter.json rows 15 and 17, held out: no readable recording opens such a link).
+ */
+const readBack = (filter) => filter && { ...filter, ...(filter.amountShown === "HIDE_AMOUNT" && { amounts: [] }), dateRangeStart: filter.dateRangeStart.replace(".000Z", "Z"), dateRangeEnd: filter.dateRangeEnd.replace(".000Z", "Z"), dateRangeType: "ABSOLUTE" };
 /**
  * What a write and an opened link show of the report itself. Clockify keeps the people in a Java HashSet: an update answers with another order than it got
  * (reads-effect-e2-admin.json row 67, held out: no readable recording shows it), and the link of live-group-shared-report.json rows 32 and 35 has the order of their places (context.idBuckets).
@@ -305,7 +318,8 @@ function openReport(row, { query, page, headers }, ctx) {
     if (older && row.type !== "SUMMARY") return refused("With an empty exportType a link is recorded for a SUMMARY report.", "query.exportType");
     // A filter of currencies with a code in place of an ID selects nothing (live-everyday-gaps.json row 141). No recording has an ID.
     const coded = body.currency?.contains === "CONTAINS" && body.currency.ids.length > 0 && body.currency.ids.every((code) => /^[A-Z]{3}$/.test(code));
-    const asked = coded ? { ...body, currency: null, projects: { ids: [], contains: "CONTAINS", status: "ALL" } } : body;
+    // The stored list of amounts says EARNED also for a report without amounts.
+    const asked = { ...body, ...(body.amountShown === "HIDE_AMOUNT" && { amounts: null }), ...(coded && { currency: null, projects: { ids: [], contains: "CONTAINS", status: "ALL" } }) };
     const result = report({ kind: kinds[row.type], query: {}, body: asked, page, headers, older }, { ...ctx, userId: row.userId, role });
     if (typeof result === "string") return result;
     const { workspaceId } = ctx, { id, userId, type } = row, parts = Object.entries(openedParts).filter(([part]) => body[part]).map(([part, extra]) => [part, { ...body[part], ...extra }]);

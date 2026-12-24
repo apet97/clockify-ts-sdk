@@ -908,7 +908,7 @@ test("the owner reads a zero rate of a project that a member made", async () => 
 test("an estimate write stores the active estimate and keeps the other one inactive", async () => {
     // Each session in its order: the estimates in the reply to a write, or in the read after it.
     for (const [file, first, last] of [["clears-owner", 54, 81], ["reads-effect-e3-admin", 108, 110], ["input-limits", 53, 53], ["probe-project-lists", 11, 11],
-        ["live-estimate-left-out", 11, 28]]) {
+        ["live-estimate-left-out", 11, 28], ["live-open-estimate-without-amount", 11, 26]]) {
         const local = twin({ seed: { projects: [project(4, "deep-p")] } }), path = "/projects/" + id(4);
         const { rows } = JSON.parse(readFileSync(new URL("../../spec/evidence/recordings/" + file + ".json", import.meta.url), "utf8"));
         for (const [index, { method, request, response }] of rows.slice(first, last + 1).entries()) {

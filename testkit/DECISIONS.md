@@ -51,7 +51,8 @@ Every list reads its `start` and `end` as the wall-clock time of each bound's UT
 - A created entry stores these rates in the workspace default currency.
 - A workspace rate that no other rate replaces, a client in another currency, or a project cost rate while cost rates are off leaves the rates out, so a priced report names them.
 - A new rate also reaches entries that exist. `newRate()` in `emulator-people-rules.mjs` has the rule with its rows in live-rates-on-entries.json, live-rates-after-updates.json and live-rates-while-pending.json. The twin notes where each rate of an entry came from, because a new rate of the project leaves the member's own rate alone, also one that the member no longer has. A seeded rate counts as that of the first level with the same amount.
-- No recording gives a new rate to an approved entry, because a withdrawn approval stays in the workspace, or to a person in the workspace or the whole workspace, because it could change every entry there. Such an entry loses the rate, so a priced report names it.
+- An approved entry keeps its rates when the project or its member gets another one, with `includeApproved` false and true (`live-open-approved-week.json`). The billing rate of a person in the workspace reaches entries as a project rate does (`live-open-person-rate.json`).
+- No recording gives an approved entry a new rate of its task or of the person, or any entry a cost rate of the person or a rate of the whole workspace, because that could change every entry there. Such an entry loses the rate, so a priced report names it.
 
 ### Reports
 

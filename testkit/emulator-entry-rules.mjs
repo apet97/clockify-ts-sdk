@@ -101,8 +101,12 @@ function badEntry(input, ctx, created) {
         badValue(input, ctx) ?? badType(input);
 }
 
-/** The field a timer needs to stop. With the kiosk on, every recorded stop succeeds whatever fields the workspace asks for. */
-const badStop = (timer, settings) => settings.kioskEnabled === true ? undefined : missingField(timer, settings);
+/**
+ * The field a timer needs to stop. With the kiosk on, every recorded stop succeeds whatever fields the workspace asks for. A project that was archived after the
+ * start counts as none here (live-open-entries-and-projects.json rows 14 and 23, held out: no readable recording stops such a timer).
+ */
+const badStop = (timer, { state, settings }) => settings.kioskEnabled === true ? undefined :
+    missingField(find(state.projects, timer.projectId)?.archived === true ? { ...timer, projectId: null } : timer, settings);
 
 /**
  * The refusal of a list of entry IDs: a list of one leaves out the ID in its message. Clockify names the workspace or the user at random
@@ -172,8 +176,11 @@ const sealed = (entry, { role, settings }) => !administers(role) && (settings.lo
     !(Date.parse(entry.start ?? entry.timeInterval?.start) >= Date.parse(settings.lockTimeEntries)));
 
 // The recorded writes in an approved week, with their rows in role-access-matrix.json: a member can neither change nor delete an own approved entry, the owner
-// cannot change one (also capabilities-approved-entry-20261213052620101.json row 15), and a member adds a finished entry, which is judged like any other.
-const approvedRows = { member: { update: 347, delete: 348, create: 349 }, owner: { update: 163 } };
+// cannot change one (also capabilities-approved-entry-20261213052620101.json row 15) and cannot delete one, and a member adds a finished entry, which is judged
+// like any other.
+const approvedMatrix = "spec/evidence/role-access-matrix.json#/rows/", approvedRows = {
+    member: { update: approvedMatrix + 347, delete: approvedMatrix + 348, create: approvedMatrix + 349 },
+    owner: { update: approvedMatrix + 163, delete: "spec/evidence/recordings/live-open-approved-week.json#/rows/55" } };
 
 /** The answer to a write of these records when one of them is approved or lies in an approved week, and undefined otherwise. */
 function approvedWrite(verb, records, ctx) {
@@ -181,10 +188,10 @@ function approvedWrite(verb, records, ctx) {
     if (!record || (row && verb === "create" && given(record.end))) return undefined;
     // The refusals are recorded for an approved entry, and not for one that a write brings into the week.
     return row && verb !== "create" && record === records[0] && isApproved(record, state) && !sealed(record, ctx) ?
-        // The owner's update is recorded for an entry of the member.
-        { ...refusal("Can't edit approved time entry.", 403, 4005), source: "spec/evidence/role-access-matrix.json#/rows/" + row, assumed: role === "owner" && record.userId === userId } :
-        unseen("No recording shows this write in an approved week. Recorded are, without a lock, a member's update and delete of an approved entry, the owner's update of " +
-            "one, and a member's new finished entry. More cannot be measured: it needs an approval, and Clockify keeps an approved request for good.", "seed.approvals");
+        // The owner's update and delete are recorded for an entry of the member.
+        { ...refusal("Can't edit approved time entry.", 403, 4005), source: row, assumed: role === "owner" && record.userId === userId } :
+        unseen("No recording shows this write in an approved week. Recorded are, without a lock, a member's and the owner's update and delete of an approved " +
+            "entry, and a member's new finished entry. More cannot be measured: it needs an approval, and Clockify keeps an approved request for good.", "seed.approvals");
 }
 
 /** The start of the timer that a stop ends. */
@@ -282,7 +289,7 @@ function recordedRefusal({ action, params }, { body, query }, ctx) {
             if (verb === "createForUser" && wrong === noPermission) return incomplete(usableEntry(body, ctx), ctx) ??
                 unseen("An entry for a person by ID on a project that the caller may not use is recorded only where each entry needs a project.", "body.projectId");
             // A new timer first stops the running one, and is refused as that stop is (entry-rules-2026-12-22.json rows 31 to 33).
-            return wrong ?? (timer && badStop(timer, settings)) ??
+            return wrong ?? (timer && badStop(timer, ctx)) ??
                 (ownFlag && body.billable === true && find(state.projects, body.projectId)?.billable === false && !given(body.taskId) ?
                     refusal("You don't have permission to create billable time entry.") : undefined);
         }
@@ -370,7 +377,7 @@ function recordedRefusal({ action, params }, { body, query }, ctx) {
             const approved = approvedWrite(verb, [timer], ctx);
             if (approved || sealed(timer, ctx)) return approved;
             const { start } = timer.timeInterval;
-            return badStop(timer, settings) ?? (later(start, body.end) ? backward(start, body.end) : undefined);
+            return badStop(timer, ctx) ?? (later(start, body.end) ? backward(start, body.end) : undefined);
         }
     }
 }

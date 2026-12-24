@@ -362,3 +362,14 @@ test("while only administrators change the billable flag, a project manager's ex
     };
     assert.deepEqual([await answer(!project.billable), await answer(project.billable)], [[501, "role"], [201, undefined]]);
 });
+
+test("the weeks of the expense list stand in Clockify's order, which follows the dates as a Java map keeps them", async () => {
+    const { rows, send, twin } = recordedSession("live-open-expense-days"), seen = [];
+    for (const row of rows) {
+        const { body } = await send(row);
+        if (row.case === "list") seen.push([body.weeklyTotals, row.response.weeklyTotals]);
+    }
+    await twin.close();
+    assert.equal(seen.length, 2);
+    for (const [answered, recorded] of seen) assert.deepEqual(answered, recorded);
+});

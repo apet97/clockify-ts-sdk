@@ -374,7 +374,7 @@ test("the twin answers 501 for a change of state that no recording shows", async
         return response.status !== 200 ? [response.status, reply.parameter ?? reply.message] : guessed ? { guessed: reply.status.note } : reply.status.note;
     };
     for (const [from, to] of [["APPROVED", "APPROVED"], ["APPROVED", "REJECTED"], ["REJECTED", "APPROVED"], ["REJECTED", "WITHDRAWN_APPROVAL"],
-        ["WITHDRAWN_SUBMISSION", "APPROVED"], ["WITHDRAWN_APPROVAL", "APPROVED"]]) {
+        ["WITHDRAWN_SUBMISSION", "APPROVED"]]) {
         assert.deepEqual(await change(from, { state: to }), [501, "body.state"], from + " to " + to);
         // A measurement of a change from or to APPROVED would leave an approved request in the workspace.
         assert.equal(/ It cannot be measured: Clockify keeps an approved request for good/.test(twin.requests.at(-1).refusal.reason), from === "APPROVED" || to === "APPROVED", from + " to " + to);
@@ -384,7 +384,9 @@ test("the twin answers 501 for a change of state that no recording shows", async
     assert.deepEqual([await change("PENDING", { state: "APPROVED", note: "Yes" }), await change("APPROVED", { state: "WITHDRAWN_APPROVAL" })], ["", null]);
     // No recording has an empty note.
     assert.deepEqual([await change("PENDING", { state: "REJECTED", note: "" }), await change("PENDING", { state: "APPROVED", note: "" })], [{ guessed: "" }, { guessed: "" }]);
-    assert.deepEqual(await change("APPROVED", { state: "WITHDRAWN_APPROVAL", note: "Again" }), [501, "body.note"]);
+    // live-open-approved-week.json rows 60 and 61.
+    assert.equal(await change("APPROVED", { state: "WITHDRAWN_APPROVAL", note: "Again" }), "Again");
+    assert.deepEqual(await change("WITHDRAWN_APPROVAL", { state: "APPROVED" }), [400, "Can't update status from WITHDRAWN_APPROVAL to APPROVED."]);
     assert.deepEqual(await change("PENDING", { state: "REJECTED", note: 1 }), [501, "body.note"]);
     // role-access-matrix.json rows 581, 632, 1206 and 1209: a manager approves for the person, and withdraws the approval. No row rejects.
     const lead = twin.asRole("team_manager"), other = twin.asRole("project_manager"), manager = () => twin.asUser(lead.userId, { settings: twin.settings });

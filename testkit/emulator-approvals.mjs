@@ -345,8 +345,11 @@ function resubmit(action, { params, body }, ctx) {
     const window = range(periodStart, target, type === "EXPENSE" ? approval.expenses : approval.time, ctx);
     if (!window || !sameByDay(type, target, window, state)) return;
     const open = requests(state, target, window).filter(item => ["PENDING", "APPROVED"].includes(item.status?.state));
+    const refusedAgain = (source) => refusal(400, 501, `Cannot resubmit entries for user ${target}, workspace ${workspaceId}, period ${seconds(window.start)} - ${seconds(window.end - 1000)}`, source);
+    // An approved request takes nothing more, also when the week has a new entry (live-open-approved-week.json rows 57 and 58).
+    if (!forUser && type === "TIMESHEET" && open.length === 1 && open[0].status.state === "APPROVED" && typeOf(open[0]) === everything && sameWeek(open[0], window)) return refusedAgain(approvedWeek + 58);
     if (!open.every(item => item.status.state === "PENDING" && sameWeek(item, window))) {
-        return outside("A resubmission is recorded only for a week with a pending request, or without a pending or an approved one.", "seed.approvals");
+        return outside("A resubmission is recorded only for a week with a pending request, without a pending or an approved one, or of the own time of a week that is approved with its expenses.", "seed.approvals");
     }
     // Both types also find a request for everything (rows 146 and 147, live-resubmitted-expenses.json row 27), and none finds one for the other type alone,
     // whether the week has other records (live-pending-records.json rows 98 and 104) or not (live-submitted-unchanged.json rows 64 and 82).
@@ -355,8 +358,7 @@ function resubmit(action, { params, body }, ctx) {
         const missing = open.length ? undefined : rows?.missing?.[action]?.[type];
         if (rows && !missing) return outside("No recording has this resubmission in a workspace that does not approve by the week.", "seed.approvals");
         const other = forUser ? waiting + (type === "EXPENSE" ? 64 : 82) : records + (type === "EXPENSE" ? 98 : 104);
-        return refusal(400, 501, `Cannot resubmit entries for user ${target}, workspace ${workspaceId}, period ${seconds(window.start)} - ${seconds(window.end - 1000)}`,
-            missing ?? (open.length ? other : live + (forUser ? 154 : 134)));
+        return refusedAgain(missing ?? (open.length ? other : live + (forUser ? 154 : 134)));
     }
     const added = newRecords(found, state, type).length, source = (rows ? rows.again : repeated)[action][type][typeOf(found)]?.[added ? 1 : 0];
     if (!source) return outside(`No recording has this resubmission of ${type} for a week that has a pending request for ${typeOf(found)} and ${added ? "" : "no "}new records for it.`, "seed.approvals");
@@ -367,6 +369,7 @@ function resubmit(action, { params, body }, ctx) {
     });
 }
 
+const approvedWeek = "live-open-approved-week.json#/rows/";
 const states = ["WITHDRAWN_SUBMISSION", "WITHDRAWN_APPROVAL", "REJECTED", "APPROVED", "PENDING"];
 // The recorded changes of a request, from and to a state. The second row shows a team manager who manages the person.
 const changes = {
@@ -377,7 +380,7 @@ const changes = {
 // The recorded changes that Clockify refuses because of the state of the request.
 const refusedChanges = {
     WITHDRAWN_SUBMISSION: { WITHDRAWN_SUBMISSION: live + 119, REJECTED: live + 120 }, REJECTED: { REJECTED: live + 123, WITHDRAWN_SUBMISSION: details + 72 },
-    WITHDRAWN_APPROVAL: { WITHDRAWN_APPROVAL: tokens + 31, REJECTED: tokens + 144 },
+    WITHDRAWN_APPROVAL: { WITHDRAWN_APPROVAL: tokens + 31, REJECTED: tokens + 144, APPROVED: approvedWeek + 61 },
 };
 
 /** Whether the caller decides about the time of the person: an administrator, and a team manager who manages the person. */
@@ -407,14 +410,12 @@ function updateStatus({ params, body }, ctx) {
     }
     if (!source) return outside("No recording shows a team manager who makes this change for a person that he manages.", "role");
     if (!withdraws && holdsOtherType(row, state)) return outside("No recording decides about a request for one type that also holds records of the other type.", "seed.approvals");
-    if (note !== undefined && (typeof note !== "string" || to === "WITHDRAWN_APPROVAL")) {
-        return outside("A note is recorded only as text, and not with a withdrawn approval.", "body.note");
-    }
+    if (note !== undefined && typeof note !== "string") return outside("A note is recorded only as text.", "body.note");
     // No recording decides with an empty note, so its reply is a guess.
     return success(200, source, () => {
-        // Only a rejection keeps the note (row 121; row 118 and reads-effect-e1-admin.json row 109 have an empty one).
+        // A rejection and a withdrawn approval keep the note (row 121, live-open-approved-week.json row 60; row 118 and reads-effect-e1-admin.json row 109 have an empty one).
         row.status = { state: to, updatedBy: userId, updatedByUserName: find(state.users, userId)?.name ?? "", updatedAt: seconds(now),
-            note: to === "REJECTED" ? note ?? null : withdraws || note !== undefined ? "" : null, currentApprovalLevel: 1 };
+            note: to === "REJECTED" || (to === "WITHDRAWN_APPROVAL" && note) ? note ?? null : withdraws || note !== undefined ? "" : null, currentApprovalLevel: 1 };
         if (to === "APPROVED" || to === "WITHDRAWN_APPROVAL") keepCovered(row, ctx);
         return requestView(row, ctx);
     }, note === "" && !withdraws);

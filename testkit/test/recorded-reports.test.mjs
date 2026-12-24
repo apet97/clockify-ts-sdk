@@ -12,9 +12,12 @@ const sessions = ["live-break-reports", "live-submissions", "live-approval-colum
     "live-manager-attendance", "live-attendance-more", "live-resubmitted-expenses", "live-automatic-days", "live-rare-days", "live-automatic-now",
     "live-settings-entries", "live-settings-entry-reports", "live-settings-overtime", "live-settings-overtime-groups", "live-attendance-groups",
     "live-shared-reports", "live-group-shared-report", "live-inactive-field-link", "live-user-field-values", "live-settings-billable-expense",
-    "live-time-off-entries", "live-approval-details", "live-pending-changes", "live-group-without-client", "live-attendance-by-billable", "live-small-gaps"];
+    "live-time-off-entries", "live-approval-details", "live-pending-changes", "live-group-without-client", "live-attendance-by-billable", "live-small-gaps",
+    "live-open-attendance-filters", "live-open-expense-days", "live-open-expense-presets"];
 /** The workspace has older entries, and Clockify shows them on page 0 in place of those of this session. */
 const without = { "live-settings-entries": /^wrong\.page-zero/,
+    // Nothing in the session shows the field of its entries.
+    "live-open-attendance-filters": /^detailed\.customFields/,
     // Only the link of this session is a report. Its other rows are about tasks, names and categories.
     "live-small-gaps": /^(?!(project|entry\.\w|link|exportType\.\w+) as )/ };
 

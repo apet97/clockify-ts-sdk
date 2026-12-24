@@ -239,8 +239,24 @@ test("a new rate reaches the entries that start at or after its date, without on
     // Reads, lists, reports and approval requests, after each change of a rate and of an entry. The example request that a twin starts with is not in the recording.
     const own = (body) => Array.isArray(body) ? body.filter((item) => item.approvalRequest?.owner.userName !== "Other User") : body;
     const right = (row, reply) => same(row, reply) && (row.status >= 400 || isDeepStrictEqual(money(own(reply.body)).toSorted(), money(row.response).toSorted()));
-    for (const session of ["live-rates-on-entries", "live-rates-after-updates", "live-rates-while-pending"]) {
+    // The last one: the rates of a project and its member while one of two entries is approved.
+    for (const session of ["live-rates-on-entries", "live-rates-after-updates", "live-rates-while-pending", "live-open-approved-week"]) {
         assert.deepEqual(await differences(session, undefined, right), [], session);
+    }
+    // A write of a person's rate in the workspace answers with the whole workspace, so the entries are compared.
+    assert.deepEqual(await differences("live-open-person-rate", (row) => /\/time-entries\/[0-9a-f]{24}$/.test(row.request.path), right), []);
+});
+
+test("a timer whose project was archived after its start stops only when the workspace needs no project", async () => {
+    assert.deepEqual(await differences("live-open-entries-and-projects", (row) => /\.stop$/.test(row.case)), []);
+    for (const [forceProjects, status] of [[true, 400], [false, 200]]) {
+        const twin = createClockifyEmulator({ rateLimit: false, settings: { forceProjects, kioskEnabled: false } }), { workspaceId, userId } = twin, [project] = twin.state.projects;
+        const send = (method, path, body) => twin.fetch("/workspaces/" + workspaceId + path, { method, body: JSON.stringify(body) });
+        assert.equal((await send("POST", "/time-entries", { start: "2026-02-02T08:00:00Z", projectId: project.id })).status, 201);
+        twin.state.projects.find(({ id }) => id === project.id).archived = true;
+        const stop = await send("PATCH", "/user/" + userId + "/time-entries", { end: "2026-02-02T09:00:00Z" });
+        // Nobody measured the stop in a workspace that needs no project.
+        assert.deepEqual([stop.status, stop.headers.get("X-Clockify-Emulator-Evidence")], [status, forceProjects ? null : "inferred"]);
     }
 });
 

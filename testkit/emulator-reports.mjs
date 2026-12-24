@@ -9,12 +9,12 @@ import { membershipState } from "./emulator-people-rules.mjs";
 import { approvalColumns, approvalOf, inApprovalState, numbered, recordedFormats } from "./emulator-report-approvals.mjs";
 import { weekdays } from "./emulator-report-rules.mjs";
 import {
-    billableFilter, idFilter, localDate, localTime, lockedAt, namesNoField, peopleFilter, profile, readRequest, reportCurrencies, reportRange, reportRows, rowInterval, withinSecond,
+    billableFilter, idFilter, localDate, localTime, lockedAt, peopleFilter, profile, readRequest, reportCurrencies, reportRange, reportRows, rowInterval, withinSecond,
     ratesShown, unrecordedField,
 } from "./emulator-report-entries.mjs";
 import { plain, refused, text, weekStartOf } from "./emulator-values.mjs";
 import { pickColor, projectColor } from "./entry-shapes.mjs";
-import { defaultReportPageSize, maxReportPageSize, skippedTime } from "./report-rows.mjs";
+import { defaultReportPageSize, maxReportPageSize, skippedTime, zoneOffsetMs } from "./report-rows.mjs";
 
 const day = 86_400_000;
 const total = (rows, part) => rows.reduce((sum, row) => sum + part(row), 0);
@@ -350,21 +350,21 @@ function expenseRow({ expense, user, project, client, task, category, invoice, l
     const { id, userId, date, projectId, taskId, categoryId, notes, billable, fileId, quantity, total: amount } = expense;
     // Clockify gives the file ID as the file's address, and two empty texts without a file (live-submissions.json row 11). A seeded expense
     // names its file in fileName.
-    const fileName = state.receipts?.get(fileId)?.name ?? expense.fileName;
+    const fileName = state.receipts?.get(fileId)?.name ?? expense.fileName, ofPerson = valuesOfPerson(userId, state);
     return {
         _id: id, workspaceId, userId, date, projectId: projectId || null, taskId: taskId || null, categoryId, notes: notes ?? "", billable: billable === true,
         fileId: fileId || "", fileUrl: fileId || "", ...(fileId && fileName && { fileName }), quantity, fileNameUrl: "", userName: user.name, userEmail: user.email, userStatus: user.status,
         ...(task && { taskName: task.name }), ...(project && { projectName: project.name, projectColor: colorOfProject(project) }), ...(client && { clientName: client.name }),
         categoryName: category.name, categoryUnit: category.unit ?? "", categoryHasUnitPrice: category.hasUnitPrice === true, amount, isLocked: locked,
         // An import calls its expenses invoiced by hand, and its time entries not (live-invoiced.json rows 81 and 83).
-        invoicingInfo: invoice ? { invoiceId: invoice.id, manuallyInvoiced: true, invoiceNumber: invoice.number } : { invoiceId: null, manuallyInvoiced: false }, ...approval, currency, userCustomFields: valuesOfPerson(userId, state),
+        invoicingInfo: invoice ? { invoiceId: invoice.id, manuallyInvoiced: true, invoiceNumber: invoice.number } : { invoiceId: null, manuallyInvoiced: false }, ...approval, currency, ...(ofPerson.length && { userCustomFields: ofPerson }),
     };
 }
 
 /** Expenses of the range with a total for all of them. */
 function expenseReport(body, page, ctx) {
     const { state, view, role, workspace } = ctx, window = { page: body.page ?? 1, pageSize: body.pageSize ?? defaultReportPageSize };
-    const unrecorded = unrecordedField(body, {}, numbered(body, ["userLocale"])), range = unrecorded ?? reportRange(body, ctx), codes = reportCurrencies(ctx);
+    const unrecorded = unrecordedField(body, { dateRangeType: true }, numbered(body, ["userLocale"])), range = unrecorded ?? reportRange(body, ctx), codes = reportCurrencies(ctx);
     const reason = [range, codes].find((item) => typeof item === "string");
     if (reason) return reason;
     if (!wholePage(window)) return refused("An expense report needs a page and pageSize of 1 or more.", "body.page");
@@ -381,11 +381,14 @@ function expenseReport(body, page, ctx) {
     const [inProject, inClient, inTask, inCategory] = tests, find = (rows, id) => rows.find((record) => record.id === id);
     const [projects, clients, tasks] = ["projects", "clients", "tasks"].map((table) => view.read(table)), note = lower(body.note);
     const rows = [];
+    // The date of an expense is a day in UTC, whatever the time zone of the report (live-open-expense-days.json rows 23 to 26), and the preset of the dates changes
+    // nothing (live-open-expense-presets.json row 16).
+    const from = range.from + zoneOffsetMs(range.from, range.timeZone), to = range.to + zoneOffsetMs(range.to, range.timeZone);
     for (const expense of state.expenses) {
         const project = find(projects, expense.projectId), at = Date.parse(expense.date);
         const row = { expense, at, project, client: find(clients, project?.clientId), task: find(tasks, expense.taskId), user: find(state.users, expense.userId),
             category: find(state.expenseCategories, expense.categoryId), invoice: heldByInvoice(state, expense.id) };
-        const kept = at >= range.from && at <= range.to && people(expense.userId) && inProject(expense.projectId || null) && inClient(project?.clientId || null) &&
+        const kept = at >= from && at <= to && people(expense.userId) && inProject(expense.projectId || null) && inClient(project?.clientId || null) &&
             inTask(expense.taskId || null) && inCategory(expense.categoryId) && lower(expense.notes).includes(note) && (body.withoutNote !== true || !expense.notes) && selected(expense);
         if (!kept) continue;
         if (!row.user || !row.category || !Number.isFinite(expense.total)) return refused("Expense " + expense.id + " needs a known user and category, and a total.", "seed.expenses");
@@ -531,24 +534,19 @@ function weekGroups(weeks, [kind, ...inner], person = kind === "USER") {
     });
 }
 
-/**
- * The filters that no recording has in this report. Clockify reads neither a filter by project here (live-attendance-more.json rows 40 to 45) nor one by
- * billable time (live-attendance-by-billable.json rows 16 to 18).
- * A flag that is false changed nothing (live-other-types.json rows 236 and 259).
- */
-const timeFilters = ["clients", "tasks", "tags", "description", "withoutDescription", "archived", "customFields", "approvalState", "invoicingState"];
-
 function attendanceReport(body, page, headers, ctx) {
     const { view, role, workspace } = ctx, settings = workspace.workspaceSettings, filter = body.attendanceFilter;
     const window = { page: filter.page ?? 1, pageSize: filter.pageSize ?? defaultReportPageSize };
     if (!wholePage(window)) return refused("attendanceFilter needs a page and pageSize of 1 or more.", "body.attendanceFilter");
-    const unused = (name) => name === "customFields" ? namesNoField(body[name]) : body[name] == null || (body[name] === false && ["archived", "withoutDescription"].includes(name));
-    const other = timeFilters.find((name) => !unused(name)), zone = body.timeZone ?? profile(ctx).timeZone;
-    if (other) return refused("No recording filters an attendance report by " + other + ".", "body." + other);
+    const zone = body.timeZone ?? profile(ctx).timeZone;
+    // Only the people choose the rows here. Clockify takes every filter of the time and changes nothing for it: projects, clients, tasks, tags, description,
+    // withoutDescription, customFields, approvalState and invoicingState (live-open-attendance-filters.json rows 21 to 33), billable
+    // (live-attendance-by-billable.json rows 16 to 18) and a preset of dates (live-open-existing-reports.json rows 22 to 25).
+    if (body.archived === true) return refused("No recording filters an attendance report by archived.", "body.archived");
     if (!text(zone)) return refused("Without timeZone an attendance report counts days in the time zone of the caller, and the seeded caller has none.", "body.timeZone");
     const period = settings.overtimeCalculationPeriod ?? "DAILY", weekly = period === "WEEKLY";
     if (!weekly && period !== "DAILY") return refused("An attendance report is recorded with overtime by the day and by the week.", "settings.overtimeCalculationPeriod");
-    const people = attendees(ctx), chosen = peopleFilter(body, ctx), kept = attendanceFilter(filter), unrecorded = unrecordedField(body);
+    const people = attendees(ctx), chosen = peopleFilter(body, ctx), kept = attendanceFilter(filter), unrecorded = unrecordedField(body, { dateRangeType: true });
     const invalid = [unrecorded, people, chosen, kept].find((item) => typeof item === "string");
     if (invalid) return invalid;
     // A project manager's own days are recorded for a request without groups or people: the row that answeredReport cites.

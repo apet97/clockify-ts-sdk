@@ -151,7 +151,7 @@ const unanswered = [
     ...["dateFormat", "timeFormat"].flatMap((key) => [5, "5"].map((value) => [{}, "expenses/detailed", { [key]: value }, new RegExp("report field " + key + " with this value")])),
     ...[{ entries: [entry({ projectId: null })] }, { entries: [entry()], projects: [{ id: project, name: "Billing", public: true, clientId: null, archived: true }] }].flatMap((seed) =>
         ["false", false].map((archived) => [seed, "attendance", { archived }, /archived false counts an entry without a project or of an archived one/])),
-    ...["archived", "withoutDescription"].map((key) => [{ entries: [entry()] }, "attendance", { [key]: true }, new RegExp("filters an attendance report by " + key)]),
+    [{ entries: [entry()] }, "attendance", { archived: true }, /filters an attendance report by archived/],
     ...[{ attendanceFilter: { groups: ["USER"] } }, { users: only([other]) }, { userGroups: only([hex(7)]) }].map((changes) => [{ role: "project_manager" }, "attendance", changes, /project manager's attendance/]),
 ];
 test("the refusal of the first attendance group names a group of the request before the other one", async () => {

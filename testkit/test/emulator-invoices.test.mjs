@@ -240,3 +240,25 @@ test("the lines of a seeded invoice without numbers count by their place", async
     assert.deepEqual(lines(await send(local, 200, "DELETE", path + "/items/2")), [2000, ["1a", "3c"]]);
     assert.deepEqual(lines(await send(local, 200, "GET", path)), [2000, ["1a", "2c"]]);
 });
+
+test("an invoice charges a tax only while visibleZeroFields names it, and a tax that an update begins to show goes on every line", async () => {
+    assert.deepEqual(await differences("live-open-tax-lines", () => true), []);
+    assert.deepEqual(await differences("live-open-money", row => row.case.startsWith("tax.")), []);
+});
+
+test("an import into an invoice of another currency keeps the number of the rate", async () => {
+    assert.deepEqual(await differences("live-open-money", row => row.case.startsWith("currency.")), []);
+});
+
+test("a charged tax beside a discount or another tax type is not answered, and a rounded one is inferred", async () => {
+    const local = createClockifyEmulator({ rateLimit: false }), base = url(local), input = form(local);
+    const { id } = await send(local, 201, "POST", base, input), path = base + "/" + id;
+    const line = { description: "Work", itemType: "Service", quantity: 100, unitPrice: 1234, applyTaxes: "TAX1" };
+    await send(local, 200, "POST", path + "/items", line);
+    const before = await send(local, 200, "GET", path), taxed = { ...input, taxPercent: 10, visibleZeroFields: ["TAX"] };
+    assert.equal((await send(local, 501, "PUT", path, { ...taxed, discountPercent: 5 })).parameter, "body.discountPercent");
+    assert.equal((await send(local, 501, "PUT", path, { ...taxed, taxType: "COMPOUND" })).parameter, "body.taxType");
+    assert.deepEqual(await send(local, 200, "GET", path), before);
+    const response = await local.fetch(path, { method: "PUT", body: JSON.stringify(taxed) }), { taxAmount, amount } = await response.json();
+    assert.deepEqual([response.headers.get("X-Clockify-Emulator-Evidence"), taxAmount, amount], ["inferred", 123, 1357]);
+});

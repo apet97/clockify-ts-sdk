@@ -1012,6 +1012,12 @@ export function createClockifyEmulator(options = {}, addon) {
         if (ownerOnly && (role !== "owner" || token !== null)) sentMark["X-Clockify-Emulator-Evidence"] = "inferred";
         // Clockify reads the JSON before it looks at the role (input-limits-member.json rows 16, 40 and 50, live-timers.json rows 84, 85 and 90).
         if (misread) return (misread.why ? undefined : planReply({ status: misread.status, body: { code: misread.code, message: misread.message }, label: "inferred" })) ?? measured(misread);
+        // Every other closed operation answers a body without a fault so. No recording sends a whole one for limited users, and below, the role that stands in
+        // for this caller does not agree with the roster.
+        if (closed && administers(actor.identity.role) && route.action === "workspaces.addLimitedUsersWithInfo" && request.body?.users?.length) {
+            const named = Array.isArray(request.body.users) && request.body.users.every(user => typeof user?.name === "string" && user.name.trim());
+            return finish(named ? closed : refuse(unmeasuredReplies[route.action] ?? "No recording sends such a list of limited users.", "body.users"));
+        }
         const seed = { ...state };
         if (!self && method === "GET") {
             for (const table of ["clients", "tags", "projects", "tasks", "entries"]) {
