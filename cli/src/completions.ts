@@ -76,7 +76,6 @@ export function collectNodes(program: Command): CompletionNode[] {
             name: child.name(),
             description: oneLine(child.description()),
         }));
-        if (isRoot) subcommands.push({ name: "help", description: "display help for command" });
         const flags = command.options.filter((option) => !option.hidden).map(toFlag);
         if (isRoot) {
             flags.push({
