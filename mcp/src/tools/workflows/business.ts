@@ -5,7 +5,7 @@ import type { CallToolResult } from "@modelcontextprotocol/server";
 
 import { asksHalfDay, dayBound, MAX_PAGE_SIZE } from "../../arg-shapes.js";
 import { dispatchedWrite, createdRefs, InvalidToolArguments, successResult, type Warning } from "../../result.js";
-import { expenseFlagWarnings } from "../billable.js";
+import { newExpenseBillable } from "../billable.js";
 import { totalUnitOf } from "../expenses.js";
 import { redactWebhook } from "../webhooks.js";
 
@@ -146,8 +146,10 @@ export async function recordExpense(ctx: Context, args: AnyRecord) {
         str(args.project_id) ||
         (str(args.project) ? await resolveProjectId(ctx, str(args.project)) : "");
     const userId = str(args.user_id) || (await selfId(ctx));
+    const taskId = str(args.task_id);
     const { day, warnings } = await givenDay(ctx, "date", str(args.date) || "today");
-    warnings.push(...await expenseFlagWarnings(ctx, billable, projectId));
+    const flag = await newExpenseBillable(ctx, billable, { projectId, taskId });
+    warnings.push(...flag.warnings);
     return {
         workspaceId: ctx.workspaceId,
         amount,
@@ -155,9 +157,9 @@ export async function recordExpense(ctx: Context, args: AnyRecord) {
         date: normalizeDate(day),
         userId,
         ...(projectId ? { projectId } : {}),
-        ...(str(args.task_id) ? { taskId: str(args.task_id) } : {}),
+        ...(taskId ? { taskId } : {}),
         ...(str(args.notes) ? { notes: str(args.notes) } : {}),
-        ...(billable !== undefined ? { billable } : {}),
+        ...flag.fields,
         ...(warnings.length > 0 ? { warnings } : {}),
     } satisfies ClockifyApi.ExpenseCreateRequest & { warnings?: Warning[] };
 }

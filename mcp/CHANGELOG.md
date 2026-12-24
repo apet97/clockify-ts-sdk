@@ -18,6 +18,7 @@ All notable changes to `@apet97/clockify115-mcp` are documented here. The format
 - A write answered with any Clockify error reply (4xx or 429) may have been applied (AM-4). Its recovery is `retryable: false`, starts with the read-back advice and keeps the reply's own advice after it; a write tool is no longer named as the recovery `tool`. Before, a 4xx counted as a refusal and kept its specific hint and tool. Report tools repeat a failed report POST within the read budget, as a read. Migration: read back before repeating the write.
 - An exact operation tool refuses an empty, blank or partly blank required ID list (`time-entry-ids`, entity-change `type`) before the preview, so no confirm token is issued and nothing is sent.
 - `clockify_log_work`, `clockify_start_work`, `clockify_switch_work`, `clockify_entries_log` and `clockify_timer_start` make time on a billable project billable (with a task, when the task is billable too) when `billable` is left out. Clockify saves such an entry as not billable, so the time was on no invoice. Migration: pass `billable: false` for time that stays off.
+- `clockify_record_expense` and `clockify_expenses_create` make an expense on a billable project billable (with a task, when the task is billable too) when `billable` is left out. Clockify saves such an expense as not billable, so the import into an invoice left it out. The preview shows the flag, and warns (`billable_unknown`) when the project cannot be read. Migration: pass `billable: false` for a cost that stays off an invoice.
 
 ### Added
 
