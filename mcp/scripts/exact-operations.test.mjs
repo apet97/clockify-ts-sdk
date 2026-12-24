@@ -80,6 +80,27 @@ function meaning(schema) {
 /** A POST has nothing to clear, so its listing leaves out the null that the document allows. The check takes it. */
 const withoutNull = (value) => Array.isArray(value) ? value.map(withoutNull) : value && typeof value === "object" ?
     Object.fromEntries(Object.entries(value).filter(([key, item]) => key !== "null" || item !== true).map(([key, item]) => [key, withoutNull(item)])) : value;
+/**
+ * A listing explains a shape that it has several times at the first place only. So a text can be missing where the document has
+ * one, if the same text stands in another place of the listing. Everything else is equal.
+ */
+function sameMeaning(listed, expected) {
+    const texts = new Set(), missing = [];
+    const compare = (actual, wanted) => {
+        if (Array.isArray(wanted)) return wanted.map((item, index) => compare(actual?.[index], item));
+        if (!wanted || typeof wanted !== "object") return wanted;
+        const { description, ...rest } = wanted;
+        const isText = typeof description === "string";
+        if (isText && actual?.description === undefined) missing.push(description);
+        else if (isText) texts.add(description);
+        return {
+            ...Object.fromEntries(Object.entries(rest).map(([key, item]) => [key, compare(actual?.[key], item)])),
+            ...(description !== undefined && (!isText || actual?.description !== undefined) && { description: isText ? description : compare(actual?.description, description) }),
+        };
+    };
+    assert.deepEqual(listed, compare(listed, expected));
+    assert.deepEqual(missing.filter((text) => !texts.has(text)), []);
+}
 function sample(schema, all, field = "") {
     if (schema.anyOf) return sample(schema.anyOf[0], all, field);
     if (schema.enum) return schema.enum[0];
@@ -399,7 +420,7 @@ for (const row of corrected) {
         }
         if (body && op.operationId !== "uploadImage") {
             const expected = meaning(body.content[media].schema);
-            assert.deepEqual(meaning(schema.properties.body), method === "POST" ? withoutNull(expected) : expected);
+            sameMeaning(meaning(schema.properties.body), method === "POST" ? withoutNull(expected) : expected);
         }
         for (const all of [false, true]) {
             const args = businessArgs(tool, all);
