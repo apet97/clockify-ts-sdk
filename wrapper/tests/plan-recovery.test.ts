@@ -82,6 +82,8 @@ async function adopt(journal: PlanJournal, row: PlanProgress | undefined): Promi
     return String(row!.candidate);
 }
 
+const renameTag = (tagId: string): WorkspaceChange => ({ action: "tags.update", key: "shared", path: { tagId }, patch: { name: "Shared" } });
+const createTag = (): WorkspaceChange => ({ action: "tags.create", key: "shared", body: { name: "Shared" } });
 const named = (rows: readonly { name?: unknown }[], name: string) => rows.filter((row) => row.name === name).length;
 
 describe("approval text", () => {
@@ -515,6 +517,55 @@ describe("recovering uncertain writes in the twin", () => {
         const settled = await ws.apply(plan, { budget: 2, journal, lag, report: true });
         expect(settled).toMatchObject({ complete: true, skipped: 2, report: { converged: true, counts: { match: 2 } } });
         expect(writes()).toHaveLength(2);
+    });
+
+    // Worker A finds its lost write not applied and marks it failed. Before A reserves it again, worker C reserves it and sends it.
+    it.each<[string, boolean, boolean, (tagId: string) => WorkspaceChange]>([true, false].flatMap((recoverPending) => [
+        ["an update that has not arrived", recoverPending, false, renameTag],
+        ["an update that Clockify has applied", recoverPending, true, renameTag],
+        ["a create that Clockify has applied", recoverPending, true, createTag],
+    ]))("leaves the live reservation of another worker alone in the second round: %s (recoverPending: %s)", async (_name, recoverPending, arrived, make) => {
+        const local = createClockifyEmulator({ rateLimit: false });
+        const worker = (write: typeof globalThis.fetch) => createClockifyClient({
+            apiKey: "offline", retryPolicy: false, fetch: (input, init) => {
+                const request = new Request(input, init);
+                return request.method === "GET" ? local.fetch(request) : write(request);
+            },
+        }).workspace(local.workspaceId).withContext({ userId: local.userId });
+        const signal = () => {
+            let done!: () => void;
+            return { reached: new Promise<void>((resolve) => { done = resolve; }), done: () => { done(); } };
+        };
+        const [sending, answer] = [signal(), signal()];
+        const a = worker(() => Promise.reject(new TypeError("fetch failed")));
+        const c = worker(async (request) => {
+            const response = arrived ? await local.fetch(request) : undefined;
+            sending.done();
+            await answer.reached;
+            return response ?? local.fetch(request);
+        });
+        const plan = await a.plan([make(String(local.state.tags[0]!.id))]);
+        const journal = new MemoryPlanJournal();
+        let other: ReturnType<typeof c.apply> | undefined;
+        const journalOfA: PlanJournal = {
+            read: (key) => journal.read(key),
+            compareAndSet: async (key, revision, next) => {
+                const saved = await journal.compareAndSet(key, revision, next);
+                if (next.state === "failed" && !other) {
+                    other = c.apply(plan, { budget: 1, journal, lag });
+                    await sending.reached;
+                }
+                return saved;
+            },
+        };
+        const first = await a.apply(plan, { budget: 1, journal: journalOfA, lag, recoverPending });
+        const key = plan.items[0]!.journalKey;
+        expect(first.results).toMatchObject([{ status: "reconcile", record: { state: "pending" }, reason: expect.stringContaining("live owner") as unknown }]);
+        expect((await journal.read(key))!.state).toBe("pending");
+        answer.done();
+        expect((await other!).results).toMatchObject([{ status: "applied" }]);
+        expect((await journal.read(key))!.state).toBe("committed");
+        expect(named(local.state.tags, "Shared")).toBe(1);
     });
 
     it("never attributes a match when the plan has no snapshot", async () => {

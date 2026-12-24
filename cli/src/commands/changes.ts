@@ -114,11 +114,9 @@ async function stopped(output: OutputOptions, result: ApplyResult): Promise<neve
     const prior = result.applied + result.skipped > 0;
     const stage = prior ? "partially_applied" : uncertain ? "dispatched_unknown" : "dispatched_rejected";
     const cause = getStableErrorCode(last?.error);
-    const change = `Change ${JSON.stringify(last?.key)}`;
-    printError(uncertain ? `${change} may already have applied.`
-        : `${change} was not applied${cause ? ` (${cause})` : ""}.`, output, failureStatus(last?.error), {
+    printError(`Change ${JSON.stringify(last?.key)} ${uncertain ? "may already have applied" : "was not applied"}${cause ? ` (${cause})` : ""}.`, output, failureStatus(last?.error), {
         code: uncertain ? "reconcile" : "failed", retryable: false,
-        recovery: uncertain ? RECONCILE : `${cause ? recoveryForCode(cause) : last.reason ?? "Review the failure."} ${RESUME}`,
+        recovery: uncertain ? [last?.reason, RECONCILE].filter(Boolean).join(" ") : `${cause ? recoveryForCode(cause) : last.reason ?? "Review the failure."} ${RESUME}`,
     }, undefined, { stage, replaySafe: !prior && !uncertain });
     throw new AlreadyReportedError();
 }

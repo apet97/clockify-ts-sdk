@@ -383,6 +383,18 @@ describe("durable progress", () => {
         expect(writes).toHaveLength(2);
     });
 
+    it("names the answer to an update that a read cannot settle, because the record looks the same without it", async () => {
+        const { state, plan, apply, writes, failures } = session();
+        state.owner = true;
+        failures.set(1, Response.json({ message: "private failure body" }, { status: 400 }));
+        const { err } = await apply(await plan([{ ...rename, patch: { name: " Existing " } }]));
+        expect(JSON.parse(err)).toMatchObject({
+            code: "reconcile", status: 400, error: 'Change "rename" may already have applied (invalid_request).',
+            recovery: expect.stringMatching(/^A read cannot show whether Clockify applied this update \(name\)/u),
+        });
+        expect(writes).toHaveLength(1);
+    });
+
     it("never resends an uncertain creation, including after restart, until explicitly reconciled", async () => {
         const { plan, apply, writes, failures } = session();
         const reviewed = await plan([create("first"), create("second")]);
@@ -413,7 +425,7 @@ describe("durable progress", () => {
         failures.set(1, Response.json({}, { status: 400 }));
         const stopped = await apply(await plan([create("first"), create("second")]));
         expect(JSON.parse(stopped.err)).toMatchObject({
-            code: "reconcile", error: 'Change "first" may already have applied.', recovery: expect.stringContaining("new plan without this change and with the same journal"),
+            code: "reconcile", error: 'Change "first" may already have applied (invalid_request).', recovery: expect.stringMatching(/^The search did not complete\. .*new plan without this change and with the same journal/u),
         });
         expect(JSON.parse((await apply(await plan([create("second")]))).out)).toMatchObject({ complete: true, applied: 1 });
         expect(writes).toHaveLength(2);

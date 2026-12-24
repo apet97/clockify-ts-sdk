@@ -64,7 +64,7 @@ export function planInWords(plan: WorkspacePlan): { changes: number; each: { cha
     };
 }
 
-type Step = Pick<PlanProgress, "key" | "action" | "status" | "entityId" | "candidate">;
+type Step = Pick<PlanProgress, "key" | "action" | "status" | "entityId" | "candidate" | "reason">;
 
 /** MCP clients give a call up after 60 seconds. */
 const ANSWER_WITHIN_MS = 45_000;
@@ -95,11 +95,11 @@ export async function executeReviewedPlan(ws: Workspace, plan: WorkspacePlan, bu
     const changed: ChangeSet = {};
     const results: Step[] = [];
     const plan_id = plan.id;
-    const onProgress = ({ position, key, action, status, entityId, candidate }: PlanProgress) => {
+    const onProgress = ({ position, key, action, status, entityId, candidate, reason }: PlanProgress) => {
         const item = plan.items[position - 1]!;
         const ref = target(item);
         const id = ref.id ?? entityId;
-        results.push({ key, action, status, ...(id && { entityId: id }), ...(candidate && { candidate }) });
+        results.push({ key, action, status, ...(id && { entityId: id }), ...(candidate && { candidate }), ...(reason && { reason }) });
         if (!id || (status !== "applied" && status !== "skipped")) return;
         const bucket = status === "skipped" ? "reused" : item.kind === "create" ? "created" :
             item.kind === "delete" ? "deleted" : "updated";

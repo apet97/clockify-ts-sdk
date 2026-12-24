@@ -51,6 +51,7 @@ CONSTANTS
     SeparateBudgets,  \* pre-AM-4: each loop has its own counter, the inner one restarts per outer attempt
     ReplyIsRefusal,   \* pre-AM-4: a 429 or 4xx reply to a write is reported as never applied
     RefusalMayApply,  \* the measured fact undone: Clockify's own refusal may still apply the write
+    HiddenIsAbsent,   \* plan calls an update not applied whose effect a read does not show
     LastReplyDecides  \* the reply that ended the loops is judged alone, without the attempts before it
 
 Max(a, b) == IF a > b THEN a ELSE b
@@ -83,6 +84,7 @@ Terminal == {"ok", "failed", "created", "notSent", "refused", "confirmed", "abse
 
 VARIABLES
     client, kind, readBack,      \* the call; kind is "read", "write" or "harmless"
+    hidden,                      \* the record looks the same with and without the write
     pc, answer, outcome,         \* client state
     sends, spent, innerSpent, outerSpent,    \* physical sends and budget use
     applied, visible,            \* Clockify: applications and read visibility
@@ -90,7 +92,7 @@ VARIABLES
     refusals,                    \* runWrite's resends after Clockify's own refusal
     uncertain                    \* an attempt before the last one may have applied (RepeatBudget.mayHaveApplied)
 budget == <<spent, innerSpent, outerSpent>>
-vars == <<client, kind, readBack, pc, answer, outcome, sends, spent, innerSpent, outerSpent,
+vars == <<client, kind, readBack, hidden, pc, answer, outcome, sends, spent, innerSpent, outerSpent,
           applied, visible, resent, absentProof, blind, refusals, uncertain>>
 
 Init ==
@@ -99,6 +101,7 @@ Init ==
                   [] client = "sdk" -> {"read", "write", "harmless"}
                   [] OTHER -> {"read", "write"}
     /\ readBack \in (IF client = "sdk" THEN BOOLEAN ELSE {HasReadBack(client)})
+    /\ hidden \in (IF client = "plan" THEN BOOLEAN ELSE {FALSE})
     /\ pc = "send" /\ answer = "none" /\ outcome = "pending"
     /\ sends = 0 /\ spent = 0 /\ innerSpent = 0 /\ outerSpent = 0
     /\ applied = 0 /\ visible = FALSE
@@ -119,7 +122,7 @@ Attempt ==
               /\ UNCHANGED answer
          ELSE /\ answer' = "notSent" /\ pc' = "decide"
               /\ UNCHANGED <<sends, blind, absentProof>>
-    /\ UNCHANGED <<client, kind, readBack, outcome, spent, innerSpent, outerSpent, applied, visible, resent, refusals, uncertain>>
+    /\ UNCHANGED <<client, kind, readBack, hidden, outcome, spent, innerSpent, outerSpent, applied, visible, resent, refusals, uncertain>>
 
 \* Clockify may apply a write whatever it answers, except that a 2xx means it
 \* applied. Visibility to reads can lag behind the application. A harmless
@@ -134,12 +137,12 @@ Respond ==
          /\ applied' = CASE ~hit -> applied
                          [] kind = "harmless" -> 1
                          [] OTHER -> applied + 1
-    /\ UNCHANGED <<client, kind, readBack, outcome, sends, spent, innerSpent, outerSpent, visible, resent, absentProof, blind, refusals, uncertain>>
+    /\ UNCHANGED <<client, kind, readBack, hidden, outcome, sends, spent, innerSpent, outerSpent, visible, resent, absentProof, blind, refusals, uncertain>>
 
 Show ==
     /\ applied > 0 /\ ~visible
     /\ visible' = TRUE
-    /\ UNCHANGED <<client, kind, readBack, pc, answer, outcome, sends, spent, innerSpent, outerSpent, applied, resent, absentProof, blind, refusals, uncertain>>
+    /\ UNCHANGED <<client, kind, readBack, hidden, pc, answer, outcome, sends, spent, innerSpent, outerSpent, applied, resent, absentProof, blind, refusals, uncertain>>
 
 \* A layer may repeat a read only from the call's one budget. The broken
 \* variant gives each layer its own counter and restarts the inner one on every
@@ -163,7 +166,7 @@ DecideRead ==
               /\ CanRepeat(layer) /\ Spend(layer)
               /\ pc' = "send" /\ UNCHANGED outcome
        ELSE Finish("failed") /\ UNCHANGED <<spent, innerSpent, outerSpent>>
-    /\ UNCHANGED <<client, kind, readBack, answer, sends, applied, visible, resent, absentProof, blind, refusals, uncertain>>
+    /\ UNCHANGED <<client, kind, readBack, hidden, answer, sends, applied, visible, resent, absentProof, blind, refusals, uncertain>>
 
 \* The loops repeat a harmless write from the call's one budget and remember
 \* whether an attempt may have applied it. A signal may end them sooner: then
@@ -173,7 +176,7 @@ RepeatHarmless ==
     /\ \E layer \in Layers(client) : CanRepeat(layer) /\ Spend(layer)
     /\ pc' = "send"
     /\ uncertain' = (uncertain \/ answer \notin Clears)
-    /\ UNCHANGED <<client, kind, readBack, answer, outcome, sends, applied, visible, resent, absentProof, blind, refusals>>
+    /\ UNCHANGED <<client, kind, readBack, hidden, answer, outcome, sends, applied, visible, resent, absentProof, blind, refusals>>
 
 \* The answer that ended the call, unless an earlier attempt leaves it open.
 Verdict ==
@@ -197,16 +200,18 @@ DecideWrite ==
          [] ReplyIsRefusal /\ Verdict \in {"429", "errorReply"} -> Finish("notSent") /\ UNCHANGED <<absentProof, refusals, budget>>
          [] readBack -> pc' = "settle" /\ UNCHANGED <<outcome, absentProof, refusals, budget>>
          [] OTHER -> Finish("flagged") /\ UNCHANGED <<absentProof, refusals, budget>>
-    /\ UNCHANGED <<client, kind, readBack, answer, sends, applied, visible, resent, blind, uncertain>>
+    /\ UNCHANGED <<client, kind, readBack, hidden, answer, sends, applied, visible, resent, blind, uncertain>>
 
 \* Read-back. Each wait can end the search (cancelled, deadline): unreadable.
 \* A search sees an applied write once it is visible. The absence wait is
-\* assumed to outlast Clockify's visibility lag (bounds.md A16b).
+\* assumed to outlast Clockify's visibility lag (bounds.md A16b). For a hidden
+\* write (an update of a plan that only gives the same rate a new `since`) the
+\* record proves nothing, so the search ends unreadable.
 Settle ==
     /\ pc = "settle"
     /\ \/ pc' = "search1" /\ UNCHANGED outcome
        \/ Finish("flagged")
-    /\ UNCHANGED <<client, kind, readBack, answer, sends, spent, innerSpent, outerSpent, applied, visible, resent, absentProof, blind, refusals, uncertain>>
+    /\ UNCHANGED <<client, kind, readBack, hidden, answer, sends, spent, innerSpent, outerSpent, applied, visible, resent, absentProof, blind, refusals, uncertain>>
 
 Absent ==
     IF client = "plan" /\ ~resent
@@ -218,18 +223,19 @@ Absent ==
 
 Search(first) ==
     /\ pc = IF first THEN "search1" ELSE "search2"
-    /\ \E result \in {IF visible THEN "found" ELSE "absent", "unreadable"} :
+    /\ \E result \in {IF hidden THEN (IF HiddenIsAbsent THEN "absent" ELSE "unreadable")
+                      ELSE IF visible THEN "found" ELSE "absent", "unreadable"} :
          CASE result = "found" -> Finish("confirmed") /\ UNCHANGED <<resent, absentProof>>
            [] result = "unreadable" -> Finish("flagged") /\ UNCHANGED <<resent, absentProof>>
            [] first /\ ~TrustFirstAbsence -> pc' = "confirmWait" /\ UNCHANGED <<outcome, resent, absentProof>>
            [] OTHER -> Absent
-    /\ UNCHANGED <<client, kind, readBack, answer, sends, spent, innerSpent, outerSpent, applied, visible, blind, refusals, uncertain>>
+    /\ UNCHANGED <<client, kind, readBack, hidden, answer, sends, spent, innerSpent, outerSpent, applied, visible, blind, refusals, uncertain>>
 
 ConfirmWait ==
     /\ pc = "confirmWait"
     /\ \/ pc' = "search2" /\ visible' = (visible \/ applied > 0) /\ UNCHANGED outcome
        \/ Finish("flagged") /\ UNCHANGED visible
-    /\ UNCHANGED <<client, kind, readBack, answer, sends, spent, innerSpent, outerSpent, applied, resent, absentProof, blind, refusals, uncertain>>
+    /\ UNCHANGED <<client, kind, readBack, hidden, answer, sends, spent, innerSpent, outerSpent, applied, resent, absentProof, blind, refusals, uncertain>>
 
 Done == pc = "done" /\ UNCHANGED vars
 

@@ -70,6 +70,7 @@ All notable changes to `@apet97/clockify115-mcp` are documented here. The format
 
 ### Fixed
 
+- `clockify_apply_plan` gives the `reason` of a change that stays open or failed, such as the field that a read cannot show. The result told a client to read the record back, also where a read decides nothing.
 - Both Compose files pass `CLOCKIFY_MCP_UNATTENDED` to the server.
 - The preview of `clockify_api_projects_update_estimate` names an estimate that it keeps also when Clockify lists its fields in another order.
 - A tool that Clockify refuses for its rate limit shows Clockify's whole answer, which names the limit, the period and the plan: `Too many requests! You have reached limit of 30 requests per hour allowed on Free plan.` It said only `Too many requests!`. A write that an hourly limit refused is not sent again.

@@ -227,7 +227,9 @@ describe("SDK permission and plan workflows", () => {
         state.failure = failure;
         const result = await call(apply, args);
         expect(result).toMatchObject({ ok: false, recovery: { retryable: false }, changed: { created: [{ id: "4".repeat(24) }] },
-            plan: { complete: false, results: [{ key: tag.key, status: "applied" }, { key: next.key, status, candidate: CANDIDATE }] } });
+            plan: { complete: false, results: [{ key: tag.key, status: "applied" }, {
+                key: next.key, status, candidate: CANDIDATE, reason: expect.stringContaining("Check the candidate"),
+            }] } });
         expect(state.writes).toEqual(["Design", "Analysis"]);
         // A new plan now sees the candidate as an existing tag. The create stays in reconcile with its
         // candidate until someone adopts or rejects it: no second POST.

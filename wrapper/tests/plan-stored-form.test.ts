@@ -4,19 +4,19 @@ import { createClockifyEmulator } from "../../testkit/emulator.mjs";
 import { createClockifyClient } from "../create-client.js";
 import { differences, unshown } from "../internal/plan-readback.js";
 import { createClockifyLag } from "../lag.js";
-import { describePlan, MemoryPlanJournal, previousPlanValues, type WorkspaceChange } from "../plan.js";
+import { describePlan, MemoryPlanJournal, previousPlanValues, resolveMutation, type WorkspaceChange } from "../plan.js";
 
 const lag = createClockifyLag({ scale: 0 });
 
 type Twin = ReturnType<typeof createClockifyEmulator>;
 
-/** The first write of this method loses its answer, or never arrives. `stores` then writes what a recording shows that Clockify keeps. */
-function lost(method: "POST" | "PUT", stores?: (local: Twin) => void, arrives = true) {
+/** The first writes of this method lose their answer, or never arrive. `stores` then writes what a recording shows that Clockify keeps. */
+function lost(method: "POST" | "PUT", stores?: (local: Twin) => void, arrives = true, losses = 1) {
     const local = createClockifyEmulator({ rateLimit: false });
     const sent: number[] = [];
     const fetch: typeof globalThis.fetch = async (input, init) => {
         const request = new Request(input, init);
-        if (request.method !== method || sent.length > 0) {
+        if (request.method !== method || sent.length >= losses) {
             const response = await local.fetch(request);
             if (request.method === method) sent.push(response.status);
             return response;
@@ -187,9 +187,23 @@ describe("an update whose answer was lost, for values that Clockify stores in an
         expect([...tags.sent, ...sent]).toEqual([200, 200]);
     });
 
-    // An old value that looks like the stored form proves nothing. In the last two forms Clockify keeps the part of `start`.
+    // Clockify cuts both parts (live-same-second.json rows 66 to 110) and trims a name, so the record is the same with and without the update.
+    it.each([true, false])("sends an update once whose stored form is the old value, and leaves it to a person (arrives: %s)", async (arrives) => {
+        const whole = (twin: Twin) => { setTimes(twin, { start: "2026-02-01T10:00:00Z", end: "2026-02-01T11:00:00Z" }); };
+        const cut = lost("PUT", whole, arrives, 2);
+        whole(cut.local);
+        const parts = update(cut.local, { start: "2026-02-01T10:00:00.750Z", end: "2026-02-01T11:00:00.250Z" });
+        expect(await settle(cut.ws, parts)).toEqual(["reconcile", "unknown"]);
+        const tags = lost("PUT", undefined, arrives, 2);
+        const { id, name } = tags.local.state.tags[0]!;
+        const rename: WorkspaceChange = { key: "fix", action: "tags.update", path: { tagId: String(id) }, patch: { name: ` ${name} ` } };
+        expect(await settle(tags.ws, rename)).toEqual(["reconcile", "unknown"]);
+        const once = arrives ? [200] : [0];
+        expect([cut.sent, tags.sent]).toEqual([once, once]);
+    });
+
+    // An old value that looks like the cut form proves nothing. In these forms Clockify keeps the part of `start`.
     it.each<[string, { start?: string; end?: string | null }, { start?: string; end?: string }]>([
-        ["both times have a part", {}, { start: "2026-02-01T10:00:00.750Z", end: "2026-02-01T11:00:00.250Z" }],
         ["the end is written with .000", {}, { start: "2026-02-01T10:00:00.750Z", end: "2026-02-01T11:00:00.000Z" }],
         ["there is no end", { end: null }, { start: "2026-02-01T10:00:00.750Z" }],
     ])("sends an update again that never arrived, also when the old times look like the cut ones: %s", async (_name, before, patch) => {
@@ -269,6 +283,44 @@ describe("an update of a field that Clockify shows in another form than it takes
             expect(report!.converged).toBe(true);
             // A date alone can be a real change, so a rate with one is sent again.
             expect((await world.ws.plan([change])).items[0]!.kind).toBe(unverified ? "update" : "unchanged");
+        }
+    });
+
+    // live-rates-on-entries.json row 58: a read shows a rate without its since, so the project looks the same with and without this update.
+    it.each<[string, boolean, number]>([
+        ["one answer was lost", true, 1], ["each answer is lost", true, 2], ["the request never arrived", false, 1],
+    ])("sends a new start date of the same rate once and leaves it to a person: %s", async (_name, arrives, losses) => {
+        const world = lost("PUT", undefined, arrives, losses);
+        const { id: projectId } = await world.other.projects.create({ name: "Dated rate", hourlyRate: { amount: 5000 } });
+        const plan = await world.ws.plan([
+            { key: "fix", action: "projects.update", path: { projectId }, patch: { hourlyRate: { amount: 5000, since: "2026-01-01T00:00:00Z" } } },
+        ]);
+        const journal = new MemoryPlanJournal();
+        const once = arrives ? [200] : [0];
+        for (let run = 0; run < 2; run++) {
+            const { complete, results, report } = await world.ws.apply(plan, { budget: 1, lag, journal, report: true });
+            expect(complete).toBe(false);
+            expect(results).toMatchObject([{ status: "reconcile", record: { state: "reconcile" } }]);
+            expect(results[0]!.reason).toMatch(/cannot show .*\(hourlyRate\.since\).*resolveMutation/u);
+            expect(report!.items[0]).toMatchObject({ verdict: "unknown", unverified: ["hourlyRate.since"] });
+            expect(world.sent).toEqual(once);
+        }
+        const [item] = plan.items;
+        await resolveMutation(journal, item!.journalKey, (await journal.read(item!.journalKey))!, { outcome: "not-applied" });
+        await world.other.apply(plan, { budget: 1, lag, journal });
+        expect((await journal.read(item!.journalKey))!.state).toBe("committed");
+    });
+
+    it("decides by another change of the same patch that a read shows", async () => {
+        for (const arrives of [true, false]) {
+            for (const shown of [{ name: "Renamed" }, { hourlyRate: { amount: 6000, since: "2026-01-01T00:00:00Z" } }]) {
+                const world = lost("PUT", undefined, arrives);
+                const { id: projectId } = await world.other.projects.create({ name: "Dated rate", hourlyRate: { amount: 5000 } });
+                const patch = { hourlyRate: { amount: 5000, since: "2026-01-01T00:00:00Z" }, ...shown };
+                const plan = await world.ws.plan([{ key: "fix", action: "projects.update", path: { projectId }, patch }]);
+                expect((await world.ws.apply(plan, { budget: 1, lag })).results).toMatchObject([{ status: "applied" }]);
+                expect(world.sent).toEqual(arrives ? [200] : [0, 200]);
+            }
         }
     });
 

@@ -276,12 +276,13 @@ async function settleShared(
  */
 async function settleOutcome(env: Settle, items: readonly PlannedChange[], item: PlannedChange, outcome: Outcome): Promise<Outcome> {
     const { client, workspaceId, journal } = env;
-    if (outcome.record?.state === "pending") {
-        const live = env.recoverPending ? abandoned(outcome.record) : "A pending write may still have a live owner.";
-        if (live) return { ...outcome, reason: live };
-    }
     for (let resent = false; ;) {
         const record = outcome.record!;
+        // Checked in each round: once this worker marked its write as failed, another one can reserve it before dispatch does.
+        if (record.state === "pending") {
+            const live = env.recoverPending ? abandoned(record) : "A pending write may still have a live owner.";
+            if (live) return { ...outcome, reason: live };
+        }
         // A create with a candidate waits for the caller: reading again against a later plan, which
         // may count this create's own record as existing, could call it absent and send it twice.
         if (record.state === "reconcile" && record.candidate !== undefined) {
