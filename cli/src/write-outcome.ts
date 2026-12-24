@@ -1,4 +1,5 @@
 import type { ResponseAwarePromise } from "@apet97/clockify115-sdk/with-response";
+import type { RateLimitRefusal } from "@apet97/clockify115-sdk/write-outcome";
 import type { Command } from "commander";
 
 import { isMutationCommand } from "./commands/leaf-command.js";
@@ -65,14 +66,9 @@ function hasRawResponse<T>(request: PromiseLike<T> | undefined): request is Resp
 
 /** A raw answer that is Clockify's own rate-limit refusal; thrown inside the resend loop, returned after it. */
 class RefusedAnswer extends Error {
-    constructor(readonly response: Response, readonly refusal: { readonly retryAfterMs?: number }) {
+    constructor(readonly response: Response, readonly refusal: RateLimitRefusal) {
         super("Clockify refused the write for its rate limit.");
     }
-}
-
-function retryAfterMs(response: Response): number | undefined {
-    const value = response.headers.get("retry-after")?.trim();
-    return value && /^\d+(?:\.\d+)?$/.test(value) ? Number(value) * 1000 : undefined;
 }
 
 /** Evidence is read only from a complete UTF-8 JSON body of at most 64 KiB, as in the SDK's refusal check. */
@@ -99,7 +95,7 @@ async function refusalBody(response: Response): Promise<unknown> {
     }
 }
 
-async function sendOnce<T>(command: Command, send: () => PromiseLike<T>, ownBody: (body: unknown) => boolean): Promise<T> {
+async function sendOnce<T>(command: Command, send: () => PromiseLike<T>, refusalOf?: (answer: Response, body: unknown) => RateLimitRefusal | undefined): Promise<T> {
     let data: T;
     if (observedTransports.has(command)) {
         data = await send();
@@ -115,9 +111,9 @@ async function sendOnce<T>(command: Command, send: () => PromiseLike<T>, ownBody
         attempt.progress = data instanceof Response ? { kind: "answered", status: data.status } : { kind: "resolved" };
     }
     // A raw answer is not thrown: read its body to tell Clockify's own refusal from any other 429.
-    if (data instanceof Response && data.status === 429 && ownBody(await refusalBody(data))) {
-        const wait = retryAfterMs(data);
-        throw new RefusedAnswer(data, wait === undefined ? {} : { retryAfterMs: wait });
+    if (refusalOf && data instanceof Response && data.status === 429) {
+        const refusal = refusalOf(data, await refusalBody(data));
+        if (refusal) throw new RefusedAnswer(data, refusal);
     }
     return data;
 }
@@ -141,12 +137,12 @@ export function guardRefusal(err: unknown): { code: string; recovery: string; re
  * write.
  */
 export async function dispatchedWrite<T>(command: Command, send: () => PromiseLike<T>, beforeResend?: () => Promise<void>): Promise<T> {
-    const [{ resendRefusedWrite, clockifyRefusal }, { isClockifyRateLimitBody }] = await Promise.all([
+    const [{ resendRefusedWrite, clockifyRefusal }, { RateLimitError }] = await Promise.all([
         import("@apet97/clockify115-sdk/write-outcome"),
         import("@apet97/clockify115-sdk/errors"),
     ]);
     try {
-        return await resendRefusedWrite(() => sendOnce(command, send, isClockifyRateLimitBody), {
+        return await resendRefusedWrite(() => sendOnce(command, send, (rawResponse, body) => clockifyRefusal(new RateLimitError({ statusCode: 429, body, rawResponse }))), {
             refusal: (error) => error instanceof RefusedAnswer ? error.refusal : clockifyRefusal(error),
             ...(beforeResend && { beforeResend: () => unsent(command, beforeResend) }),
         });
@@ -164,7 +160,7 @@ export async function dispatchedWrite<T>(command: Command, send: () => PromiseLi
 export async function generalWrite<T>(command: Command, record: string | undefined, send: () => PromiseLike<T>): Promise<T> {
     if (record === undefined) return dispatchedWrite(command, send);
     currentRecords.set(command, record);
-    return sendOnce(command, send, () => false);
+    return sendOnce(command, send);
 }
 
 /** The next step after Clockify's rate limit refused a write that is sent once. */

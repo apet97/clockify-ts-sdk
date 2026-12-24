@@ -27,11 +27,15 @@ it("names a proxy or a login page when the answer is not JSON", async () => {
     expect(told.error).not.toContain("Contoso");
 });
 
-it("names the hourly limit of a Free workspace, and sends the refused write once", async () => {
+it.each([
+    ["a command of its own", ["tags", "create", "zz"]],
+    ["a general call", ["operations", "call", "tags.create", "--body", '{"name":"zz"}']],
+    ["a raw request", ["api", "POST", "/workspaces/ID/tags", "--body", '{"name":"zz"}']],
+])("names the hourly limit of a Free workspace, and sends the refused write once: %s", async (_label, args) => {
     const twin = createClockifyEmulator({ plan: "FREE" });
     for (let sent = 0; sent < 30; sent++) await twin.fetch("https://api.clockify.me/api/v1/user", { headers: { "X-Api-Key": "k" } });
     const fetch = vi.fn(twin.fetch);
-    const told = await failure(fetch, twin.workspaceId, "tags", "create", "zz");
+    const told = await failure(fetch, twin.workspaceId, ...args.map((arg) => arg.replace("/ID/", `/${twin.workspaceId}/`)));
 
     expect(told).toMatchObject({ code: "rate_limited", error: "Too many requests! You have reached limit of 30 requests per hour allowed on Free plan." });
     expect(fetch).toHaveBeenCalledTimes(1);
