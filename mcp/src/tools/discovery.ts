@@ -250,7 +250,8 @@ function updateCapabilities(name: string, handle: RegisteredTool): string {
 
 const DEFAULT_SEARCH_LIMIT = 3;
 const MORE_NAMES = 5;
-const MAX_SEARCH_RESULT_BYTES = 10_000;
+/** Room for the largest report schema that has a curated tool, and not for the schemas of two report tools. */
+const MAX_SEARCH_RESULT_BYTES = 9_500;
 const MAX_CATEGORY_INPUT_CHARS = 256;
 const MAX_CATEGORY_PARTS = 24;
 
