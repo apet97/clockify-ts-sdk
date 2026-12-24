@@ -82,8 +82,8 @@ export const registerWebhooksCommand: Registrar = (program, services) => {
                 event: webhook.webhookEvent ?? "",
                 url: webhook.url ?? "",
                 enabled: isSending(webhook),
-                disabledReasons: (webhook.disabledReasons ?? []).join(", "),
                 triggerSourceType: webhook.triggerSourceType ?? "",
+                disabledReasons: (webhook.disabledReasons ?? []).join(", "),
             }));
             printRecords(rows, output);
         });

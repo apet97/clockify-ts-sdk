@@ -23,6 +23,7 @@ import {
     printRecords,
     printWarning,
     rowLine,
+    type OutputOptions,
     type OutputRecord,
 } from "../output.js";
 import { writeLine } from "../stdout.js";
@@ -76,7 +77,7 @@ async function signingSecret(command: Command, services: Services, { webhook, se
         return secret;
     }
     const { client, workspaceId } = await resolveContext(command, services);
-    return await webhookSecret(client, workspaceId, webhook);
+    return secretOf(await client.webhooks.get({ workspaceId, webhookId: webhook }), webhook);
 }
 
 /** Clockify stops a webhook after many failures or a plan change, and leaves `enabled` true. */
@@ -85,8 +86,21 @@ export function isSending(webhook: ClockifyApi.WebhookDtoV1): boolean {
     return enabled !== false && deliveryEnabled !== false && planEnabled !== false && !disabledReasons?.length;
 }
 
-async function webhookSecret(client: ClockifyClient, workspaceId: string, webhookId: string): Promise<string> {
-    return secretOf(await client.webhooks.get({ workspaceId, webhookId }), webhookId);
+/** Reads the webhook of `recover` once, for the warning, the secret and the event name of each row. */
+async function readRecovered(
+    client: ClockifyClient, options: { workspaceId: string; webhookId: string; status: "FAILED" | "RETRYING"; signal: AbortSignal }, output: OutputOptions,
+) {
+    const { workspaceId, webhookId, signal } = options;
+    const read = client.webhooks.get({ workspaceId, webhookId }, { abortSignal: signal });
+    const webhook = await read;
+    if (!isSending(webhook)) {
+        const reasons = webhook.disabledReasons?.length ? ` (${webhook.disabledReasons.join(", ")})` : "";
+        printWarning(`Clockify sends nothing to this webhook now${reasons}. Later events can be missing here: compare with the records themselves.`, output);
+    }
+    const events = undeliveredWebhookEvents({
+        webhooks: { get: () => read, getWebhookEventStatusesWithLatestLog: (...args) => client.webhooks.getWebhookEventStatusesWithLatestLog(...args) },
+    }, options);
+    return { webhook, events };
 }
 
 function secretOf({ authToken }: ClockifyApi.WebhookDtoV1, webhookId: string): string {
@@ -347,14 +361,9 @@ export function registerWebhookDeliveryCommands(webhooks: Command, services: Ser
                     quit.abort();
                 },
             );
-            const events = undeliveredWebhookEvents(client, { workspaceId, webhookId: id, status, signal: quit.signal });
             try {
-                const webhook = await client.webhooks.get({ workspaceId, webhookId: id }, { abortSignal: quit.signal });
+                const { webhook, events } = await readRecovered(client, { workspaceId, webhookId: id, status, signal: quit.signal }, output);
                 const secret = forward === undefined ? "" : secretOf(webhook, id);
-                if (!isSending(webhook)) {
-                    const reasons = webhook.disabledReasons?.length ? ` (${webhook.disabledReasons.join(", ")})` : "";
-                    printWarning(`Clockify sends nothing to this webhook now${reasons}. Later events can be missing here: compare with the records themselves.`, output);
-                }
                 for await (const { body, payload, ...row } of events) {
                     if (rows.length === limit) {
                         printWarning(`--limit ${limit} was reached; there are more deliveries.`, output);

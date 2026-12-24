@@ -29,6 +29,7 @@ let progress: string;
 let webhook: Record<string, unknown>;
 let pages: unknown[][];
 let queries: string[];
+let webhookReads: number;
 let received: Received[];
 let handler: Server;
 let handlerUrl: string;
@@ -45,6 +46,7 @@ beforeEach(async () => {
     webhook = { id: "hook", authToken: SECRET, webhookEvent: "NEW_TAG" };
     pages = [];
     queries = [];
+    webhookReads = 0;
     received = [];
     handlerStatus = 204;
     reached = () => undefined;
@@ -98,7 +100,10 @@ const services: Services = {
             maxRetries: 0,
             fetch: async (input) => {
                 const url = new URL(input instanceof Request ? input.url : input);
-                if (!url.pathname.endsWith("/statuses")) return Response.json(webhook);
+                if (!url.pathname.endsWith("/statuses")) {
+                    webhookReads++;
+                    return Response.json(webhook);
+                }
                 queries.push(url.search);
                 listed();
                 const page = Math.max(1, Number(url.searchParams.get("page"))); // Page 0 answers the first page too.
@@ -584,6 +589,12 @@ describe("webhooks recover", () => {
         const { code, err: warned } = await run("--json", "webhooks", "recover", "hook");
         expect(code).toBe(0);
         expect(warned).toContain("Clockify sends nothing to this webhook now (DELIVERY_FAILURES).");
+    });
+
+    it.each([[], ["--forward"]])("reads the webhook once (%s)", async (...forward) => {
+        pages = [[failed("d1")]];
+        const { code } = await run("--json", "webhooks", "recover", "hook", ...forward.flatMap((flag) => [flag, handlerUrl]));
+        expect({ code, webhookReads }).toEqual({ code: 0, webhookReads: 1 });
     });
 
     it("reads every page", async () => {

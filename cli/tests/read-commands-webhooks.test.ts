@@ -53,6 +53,8 @@ describe("webhooks read and create commands", () => {
         const rows = lastJson() as Array<Record<string, unknown>>;
         expect(rows.filter(({ enabled }) => enabled === false).map(({ disabledReasons }) => disabledReasons)).toEqual(Array(4).fill("DELIVERY_FAILURES"));
         expect(rows.filter(({ enabled }) => enabled === true).map(({ disabledReasons }) => disabledReasons)).toEqual(Array(4).fill(""));
+        // The new column comes last, so a script that counts the columns of the CSV still reads the right ones.
+        expect(Object.keys(rows[0]!)).toEqual(["id", "name", "event", "url", "enabled", "triggerSourceType", "disabledReasons"]);
     });
 
     it("handles a bare-array webhook list response", async () => {
