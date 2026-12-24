@@ -1308,9 +1308,9 @@ const ANCHORS = [
         "const specific = envelope.changed !== undefined || envelope.recovery?.tool !== undefined;",
         "const verify = writeOutcome.getStore()?.needsVerification === true ? VERIFY_WRITE : undefined;",
         ': { hint: [explanation, verify].filter(Boolean).join(" "), retryable: false };',
-        "result = errorResult(name, err, recovery);\n" +
+        "result = err instanceof AmbiguousNameError ? whichRecord(name, err, args) : errorResult(name, err, recovery);\n" +
             "        }\n" +
-            '        if (readArgs && risk === "read") offerRepeatWhenRateLimited(result, name, readArgs);\n' +
+            '        if (risk === "read") offerRepeatWhenRateLimited(result, name, args);\n' +
             "        try {\n" +
             "            await explainForbidden(server, name, result);",
         "const call = () => delegatingSurface.run(surface, () => readOnlyCall.run(isReadOnly(server), run));",
