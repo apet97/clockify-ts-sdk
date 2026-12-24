@@ -343,10 +343,27 @@ const CANDIDATE_REASON = "One new record matches this create, but nothing shows 
     "Check the candidate and resolve the item.";
 
 /**
+ * Why the old record decides nothing: Clockify stores each changed value as the old one, or does not show the part that is new.
+ * Undefined when the record would show another change of the patch, since one request carries them all.
+ */
+function undecidable(item: ReadBackItem, observed: Json): string | undefined {
+    if (notShown(item, observed, true).length > 0) return undefined;
+    const hidden = unshown(item.change.patch ?? {}, false);
+    const fields = item.changed.flatMap((key) => {
+        const parts = hidden.filter((part) => part.startsWith(key + "."));
+        return parts.length > 0 ? parts : [key];
+    });
+    return `A read cannot show whether Clockify applied this update (${fields.join(", ")}): the record looks the same with and without it. ` +
+        "Check its effect in Clockify, for a rate on the time entries that it reaches. Then settle the item with resolveMutation: " +
+        "applied, or not-applied so that the next apply sends it again.";
+}
+
+/**
  * Decide from Clockify alone whether a possibly committed mutation landed. Waits follow the behaviour
  * model's lag policy. A create is called not applied only after a settled, complete search finds no
  * new record; a create is never called applied, because one new match may be another client's
- * identical record: it is returned as a candidate. `claimed` holds entity IDs other items of the same plan already own.
+ * identical record: it is returned as a candidate. An update is called not applied only when the old record lacks a change that a
+ * read would show. `claimed` holds entity IDs other items of the same plan already own.
  */
 export async function readBackChange(
     client: ClockifyApiClient, workspaceId: string, entryOwnerId: EntryOwner, item: ReadBackItem, lag: ClockifyLag,
@@ -384,5 +401,7 @@ export async function readBackChange(
         return { outcome: "unknown", reason: result.status === "absent" ? "The record no longer exists." : result.reason };
     }
     if (landed(result)) return { outcome: "applied" };
-    return untouched(item, result.value) ? { outcome: "not-applied" } : { outcome: "unknown", reason: "Someone else changed the record." };
+    if (!untouched(item, result.value)) return { outcome: "unknown", reason: "Someone else changed the record." };
+    const reason = undecidable(item, result.value);
+    return reason === undefined ? { outcome: "not-applied" } : { outcome: "unknown", reason };
 }

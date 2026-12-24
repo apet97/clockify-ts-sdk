@@ -77,8 +77,8 @@ export interface ApplyOptions {
     /**
      * Settle uncertain items by reading Clockify (default true). A confirmed absent create, an update
      * still showing its old values or a delete still present is sent once more. An update or delete found
-     * applied is committed, and one that had no effect twice is failed; anything else stays reconcile. A create with one new matching record
-     * stays reconcile with that record as `candidate`.
+     * applied is committed, and one that had no effect twice is failed; anything else stays reconcile, also an update whose effect a read
+     * does not show, such as a new `since` of the same rate. A create with one new matching record stays reconcile with that record as `candidate`.
      */
     readonly readBack?: boolean;
     /**
