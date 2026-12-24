@@ -72,3 +72,40 @@ updates:
     groups:
       codeql-action:
         patterns: ["github/codeql-action/*"]
+
+  # The Node image of the MCP container: the literal FROM of mcp/Dockerfile.remote. The newest major of Node is not
+  # always an LTS line, so take a new major by hand.
+  - package-ecosystem: "docker"
+    directory: "/mcp"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "06:00"
+      timezone: "Europe/Belgrade"
+    open-pull-requests-limit: 1
+    commit-message:
+      prefix: "chore(deps)"
+    labels:
+      - "dependencies"
+    ignore:
+      - dependency-name: "node"
+        update-types: ["version-update:semver-major"]
+
+  # The PostgreSQL image of the OAuth service. A new major cannot read the data directory of the old one.
+  - package-ecosystem: "docker-compose"
+    directory: "/deploy/mcp-remote/oauth"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "06:00"
+      timezone: "Europe/Belgrade"
+    open-pull-requests-limit: 1
+    commit-message:
+      prefix: "chore(deps)"
+    labels:
+      - "dependencies"
+    allow:
+      - dependency-name: "postgres"
+    ignore:
+      - dependency-name: "postgres"
+        update-types: ["version-update:semver-major"]

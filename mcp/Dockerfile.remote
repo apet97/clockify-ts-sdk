@@ -1,9 +1,13 @@
 # syntax=docker/dockerfile:1.7
 
-ARG NODE_IMAGE=node:24.24.0-bookworm-slim@sha256:57701ab7c5e907b8a28c043c4ae5dad66156fc2016bc05602f07d688cf2c0202
+# `pinned` is the stage below. Another value of NODE_IMAGE takes a mirror instead.
+ARG NODE_IMAGE=pinned
 ARG SOURCE_REVISION=unknown
 ARG IMAGE_VERSION=0.3.0
 ARG SOURCE_URL=https://github.com/apet97/clockify-ts-sdk
+
+# The one place of the Node pin. Dependabot reads only a literal FROM.
+FROM node:24.24.0-bookworm-slim@sha256:57701ab7c5e907b8a28c043c4ae5dad66156fc2016bc05602f07d688cf2c0202 AS pinned
 
 FROM ${NODE_IMAGE} AS build
 WORKDIR /workspace

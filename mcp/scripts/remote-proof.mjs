@@ -6,6 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 
+import { servicePins } from "../../scripts/check-container-hardening.mjs";
 import { proveApiKeyService } from "./api-key-proof.mjs";
 import { proveAdminCli } from "./remote-proof-admin.mjs";
 import { proveAuthenticationAndHttp } from "./remote-proof-auth.mjs";
@@ -23,8 +24,7 @@ const POSTGRES_READY_POLL_MS = 250;
 const CLEANUP_CHECKS = 5;
 const CLEANUP_POLL_MS = 200;
 
-const POSTGRES_IMAGE =
-    "postgres:17.12-bookworm@sha256:b05ed042e6779f57c6a9b67eb475035c254a7ac8b6dfb1280491aa5bd83da3b8";
+const { postgres: POSTGRES_IMAGE } = servicePins();
 const ISSUER = "https://issuer.proof.invalid/";
 const RESOURCE = new URL("https://mcp.proof.invalid/mcp");
 const PROOF_WORKSPACE_ID = "00000000000000000000c115";
@@ -183,7 +183,7 @@ try {
     assertNotInterrupted();
     proofReceipt = {
         ok: true,
-        postgres: "17.12-bookworm",
+        postgres: POSTGRES_IMAGE.replace(/^postgres:/, ""),
         migrations: "checksum-verified",
         authentication: ["jwt", "opaque"],
         remoteTools: { clockify_status: ["jwt", "opaque"] },

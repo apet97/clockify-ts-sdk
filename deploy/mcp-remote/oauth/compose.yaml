@@ -34,7 +34,7 @@ services:
       context: ../../..
       dockerfile: mcp/Dockerfile.remote
       args:
-        NODE_IMAGE: ${CLOCKIFY_MCP_NODE_IMAGE:-node:24.24.0-bookworm-slim@sha256:57701ab7c5e907b8a28c043c4ae5dad66156fc2016bc05602f07d688cf2c0202}
+        NODE_IMAGE: ${CLOCKIFY_MCP_NODE_IMAGE:-pinned}
         SOURCE_REVISION: ${CLOCKIFY_MCP_SOURCE_REVISION:-unknown}
         IMAGE_VERSION: ${CLOCKIFY_MCP_IMAGE_VERSION:-0.3.0}
     environment:

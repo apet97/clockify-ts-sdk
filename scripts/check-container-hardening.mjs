@@ -12,6 +12,8 @@ export const COMPOSE_PATH = "deploy/mcp-remote/compose.yaml";
 export const OAUTH_COMPOSE_PATH = "deploy/mcp-remote/oauth/compose.yaml";
 export const DOCKERFILE_PATH = "mcp/Dockerfile.remote";
 const MCP_IMAGE_SERVICES = ["mcp", "admin"];
+// The stage of the Dockerfile that holds the digest-pinned Node image.
+const PINNED_STAGE = "pinned";
 const DIGEST_PINNED = /^[^\s@]+@sha256:[0-9a-f]{64}$/;
 
 export function composeDefault(value) {
@@ -65,11 +67,14 @@ export function checkCompose(source, composePath = OAUTH_COMPOSE_PATH) {
             `${composePath}: postgres image default must be a digest-pinned postgres:<tag>@sha256:<digest> (got ${JSON.stringify(postgresImage ?? null)})`,
         );
     }
-    const nodeImage = composeDefault(services.mcp?.build?.args?.NODE_IMAGE);
-    if (!nodeImage || !DIGEST_PINNED.test(nodeImage)) {
-        failures.push(
-            `${composePath}: mcp build arg NODE_IMAGE default must be digest-pinned <image>@sha256:<digest> (got ${JSON.stringify(nodeImage ?? null)})`,
-        );
+    for (const [name, service] of Object.entries(services)) {
+        if (service?.build === undefined) continue;
+        const nodeImage = composeDefault(service.build.args?.NODE_IMAGE);
+        if (nodeImage !== PINNED_STAGE) {
+            failures.push(
+                `${composePath}: ${name} build arg NODE_IMAGE must default to ${PINNED_STAGE}, the stage of ${DOCKERFILE_PATH} (got ${JSON.stringify(nodeImage ?? null)})`,
+            );
+        }
     }
     return { failures };
 }
@@ -86,17 +91,36 @@ function instructions(source) {
         });
 }
 
+/** The Node image of the stage `pinned`, or undefined when it has no digest. */
+export function pinnedNodeImage(source) {
+    const from = instructions(source).find((step) => step.keyword === "FROM" && step.args.endsWith(` AS ${PINNED_STAGE}`));
+    const image = from?.args.split(" ")[0];
+    return image?.startsWith("node:") && DIGEST_PINNED.test(image) ? image : undefined;
+}
+
+/** The images that the container proofs use: the same pins as the service. */
+export function servicePins() {
+    const oauth = parse(readFileSync(path.join(root, OAUTH_COMPOSE_PATH), "utf8"));
+    return {
+        node: pinnedNodeImage(readFileSync(path.join(root, DOCKERFILE_PATH), "utf8")),
+        postgres: composeDefault(oauth.services.postgres.image),
+    };
+}
+
 export function checkDockerfile(source) {
     const failures = [];
     const steps = instructions(source);
     const nodeImageArg = steps.find((step) => step.keyword === "ARG" && /^NODE_IMAGE(?:=|$)/.test(step.args));
     const nodeImage = nodeImageArg?.args.split("=").slice(1).join("=");
-    if (!nodeImage || !DIGEST_PINNED.test(nodeImage)) {
+    if (nodeImage !== PINNED_STAGE) {
         failures.push(
-            `${DOCKERFILE_PATH}: ARG NODE_IMAGE must default to a digest-pinned <image>@sha256:<digest> (got ${JSON.stringify(nodeImage ?? null)})`,
+            `${DOCKERFILE_PATH}: ARG NODE_IMAGE must default to ${PINNED_STAGE} (got ${JSON.stringify(nodeImage ?? null)})`,
         );
     }
     const froms = steps.filter((step) => step.keyword === "FROM");
+    if (pinnedNodeImage(source) === undefined) {
+        failures.push(`${DOCKERFILE_PATH}: FROM node:<tag>@sha256:<digest> AS ${PINNED_STAGE} is missing`);
+    }
     if (froms.length === 0) failures.push(`${DOCKERFILE_PATH}: no FROM instruction`);
     for (const from of froms) {
         const image = from.args.replace(/^--platform=\S+\s+/, "").split(/\s+/)[0] ?? "";

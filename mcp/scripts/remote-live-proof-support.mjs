@@ -3,6 +3,7 @@ import { dirname, join, resolve } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
+import { servicePins } from "../../scripts/check-container-hardening.mjs";
 import { modernToolRequest } from "./remote-proof-auth.mjs";
 import { safeFailureDetail } from "./remote-proof-process.mjs";
 
@@ -13,8 +14,7 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const ID_PATTERN = /^[0-9a-fA-F]{24}$/u;
 const TOOL_CALL_TIMEOUT_MS = 45_000;
 
-export const POSTGRES_IMAGE =
-    "postgres:17.12-bookworm@sha256:b05ed042e6779f57c6a9b67eb475035c254a7ac8b6dfb1280491aa5bd83da3b8";
+export const { postgres: POSTGRES_IMAGE } = servicePins();
 
 export async function loadCandidate(directory) {
     const validatorPath = join(directory, "report-model-validator.mjs");

@@ -16,6 +16,7 @@ import {
     OAUTH_COMPOSE_PATH,
     composeDefault,
     DOCKERFILE_PATH,
+    servicePins,
 } from "./check-container-hardening.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -70,13 +71,13 @@ test("compose: no-new-privileges:false is red", () => {
 });
 
 test("compose: an unpinned postgres default is red", () => {
-    const mutated = mutate(compose, /postgres:17\.12-bookworm@sha256:[0-9a-f]{64}/, "postgres:17.12-bookworm");
+    const mutated = mutate(compose, /(postgres:[^@\s]+)@sha256:[0-9a-f]{64}/, "$1");
     assert.match(checkCompose(mutated).failures.join("\n"), /postgres image default must be a digest-pinned/);
 });
 
-test("compose: an unpinned NODE_IMAGE default is red", () => {
-    const mutated = mutate(compose, /(NODE_IMAGE: \$\{CLOCKIFY_MCP_NODE_IMAGE:-node:[^@]+)@sha256:[0-9a-f]{64}/, "$1");
-    assert.match(checkCompose(mutated).failures.join("\n"), /NODE_IMAGE default must be digest-pinned/);
+test("compose: a NODE_IMAGE default other than the pinned stage is red", () => {
+    const mutated = mutate(compose, "${CLOCKIFY_MCP_NODE_IMAGE:-pinned}", "${CLOCKIFY_MCP_NODE_IMAGE:-node:24-slim}");
+    assert.match(checkCompose(mutated).failures.join("\n"), /NODE_IMAGE must default to pinned.*node:24-slim/);
 });
 
 test("compose: dropping cap_drop ALL on mcp is red", () => {
@@ -84,9 +85,20 @@ test("compose: dropping cap_drop ALL on mcp is red", () => {
     assert.match(checkCompose(mutated).failures.join("\n"), /service mcp must cap_drop ALL/);
 });
 
-test("Dockerfile: an unpinned NODE_IMAGE default is red", () => {
-    const mutated = mutate(dockerfile, /(ARG NODE_IMAGE=node:[^@\s]+)@sha256:[0-9a-f]{64}/, "$1");
-    assert.match(checkDockerfile(mutated).failures.join("\n"), /ARG NODE_IMAGE must default to a digest-pinned/);
+test("Dockerfile: a pinned stage without a digest is red", () => {
+    const mutated = mutate(dockerfile, /(FROM node:[^@\s]+)@sha256:[0-9a-f]{64}/, "$1");
+    assert.match(checkDockerfile(mutated).failures.join("\n"), /FROM node:<tag>@sha256:<digest> AS pinned is missing/);
+});
+
+test("Dockerfile: a NODE_IMAGE default other than the pinned stage is red", () => {
+    const mutated = mutate(dockerfile, "ARG NODE_IMAGE=pinned", "ARG NODE_IMAGE=node:24-slim");
+    assert.match(checkDockerfile(mutated).failures.join("\n"), /ARG NODE_IMAGE must default to pinned/);
+});
+
+test("the proofs read the pins of the service", () => {
+    const { node, postgres } = servicePins();
+    assert.match(node, /^node:[^@\s]+@sha256:[0-9a-f]{64}$/);
+    assert.match(postgres, /^postgres:[^@\s]+@sha256:[0-9a-f]{64}$/);
 });
 
 test("Dockerfile: a FROM that bypasses NODE_IMAGE with a floating tag is red", () => {

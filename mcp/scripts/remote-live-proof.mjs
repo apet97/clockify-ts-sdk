@@ -389,7 +389,7 @@ export async function main(env = process.env) {
             reports,
             demo: { idempotent: true, entries: 1 },
             confirmation: "cross-token-stateless",
-            postgres: "17.12-bookworm",
+            postgres: POSTGRES_IMAGE.replace(/^postgres:/, ""),
         };
     } catch (error) {
         proofFailure = error;
