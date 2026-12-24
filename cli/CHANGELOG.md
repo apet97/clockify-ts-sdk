@@ -53,6 +53,7 @@ Next release: 1.0.0, released with SDK 1.0.0, because of the breaking changes be
 
 ### Fixed
 
+- A table with thousands of rows appears in seconds. The time grew with the square of the rows, about half a minute for 20,000, and nothing was printed meanwhile.
 - `apply` names each change whose content differs from what the journal has under its key, as after a correction in the source file, and says what to do: correct an applied record with an update under a new key. It said only "This journal key belongs to a different mutation.".
 - `apply` prints no warning about SQLite on Node 22. It stood on stderr before the JSON error, so a script could not parse that. The README and the skill say that the error is the last line, after any warning.
 - The example `daily-timesheet.sh` takes today from the computer's clock. It took the day in UTC, so an evening in America gave an empty timesheet.

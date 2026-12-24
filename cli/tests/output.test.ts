@@ -1,4 +1,5 @@
 import { ClockifyApiError } from "@apet97/clockify115-sdk";
+import Table from "cli-table3";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { reportFailure, UsageError } from "../src/failure.js";
@@ -44,6 +45,31 @@ const json = { mode: "json" as const, color: false };
 const ndjson = { mode: "ndjson" as const, color: false };
 
 const csv = { mode: "csv" as const, color: false };
+
+describe("a long table", () => {
+    const words = ["", "a", "日本語のプロジェクト", "two\nlines", "é 🚀", "a longer text in one cell"];
+    const rows = (count: number) => Array.from({ length: count }, (_, index) => ({
+        id: String(index), name: words[index % words.length]!, note: words[(index * 7) % 5]!, hours: String(index / 4),
+    }));
+
+    it.each([1, 50, 51, 100, 234])("of %i rows looks like one table", (count) => {
+        const table = new Table({ head: ["id", "name", "note", "hours"], style: { head: [], border: [] } });
+        table.push(...rows(count).map((row) => Object.values(row)));
+        printRecords(rows(count), plain);
+        expect(logged).toEqual([table.toString()]);
+    });
+
+    it("takes time in proportion to its rows", () => {
+        const seconds = (count: number) => {
+            const before = process.cpuUsage();
+            printRecords(rows(count), plain);
+            return process.cpuUsage(before).user;
+        };
+        seconds(500);
+        // Eight times the rows took 32 times as long when the whole table was laid out together.
+        expect(seconds(8_000) / seconds(1_000)).toBeLessThan(16);
+    });
+});
 
 describe("CSV output", () => {
     it("quotes separators, quotes and line breaks, and keeps the column order of first appearance", () => {
