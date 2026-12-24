@@ -129,7 +129,11 @@ Until 1.0.0 is released, npm has SDK 0.14.0, CLI 0.2.0 and MCP 0.2.0, while this
 - Give an agent that only reports a server that cannot write: set `CLOCKIFY_MCP_READ_ONLY=true`.
 - Routine writes run in one call: for example logging or fixing time, and changes to projects, tasks, tags, clients, group
   members and a person's working hours. Other writes, such as money, approvals, time off, schedules, webhooks, roles and
-  deletes, need a preview and a confirmation token: the agent shows the preview, and a person decides.
+  deletes, need a preview and a confirmation token. The agent gets the token, so the token does not prove that a person
+  agreed.
+- Before a delete or a privileged write, such as a role change, a host that can show a question asks you. Claude Code can.
+  Nothing is sent unless you accept. For the other writes, and in a host that cannot ask, the permission prompt of the
+  host is the only control: do not allow `clockify_tools_write` permanently.
 - For Claude Code, one plugin takes the place of the last two lines of the block: it has the skills and starts the server
   that you installed. In Claude Code, run `/plugin install clockify115 --marketplace apet97/clockify-ts-sdk`.
 - Other hosts: [host compatibility](./mcp-host-compatibility.md). Self-hosted HTTP: [remote operations](./mcp-remote-operations.md).

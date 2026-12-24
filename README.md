@@ -160,7 +160,7 @@ claude mcp add --transport stdio clockify -- clockify115-mcp
 Until 1.0.0 is released, npm has SDK 0.14.0, CLI 0.2.0 and MCP 0.2.0, while this page describes `main`: to install `main`, run `npm ci && make sdk-codegen && npm run build && npm pack -w wrapper -w cli -w mcp` in a checkout, then `npm install` the `.tgz` files (with `-g` for the CLI or MCP server, together with the SDK file).
 
 - Ask the agent to call `clockify_status`, then to find a tool with `clockify_tools_search`. The server lists a small set of tools and makes the others searchable.
-- With writes on, a routine change runs in one call. A business, privileged or destructive write needs a preview (`dry_run: true`) and a second call with the returned `confirm_token`.
+- With writes on, a routine change runs in one call. A business, privileged or destructive write needs a preview (`dry_run: true`) and a second call with the returned `confirm_token`. If the host can show a question, it asks you before a delete or a privileged write.
 - `clockify_can` gives the same evidence as `clk115 can`. `clockify_plan_change` with `changes` gives an SDK diff. Review the values and unknown permissions before you preview `clockify_apply_plan`.
 
 The [MCP guide](./mcp/README.md) covers the Claude Desktop bundle and the tool catalog. See the
