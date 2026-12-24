@@ -163,7 +163,7 @@ export const registerSchedulingCommand: Registrar = (program, services) => {
             const created = identifiedAssignment(await dispatchedWrite(this, () => client.scheduling.createRecurring(req)));
             if (created === undefined) {
                 throw new Error(
-                    "Clockify accepted the request, but its response identifies no created assignment. " +
+                    "The answer to the request identifies no created assignment. " +
                         (opts.publish === true ? "Nothing was published. " : "") +
                         `Check the window with: clk115 scheduling list --from ${start} --to ${end} --json`,
                 );

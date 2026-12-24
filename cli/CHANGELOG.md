@@ -53,6 +53,7 @@ Next release: 1.0.0, released with SDK 1.0.0, because of the breaking changes be
 
 ### Fixed
 
+- A write that was answered with a 2xx status but without a readable record, as a proxy or a login page answers, has `stage: "dispatched_unknown"`. The command said "The write succeeded." although nothing may have reached Clockify. The recovery of an uncertain and of an applied write is now the same: read the records back first.
 - `reports weekly` with the date or the midnight seven days after `--from` as `--to` leaves out an entry that starts at that midnight. Clockify counts it, so its hours and money were in the total of both weeks ([`live-attendance-more.json`](../spec/evidence/recordings/live-attendance-more.json), rows 59 to 61).
 - `reports weekly` shows the hours of every day. Clockify gives 0 for a day whose time has no amount, so the days did not add up to the hours of the week. The command now adds up the days of the groups below ([`report-surface-summary-weekly.json`](../spec/evidence/recordings/report-surface-summary-weekly.json), rows 125 and 128).
 - `stop` says what to do when Clockify refuses to stop a timer because its project was archived after the start: the timer still runs, and `clk115 stop --project <project>` sets another project and stops it. It printed only Clockify's sentence.
