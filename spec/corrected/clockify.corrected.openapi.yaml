@@ -14896,6 +14896,8 @@ components:
         workspaceId:
           description: Represents workspace identifier across the system.
           type: string
+      required:
+        - id
       type: object
     ApprovalRequestFilterState:
       enum:
@@ -16904,6 +16906,8 @@ components:
         workspaceId:
           description: Represents workspace identifier across the system.
           type: string
+      required:
+        - id
       type: object
     CustomFieldDefaultValue:
       description: Custom field default value for a project.
@@ -17786,6 +17790,8 @@ components:
           description: Live expense category responses may include status:null.
           nullable: true
           type: string
+      required:
+        - id
       type: object
     ExpenseCategoryRequest:
       description: Request body for adding or updating an expense category.
@@ -18004,6 +18010,8 @@ components:
           default: "##default"
           description: Represents workspace identifier across the system.
           type: string
+      required:
+        - id
       type: object
     ExpenseFieldsForDetailedGroup:
       enum:
@@ -18857,6 +18865,8 @@ components:
         workspaceId:
           description: Represents workspace identifier across the system.
           type: string
+      required:
+        - id
       type: object
     HourlyRateDtoV1:
       description: Represents an hourly rate object.
@@ -19037,6 +19047,8 @@ components:
           default: "##default"
           description: Represents an invoice number.
           type: string
+      required:
+        - id
       type: object
     InvoiceDefaultSettingsRequestV1:
       description: Represents an invoice default settings request object.
@@ -19237,6 +19249,8 @@ components:
           items:
             $ref: "#/components/schemas/VisibleZeroFieldsInvoice"
           type: array
+      required:
+        - id
       type: object
     InvoiceDtoV1:
       description: Represents an invoice summary.
@@ -20451,6 +20465,8 @@ components:
         workspaceId:
           description: Represents workspace identifier across the system.
           type: string
+      required:
+        - id
       type: object
     PolicyApprovalDto:
       description: Represents policy approval settings.
@@ -21166,6 +21182,8 @@ components:
         workspaceId:
           nullable: true
           type: string
+      required:
+        - id
       type: object
     SharedReportCreate:
       description: |
@@ -22214,6 +22232,8 @@ components:
           type: string
         workspaceId:
           type: string
+      required:
+        - id
       type: object
     TimeEntriesTimeIntervalDto:
       properties:
@@ -23012,6 +23032,8 @@ components:
           description: Represents workspace identifier across the system.
           type: string
           x-clockify-default: "##default"
+      required:
+        - id
       type: object
     TimeOffRequestPeriodDto:
       description: Represents the period of the time off request.
@@ -24051,6 +24073,8 @@ components:
           description: Represents a workspace identifier across the system.
           type: string
           x-clockify-default: "##default"
+      required:
+        - id
       type: object
     UserGroupIdsSchema:
       description: Provide list with user group ids and corresponding status.
@@ -24389,6 +24413,8 @@ components:
           description: Represents workspace identifier across the system.
           type: string
           x-sourceDefault: "##default"
+      required:
+        - id
       type: object
       description: Live webhook records do not return entityType, feature, payloadType, or validSourceTypes.
     WebhookEntityType:
@@ -25017,6 +25043,8 @@ components:
           $ref: "#/components/schemas/WorkspaceSubdomainDtoV1"
         workspaceSettings:
           $ref: "#/components/schemas/WorkspaceSettingsDtoV1"
+      required:
+        - id
       type: object
     WorkspaceExpensesDtoV1:
       description: Response returned by the workspace expenses endpoint.

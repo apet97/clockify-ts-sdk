@@ -65,7 +65,7 @@ describe("a list that has more rows than it prints", () => {
 
     it("reads a detailed shared report on where its stored page ends", async () => {
         const { client, cli, workspaceId } = await world();
-        const { id = "" } = await client.sharedReports.create({
+        const { id } = await client.sharedReports.create({
             workspaceId, body: { name: "November", type: "DETAILED", isPublic: false, filter: { ...FILTER, detailedFilter: { page: 1, pageSize: 2 } } },
         } as never);
         const starts = ({ out }: { out: string }) =>

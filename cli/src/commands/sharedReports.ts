@@ -71,7 +71,7 @@ export const registerSharedReportsCommand: Registrar = (program, services) => {
             const pageSize = clampPageSize(opts.limit);
             const response = await client.sharedReports.list({ workspaceId, page, pageSize });
             const rows = (response.reports ?? []).map((report) => ({
-                id: report.id ?? "",
+                id: report.id,
                 name: report.name ?? "",
                 type: report.type ?? "",
                 isPublic: report.isPublic === true,

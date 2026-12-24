@@ -36,6 +36,7 @@ Next release: 1.0.0, released with SDK 1.0.0, because of the breaking changes be
 
 ### Changed
 
+- The commands read the ID of a created or listed record without a fallback to an empty text, because the SDK's types now require it. The output stays the same.
 - An error for a name that exists has the `code` `name_reserved_after_delete` in JSON output. In 0.2.0 it was `invalid_request`.
 - The CLI is built with TypeScript 7.1.2 (before: 7.0.2). The compiler writes the same JavaScript.
 - `operations show` prints `replacedBy` for the four `PATCH` operations that clear or reset what their body leaves out: memberships, estimates and custom fields of a project, and recurring assignments.

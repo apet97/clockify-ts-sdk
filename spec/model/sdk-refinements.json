@@ -43249,11 +43249,19 @@
    ]
   },
   {
+   "op": "add",
+   "path": "/components/schemas/ApprovalRequestDtoV1/required",
+   "value": [
+    "id"
+   ]
+  },
+  {
    "op": "order",
    "path": "/components/schemas/ApprovalRequestDtoV1",
    "keys": [
     "description",
     "properties",
+    "required",
     "type"
    ]
   },
@@ -50517,6 +50525,9 @@
       "type": "string"
      }
     },
+    "required": [
+     "id"
+    ],
     "type": "object"
    }
   },
@@ -53403,12 +53414,20 @@
    }
   },
   {
+   "op": "add",
+   "path": "/components/schemas/ExpenseCategoryDtoV1/required",
+   "value": [
+    "id"
+   ]
+  },
+  {
    "op": "order",
    "path": "/components/schemas/ExpenseCategoryDtoV1",
    "keys": [
     "description",
     "example",
     "properties",
+    "required",
     "type"
    ]
   },
@@ -53938,12 +53957,20 @@
    ]
   },
   {
+   "op": "add",
+   "path": "/components/schemas/ExpenseDtoV1/required",
+   "value": [
+    "id"
+   ]
+  },
+  {
    "op": "order",
    "path": "/components/schemas/ExpenseDtoV1",
    "keys": [
     "description",
     "example",
     "properties",
+    "required",
     "type"
    ]
   },
@@ -56217,6 +56244,9 @@
       "type": "string"
      }
     },
+    "required": [
+     "id"
+    ],
     "type": "object"
    }
   },
@@ -56916,6 +56946,9 @@
       "type": "string"
      }
     },
+    "required": [
+     "id"
+    ],
     "type": "object"
    }
   },
@@ -57292,6 +57325,9 @@
       "type": "array"
      }
     },
+    "required": [
+     "id"
+    ],
     "type": "object"
    }
   },
@@ -61418,11 +61454,19 @@
    ]
   },
   {
+   "op": "add",
+   "path": "/components/schemas/Policy/required",
+   "value": [
+    "id"
+   ]
+  },
+  {
    "op": "order",
    "path": "/components/schemas/Policy",
    "keys": [
     "description",
     "properties",
+    "required",
     "type"
    ]
   },
@@ -63791,6 +63835,9 @@
       "type": "string"
      }
     },
+    "required": [
+     "id"
+    ],
     "type": "object"
    }
   },
@@ -66951,6 +66998,9 @@
       "type": "string"
      }
     },
+    "required": [
+     "id"
+    ],
     "type": "object"
    }
   },
@@ -69474,12 +69524,20 @@
    ]
   },
   {
+   "op": "add",
+   "path": "/components/schemas/TimeOffRequestFullV1Dto/required",
+   "value": [
+    "id"
+   ]
+  },
+  {
    "op": "order",
    "path": "/components/schemas/TimeOffRequestFullV1Dto",
    "keys": [
     "description",
     "example",
     "properties",
+    "required",
     "type"
    ]
   },
@@ -73497,12 +73555,20 @@
    ]
   },
   {
+   "op": "add",
+   "path": "/components/schemas/UserGroupDtoV1/required",
+   "value": [
+    "id"
+   ]
+  },
+  {
    "op": "order",
    "path": "/components/schemas/UserGroupDtoV1",
    "keys": [
     "description",
     "example",
     "properties",
+    "required",
     "type"
    ]
   },
@@ -74589,6 +74655,9 @@
       "x-sourceDefault": "##default"
      }
     },
+    "required": [
+     "id"
+    ],
     "type": "object",
     "description": "Live webhook records do not return entityType, feature, payloadType, or validSourceTypes."
    }
@@ -76480,12 +76549,20 @@
    ]
   },
   {
+   "op": "add",
+   "path": "/components/schemas/Workspace/required",
+   "value": [
+    "id"
+   ]
+  },
+  {
    "op": "order",
    "path": "/components/schemas/Workspace",
    "keys": [
     "additionalProperties",
     "description",
     "properties",
+    "required",
     "type"
    ]
   },

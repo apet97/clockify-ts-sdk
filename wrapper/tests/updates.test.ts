@@ -1557,7 +1557,7 @@ describe("bulk time-entry PUT keeps what the caller leaves out", () => {
         const links = { projectId: String(task!.projectId), taskId: String(task!.id), tagIds: [String(twin.state.tags[0]!.id)] };
         const times = { start: "2026-03-02T09:00:00Z", end: "2026-03-02T10:00:00Z" };
         const client = createClockifyClient({ apiKey: "offline", fetch: twin.fetch, retryPolicy: false });
-        const { id = "" } = await client.timeEntries.create({ workspaceId, ...times, ...links, description: "Before" });
+        const { id } = await client.timeEntries.create({ workspaceId, ...times, ...links, description: "Before" });
         const change = [{ ...times, id, projectId: links.projectId, description: "After" }];
 
         await timeEntriesBulkUpdate.apply(client, { workspaceId, userId }, change);
@@ -1617,7 +1617,7 @@ describe("a time entry that moves to another project", () => {
         const [task] = twin.state.tasks;
         const client = createClockifyClient({ apiKey: "offline", fetch: twin.fetch, retryPolicy: false });
         const project = await client.projects.create({ workspaceId, name: "Moved here" });
-        const { id = "" } = await client.timeEntries.create({
+        const { id } = await client.timeEntries.create({
             workspaceId, start: "2026-03-02T09:00:00Z", end: "2026-03-02T10:00:00Z",
             projectId: String(task!.projectId), taskId: String(task!.id),
         });

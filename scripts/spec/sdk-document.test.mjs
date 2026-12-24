@@ -101,6 +101,19 @@ test("a custom field value on an entry has a type of the field, not of the place
     }
 });
 
+test("each answer to a create declares the ID that it always holds", () => {
+    const creates = buildModel(doc).operations.filter(operation => operation.expectsId);
+    assert.ok(creates.length > 20, "the check reads the creates");
+    // The effects-* recordings keep only the fields that they compare.
+    const whole = rows(file => !file.includes("/effects-")).filter(row => row.status >= 200 && row.status < 300 && row.response);
+    for (const { operationId } of creates) {
+        const answer = Object.values(doc.paths).flatMap(item => Object.values(item)).find(operation => operation?.operationId === operationId).responses;
+        const response = answer[201] ?? answer[200], { content } = response.$ref ? doc.components.responses[response.$ref.split("/").pop()] : response;
+        assert.ok(deref(content["application/json"].schema).required?.includes("id"), operationId);
+        for (const { response: { id } } of whole.filter(row => row.operationId === operationId)) assert.equal(typeof id, "string", operationId);
+    }
+});
+
 test("the role of a listed user takes the values that the recordings show", () => {
     const role = deref(schemas.UserDtoV1.properties.roles.items);
     const recorded = new Set(rows().filter(row => row.operationId === "findWorkspaceUsers" && Array.isArray(row.response))

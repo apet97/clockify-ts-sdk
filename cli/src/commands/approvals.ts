@@ -36,7 +36,7 @@ function approvalReceiptData(created: ClockifyApi.ApprovalRequestDtoV1): {
     status: string;
 } {
     return {
-        id: created.id ?? "",
+        id: created.id,
         user: created.owner?.userId ?? "",
         type: created.type ?? "",
         status: created.status?.state ?? "",

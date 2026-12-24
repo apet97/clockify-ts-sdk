@@ -180,7 +180,7 @@ describe("users, tags, and shared report read branches", () => {
                             isPublic: true,
                             link: "https://x.test/r",
                         },
-                        {},
+                        { id: "sr-2" },
                     ],
                 }),
             },
@@ -197,7 +197,7 @@ describe("users, tags, and shared report read branches", () => {
             isPublic: true,
             link: "https://x.test/r",
         });
-        expect(rows[1]).toMatchObject({ id: "", name: "", type: "", isPublic: false, link: "" });
+        expect(rows[1]).toMatchObject({ id: "sr-2", name: "", type: "", isPublic: false, link: "" });
     });
 
     it("shared-reports list reads the live isPublic key, never a `public` alias", async () => {

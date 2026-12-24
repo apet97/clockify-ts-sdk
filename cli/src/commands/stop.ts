@@ -129,7 +129,6 @@ export const registerStopCommand: Registrar = (program, services) => {
             });
             const data = {
                 ...stopped,
-                id: stopped.id ?? running.id,
                 description: stopped.description ?? "",
                 duration: stopped.timeInterval?.duration ?? "",
             };
