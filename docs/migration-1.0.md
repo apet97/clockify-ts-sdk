@@ -63,6 +63,7 @@ Each breaking change since the versions on npm (SDK 0.14.0, CLI 0.2.0, MCP 0.2.0
 | CSV columns of `reports summary` and `reports weekly` by number <!-- `reports summary` and `reports weekly` have a `c --> | Read columns by name. A `client` column now stands before `project`. |
 | `clk115 log` or `start` without a flag on a billable project <!-- `log` and `start` make time on a billable project --> | The time is now billable. Pass `--no-billable` for time that stays off an invoice. |
 | The CSV or `--fields` columns of `reports summary`, `detailed` or `weekly`, such as `_id` or `duration` <!-- `reports summary`, `detailed` and `weekly` print a --> | One row for each group or entry, with names, `hours` and one amount for each currency, such as `amount USD`. An old name in `--fields` gives empty cells and a warning. Read IDs, seconds and minor units from `--json`. |
+| An ID or a UTC time in the table of `entries list`, which a pipe gets too <!-- The table of `entries list` shows the name of the --> | The table has names and the time in your Clockify time zone. In a script read `--json` or `--output csv`: they have the IDs and UTC. |
 | An amount in cents in the table of `invoices list` or `expenses list`, which a pipe gets too <!-- The tables of `invoices list` and `expenses list` --> | It is in major units: `607.86`, not `60786`. In a script read `totalMinor` of `--json`. |
 | `timeoff list` without `--status` <!-- `timeoff list` without `--status` lists the requ --> | Add `--status PENDING`. Without it the list has every status. |
 

@@ -5,6 +5,7 @@ import type { ClockifyClient } from "../src/client.js";
 import { registerEntriesCommand } from "../src/commands/entries.js";
 
 import { lastJson, makeProgram } from "./read-commands.helpers.js";
+import { twinCli } from "./twin-cli.js";
 
 function lastPayload(): Record<string, unknown> {
     return lastJson() as Record<string, unknown>;
@@ -424,5 +425,51 @@ describe("entries list --time-view-mode", () => {
         ).rejects.toThrow(/Unknown --time-view-mode "BOGUS"/);
         expect(userLookups).toBe(0);
         expect(listCalls).toHaveLength(0);
+    });
+});
+
+describe("entries list for a person and for a script", () => {
+    /** An entry at 00:30 on 2 December in Belgrade, on a project with a task. */
+    async function lateEntry() {
+        const { twin, client, cli } = twinCli({ timeZone: "Europe/Belgrade" });
+        const { workspaceId } = twin;
+        const project = await client.projects.create({ workspaceId, body: { name: "Website" } });
+        const task = await client.tasks.create({ workspaceId, projectId: project.id, body: { name: "Checkout" } });
+        const entry = await client.timeEntries.create({ workspaceId, body: {
+            start: "2026-12-01T23:30:00Z", end: "2026-12-02T01:00:00Z", description: "Late", projectId: project.id, taskId: task.id!,
+        } });
+        const asked = vi.spyOn(client.timeEntries, "listForUser"), readUser = vi.spyOn(client.users, "getCurrentUser");
+        const list = (...args: string[]) => cli("entries", "list", "--from", "2026-12-02", "--to", "2026-12-02", ...args);
+        return { client, list, asked, readUser, ids: [entry.id, project.id, task.id!] };
+    }
+
+    it("shows names, the local day and a short duration in the table, in the columns that --fields knows", async () => {
+        const { list, asked } = await lateEntry();
+        const { out } = await list("--fields", "project,task,start,end,duration");
+        expect(out.split("\n").find((line) => line.includes("Website"))?.split("│").map((cell) => cell.trim()).filter(Boolean))
+            .toEqual(["Website", "Checkout", "2026-12-02 00:30", "2026-12-02 02:00", "1h30m"]);
+        expect(asked.mock.calls[0]?.[0]).toMatchObject({ hydrated: true });
+    });
+
+    it("keeps UTC with its Z in the table when the time zone cannot be read", async () => {
+        const { list, readUser, client } = await lateEntry();
+        const user = await client.users.getCurrentUser();
+        readUser.mockResolvedValue({ ...user, settings: { ...user.settings, timeZone: "" } } as never);
+        expect((await list("--fields", "start")).out).toContain("2026-12-01T23:30:00Z");
+    });
+
+    it("keeps the request and the output of JSON, NDJSON and CSV", async () => {
+        const { list, asked, ids: [id, project, task] } = await lateEntry();
+        const row = { id, description: "Late", project, task, billable: false, start: "2026-12-01T23:30:00Z", end: "2026-12-02T01:00:00Z", duration: "PT1H30M" };
+        expect(JSON.parse((await list("--json")).out)).toEqual([row]);
+        expect(JSON.parse((await list("--output", "ndjson")).out)).toEqual(row);
+        expect((await list("--output", "csv")).out).toBe(`${Object.keys(row).join(",")}\n${Object.values(row).join(",")}`);
+        for (const [request] of asked.mock.calls) expect(request).not.toHaveProperty("hydrated");
+    });
+
+    it("says in the help how to get the entries of other people", async () => {
+        const { buildProgram } = await import("../src/index.js");
+        const list = buildProgram().commands.find((command) => command.name() === "entries")?.commands.find((command) => command.name() === "list");
+        expect(list?.helpInformation().replace(/\s+/g, " ")).toContain("reports detailed");
     });
 });

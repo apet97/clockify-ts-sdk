@@ -341,14 +341,18 @@ export async function resolveContext(
     return { client, workspaceId: requireWorkspaceId(config), output };
 }
 
-export async function requireCurrentUserId(client: ClockifyClient, hint?: string): Promise<string> {
-    const userId = entityId(await client.users.getCurrentUser());
+export function requireUserId(user: unknown, hint?: string): string {
+    const userId = entityId(user);
     if (!userId) {
         throw new Error(
             `could not determine user ID from the current-user response${hint ? `; ${hint}` : ""}`,
         );
     }
     return userId;
+}
+
+export async function requireCurrentUserId(client: ClockifyClient, hint?: string): Promise<string> {
+    return requireUserId(await client.users.getCurrentUser(), hint);
 }
 
 /** The receipt of a create or update command. `ref` names the entity that changed, which is always of type `entity`. */
