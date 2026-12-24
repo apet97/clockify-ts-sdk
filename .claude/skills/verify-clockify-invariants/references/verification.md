@@ -650,3 +650,24 @@ PASS       confirm-deep                   all invariants hold                   
 total 2007.4s
 exit 0 (all clear)
 ```
+
+## Request lifecycle after 968d2b6c
+
+The sections above record the revision `8e1bc5c9`. Commit `968d2b6c` changed `SdkRequestLifecycle` and both of its configurations. On 2026-12-24 each run of `SdkRequestLifecycle`, `RequestLinks` and `IterPages` ran again, one at a time, with `node formal/verify.mjs --only ID`: 4 configurations passed, 87 mutants were caught, 1 control passed. Each command exited 4, because the maintainer had not yet pinned the reviewed sources. There was no anchor drift. These are the configurations and the three new mutants.
+
+```text
+PASS       sdk-full                       all invariants hold                              generated=51998937 distinct=21165806 depth=22 285.8s
+PASS       iter-pages                     all invariants hold                              generated=10920 distinct=7220 depth=10 1.8s
+PASS       request-links                  all invariants hold                              generated=198136 distinct=47676 depth=17 1.9s
+PASS       layer-core-eager               all invariants hold                              generated=198136 distinct=47676 depth=17 1.6s
+PASS       sdk-deep                       all invariants hold                              generated=83253097 distinct=33348012 depth=22 194.7s
+CAUGHT     revert-status-list-not-final   UnlistedStatusEndsCall violated, as required     generated=500529 distinct=370578 depth=6 3.8s
+           shortest trace: Initial -> GStart -> CDispatch -> CRespond -> CPost -> GOnCResolved
+           break: 82bdc5a99 reverted: runWithRetries leaves the budget open after a status outside retryableStatusCodes, and the loop of the client repeats a 429 that the policy does not list
+CAUGHT     revert-check-not-marked        RefusalEvidence violated, as required            generated=10885 distinct=10885 depth=2 1.2s
+           shortest trace: Initial -> GStart
+           break: d69a8b27f reverted: beforeFirstAttempt puts no NOT_SENT on a failed check of the call, so a write that was never sent is reported as unknown
+CAUGHT     revert-queue-full-not-marked   RefusalEvidence violated, as required            generated=75022 distinct=61426 depth=4 2.0s
+           shortest trace: Initial -> GStart -> CBlockedBeforeSend -> GOnCRejected
+           break: d69a8b27f reverted: dispatchTemplate withdraws the mark of a pacer with a full queue, so a write that was never sent is reported as possibly committed
+```
