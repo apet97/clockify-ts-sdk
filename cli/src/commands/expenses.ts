@@ -231,13 +231,13 @@ export const registerExpensesCommand: Registrar = (program, services) => {
             printWrote(output, {
                 action: "expenses.create",
                 entity: "expense",
-                warnings: work === undefined
-                    ? ["The project or its task could not be read, so it is not known whether this expense is billable. It was saved as not billable, and no invoice imports it. If the project is billable, repeat the values with `clk115 expenses update` and --billable."]
-                    : [],
                 verb: "created",
                 ids: { expenseId: data.id },
                 data,
                 ref: { id: data.id },
+                warnings: work === undefined
+                    ? ["The project or its task could not be read, so it is not known whether this expense is billable. It was saved as not billable, and no invoice imports it. If the project is billable, repeat the values with `clk115 expenses update` and --billable."]
+                    : [],
                 next: [
                     {
                         command: `clk115 expenses get ${data.id} --json`,
