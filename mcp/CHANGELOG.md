@@ -19,9 +19,11 @@ All notable changes to `@apet97/clockify115-mcp` are documented here. The format
 - An exact operation tool refuses an empty, blank or partly blank required ID list (`time-entry-ids`, entity-change `type`) before the preview, so no confirm token is issued and nothing is sent.
 - `clockify_log_work`, `clockify_start_work`, `clockify_switch_work`, `clockify_entries_log` and `clockify_timer_start` make time on a billable project billable (with a task, when the task is billable too) when `billable` is left out. Clockify saves such an entry as not billable, so the time was on no invoice. Migration: pass `billable: false` for time that stays off.
 - `clockify_record_expense` and `clockify_expenses_create` make an expense on a billable project billable (with a task, when the task is billable too) when `billable` is left out. Clockify saves such an expense as not billable, so the import into an invoice left it out. The preview shows the flag, and warns (`billable_unknown`) when the project cannot be read. Migration: pass `billable: false` for a cost that stays off an invoice.
+- `clockify_review_day` and `clockify_review_week` no longer return `data.suggestedActions`. `next` held the same actions. Migration: read `next`.
 
 ### Added
 
+- Each issue of `clockify_review_day` and `clockify_review_week` has the start of its entry (`start`, and `local_start` when Clockify sends it) and its description. It had only the ID.
 - `clockify_time_off_policies_list` takes `status` (`ACTIVE`, `ARCHIVED`, `ALL`). It left archived policies out without a word, so nobody found the ID to reactivate one.
 - `clockify_groups_list_members`, `clockify_groups_add_member` and `clockify_groups_remove_member` take the name of the group, and the person by name or email. `clockify_groups_list_members` answered that a group given by name has no members.
 - `clockify_users_list` takes `name`: a part of a name, or an email.
@@ -55,6 +57,7 @@ All notable changes to `@apet97/clockify115-mcp` are documented here. The format
 
 ### Fixed
 
+- `include_entries` of `clockify_review_day` and `clockify_review_week` shows the entries that have an issue before the others. It returned the first entries of the period, often without any of those.
 - `clockify_stop_work`, `clockify_switch_work` and `clockify_timer_stop` say what to do when Clockify refuses to stop a timer because its project was archived after the start: the timer still runs, and `clockify_fix_entry` sets another project. They gave only Clockify's sentence, and `clockify_switch_work` then tried to start the next timer.
 - `clockify_invoices_update` changes a note or a date of an invoice with two taxes, or with an item without tax, and leaves its taxes as they are. It refused most of these, and it started to charge a tax that was set but not charged. A new `tax2Percent` is charged as a new `taxPercent` is. The warning `invoice_items_taxed` comes only when the update adds a tax to the items.
 - `clockify_api_projects_update_estimate` refuses to keep a budget on whose amount Clockify hides from the caller. Clockify set it to 0.

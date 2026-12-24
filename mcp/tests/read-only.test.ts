@@ -305,12 +305,13 @@ describe("what a read-only server leaves out", () => {
 
     it("is the suggested fixes of a review, not its findings", async () => {
         const review = async (readOnly: boolean) =>
-            (await call((await connectLocal("lean", readOnly, withOpenEntry())).client, "clockify_review_day", { date: "2026-01-05" }))
-                .data as unknown as { issues: unknown[]; suggestedActions: unknown[] };
+            await call((await connectLocal("lean", readOnly, withOpenEntry())).client, "clockify_review_day", { date: "2026-01-05" }) as unknown as
+                { data: { issues: unknown[] }; next?: Array<{ tool: string }> };
         const [all, offered] = [await review(false), await review(true)];
-        expect(all.suggestedActions).toHaveLength(3);
-        expect(offered.suggestedActions).toEqual([]);
-        expect(offered.issues).toEqual(all.issues);
+        const fixes = ({ next = [] }: typeof all) => next.filter(({ tool }) => /fix_entry|stop_work/.test(tool));
+        expect(fixes(all)).toHaveLength(3);
+        expect(fixes(offered)).toEqual([]);
+        expect(offered.data.issues).toEqual(all.data.issues);
     });
 
     it("is the MCP snippet for a webhook, and the answer says why", async () => {
