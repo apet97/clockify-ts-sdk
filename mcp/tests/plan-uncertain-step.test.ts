@@ -2,6 +2,22 @@ import { afterEach, expect, it, vi } from "vitest";
 
 import { session, type Json } from "./twin-session.js";
 
+/** The waits of the server that run now. The clock moves only during one, so real work takes no time on it, however slow the machine is. */
+const waits = vi.hoisted(() => ({ running: 0 }));
+vi.mock(import("@apet97/clockify115-sdk/lag"), async (original) => {
+    const { createClockifyLag, ...rest } = await original();
+    return {
+        ...rest,
+        createClockifyLag: ({ sleep, ...options } = {}) => createClockifyLag({
+            ...options,
+            ...(sleep && { sleep: async (ms: number) => {
+                waits.running++;
+                await sleep(ms).finally(() => { waits.running--; });
+            } }),
+        }),
+    };
+});
+
 // A create without a sure answer: the SDK waits 35 seconds for a record that may still appear, before it sends once more. An MCP
 // client gives a call up after 60 seconds, and then the assistant knows nothing.
 
@@ -17,10 +33,9 @@ async function apply({ call }: Awaited<ReturnType<typeof session>>, changes: Jso
     let seconds: number | undefined;
     const answer = call("clockify_apply_plan", { ...args, confirm_token: preview.data.confirm_token })
         .finally(() => { seconds = (Date.now() - started) / 1000; });
-    // The real work between two waits takes no time on this clock.
     while (seconds === undefined) {
-        for (let turn = 0; turn < 20; turn++) await new Promise(setImmediate);
-        await vi.advanceTimersByTimeAsync(500);
+        await new Promise(setImmediate);
+        if (waits.running > 0) await vi.advanceTimersByTimeAsync(500);
     }
     return { ...await answer, seconds };
 }
