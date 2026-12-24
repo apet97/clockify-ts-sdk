@@ -412,11 +412,13 @@ CReject(g, why) ==
 
 \* The authenticated boundary can refuse to follow before a send, and a pacer
 \* with a full queue can refuse the request. A redirect returned after a send
-\* has a status and is a different outcome. Below a retry policy the pacer sees
-\* a copy, so its refusal proves nothing there and is one more "io".
+\* has a status and is a different outcome. Below a retry policy the pacer marks
+\* a copy. The client then withdraws the mark of the error, and the refusal is
+\* one more "io". A standalone write passes that error on with its mark.
 CBlockedBeforeSend(g) ==
-    /\ cpc[g] = "hook" /\ ~CSigAborted(g) /\ ~RetryPath
-    /\ \E why \in {"blocked", "queueFull"} : CReject(g, why)
+    /\ cpc[g] = "hook" /\ ~CSigAborted(g)
+    /\ \E why \in (IF ~RetryPath THEN {"blocked", "queueFull"}
+                   ELSE IF Standalone /\ method \in Writes THEN {"queueFull"} ELSE {}) : CReject(g, why)
     /\ UNCHANGED <<budget, env, gvars, cAttempt, cTemplateUsed, cApplied, cBlocked, cLate,
                    userAborted, physical, history, marker, ghost>>
 
