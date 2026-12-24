@@ -24,6 +24,8 @@ const CASES: ReadonlyArray<readonly [query: string, expected: string, topOnly?: 
     ["how many hours of vacation did Tom take", "clockify_time_off_requests_list", true],
     ["how many hours of vacation do I have", "clockify_time_off_balance_for_user", true],
     ["how much time did we spend on the website project", "clockify_reports_summary", true],
+    ["how much did we spend on part-time contractors", "clockify_reports_expense", true],
+    ["how much money did we spend this time last year", "clockify_reports_expense", true],
     ["update my profile", "clockify_member_profile_update", true],
     ["send an approval request", "clockify_approvals_submit_with_type", true],
     ["list holidays", "clockify_holidays_list", true],
