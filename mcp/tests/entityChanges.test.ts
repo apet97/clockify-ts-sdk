@@ -102,6 +102,15 @@ describe("experimental entity-change feed", () => {
         });
     });
 
+    // live-change-order.json: a changed project comes with the rates of its members.
+    it("leaves out the rates of the members of a changed project and says where they are", async () => {
+        const memberships = [{ userId: "u-1", hourlyRate: { amount: 98765, currency: "USD" }, costRate: null, membershipStatus: "ACTIVE" }];
+        const client = await connect(context({ created: [], deleted: [], updated: [] }, { updated: async () => [{ documentCode: "PROJECT", id: "p-1", memberships }, { documentCode: "TASK", id: "t-1" }] }));
+        const result = envelope(await client.callTool({ name: "clockify_entity_changes_list", arguments: { changeType: "updated", types: ["PROJECTS", "TASKS"] } }));
+        expect(result.data).toEqual([{ documentCode: "PROJECT", id: "p-1", memberships: [{ userId: "u-1", membershipStatus: "ACTIVE" }] }, { documentCode: "TASK", id: "t-1" }]);
+        expect((result.meta as { leftOut?: string }).leftOut).toContain("clockify_projects_memberships_list");
+    });
+
     it("asks for page 1 with 50 records when the caller names neither", async () => {
         const calls: Calls = { created: [], deleted: [], updated: [] };
         const client = await connect(context(calls));

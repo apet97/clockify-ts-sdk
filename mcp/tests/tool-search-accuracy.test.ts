@@ -64,6 +64,14 @@ const CASES: ReadonlyArray<readonly [query: string, expected: string, topOnly?: 
     ["bill a client for tracked time in November", "clockify_invoice_client_work"],
     ["mark an invoice as paid", "clockify_invoices_update_status"],
     ["split a time entry", "clockify_entries_update"],
+    ["how much money did we earn this month", "clockify_reports_summary", true],
+    ["what did we bill this month", "clockify_reports_summary", true],
+    ["what is Dan planned for next week", "clockify_scheduling_assignments_list", true],
+    ["is Dan on holiday this week", "clockify_time_off_requests_list", true],
+    ["who is off next week", "clockify_time_off_requests_list", true],
+    ["make Carla a project manager", "clockify_users_grant_role", true],
+    ["make Dan an admin", "clockify_users_grant_role"],
+    ["how much did we spend this month", "clockify_reports_expense", true],
 ];
 
 const FILTER_CASES = [

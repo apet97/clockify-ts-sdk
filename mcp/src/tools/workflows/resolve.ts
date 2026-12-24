@@ -9,7 +9,7 @@ import { looksLikeClockifyId, matchByName } from "@apet97/clockify115-sdk/resolv
 import { clientUpdate, projectUpdate, taskUpdate } from "@apet97/clockify115-sdk/updates";
 
 import { accountNow, dayIn, type CalendarContext } from "../../calendar.js";
-import { AmbiguousNameError, dispatchedWrite, PartialWorkflowError, provesNotApplied, replacingWrite, successResult } from "../../result.js";
+import { AmbiguousNameError, dispatchedWrite, InvalidToolArguments, PartialWorkflowError, provesNotApplied, replacingWrite, successResult } from "../../result.js";
 import {
     GuidedError,
     isForbidden,
@@ -19,6 +19,7 @@ import {
     userLookupRestricted,
     workspacePlan,
 } from "../../workspace-diagnostics.js";
+import { withoutMemberRates } from "../member-rates.js";
 import { userRefHelpers } from "../user-refs.js";
 
 import { pastDay } from "./given-day.js";
@@ -66,7 +67,7 @@ export async function createWorkPackage(ctx: Context, args: AnyRecord) {
     const kept: Warning[] = [];
     if (projectId && (clientId || str(args.client) || Object.values(asked).some((value) => value !== undefined))) {
         const project: AnyRecord = { ...await ctx.client.projects.get({ workspaceId: ctx.workspaceId, projectId }) };
-        data.project = project;
+        [data.project] = withoutMemberRates([project]).data;
         kept.push(...keptByProject(project, { ...asked, clientId, client: str(args.client) }));
         clientId = str(project.clientId);
     }
@@ -126,7 +127,7 @@ export async function createWorkPackage(ctx: Context, args: AnyRecord) {
                 const found = await findReusable(ctx, { kind: "project", name: projectName, ...(clientId && { clientId }) });
                 if (found) {
                     projectId = idOf(found);
-                    data.project = found;
+                    [data.project] = withoutMemberRates([found]).data;
                     kept.push(...keptByProject(found, asked));
                     pushChanged(changed, "reused", ref("project", found));
                     return { kind: "done", reused: [ref("project", found)] };
@@ -396,7 +397,7 @@ export async function findEntryForFix(
         ...entryListBounds(window),
     };
     const matches: ClockifyApi.TimeEntry[] = [];
-    let scanned = 0;
+    let scanned = 0, cut = false;
     for await (const entry of iterAll<
         ClockifyApi.ListForUserTimeEntriesRequest,
         ClockifyApi.TimeEntry
@@ -414,14 +415,15 @@ export async function findEntryForFix(
             );
         }
         scanned++;
-        if (entryStartsIn(entry, window) && matchesEntry(entry)) {
-            matches.push(entry);
-            if (matches.length > 1) {
-                throw new Error(
-                    `expected exactly one matching entry, found at least ${matches.length}; provide entry_id`,
-                );
-            }
-        }
+        if (entryStartsIn(entry, window) && matchesEntry(entry)) matches.push(entry);
+        // The page that shows the second match is read to its end, and no other one is read for more matches.
+        cut = matches.length === LISTED_CANDIDATES || (matches.length > 1 && scanned % policy.paging.fixSize === 0);
+        if (cut) break;
+    }
+    if (matches.length > 1) {
+        throw new AmbiguousNameError("entry", exact || contains,
+            matches.map((entry) => ({ type: "entry", id: idOf(entry), name: `${entry.timeInterval.start} ${str(entry.description)}`.trim() })),
+            `More than one entry matches. Which one?${cut ? " There can be more than these: narrow the search with start_after and start_before." : ""}`, "entry_id");
     }
     if (matches.length !== 1)
         throw new Error(
@@ -733,6 +735,19 @@ export function resolveExpenseCategoryId(ctx: Context, value: string): Promise<s
 
 export function resolvePolicyId(ctx: Context, value: string): Promise<string> {
     return resolveId(ctx, { kind: "policy", value });
+}
+
+/** The ID of the policy that a request names. The list that finds a name also has the unit, so a period in the other unit is refused before anybody confirms it. */
+export async function resolvePolicyFor(ctx: Context, value: string, { start, end }: { start: string; end?: string | undefined }): Promise<string> {
+    const { id, record } = await lookup(ctx, { kind: "policy", value });
+    const hasTime = /^\d{4}-\d{2}-\d{2}T/.test(start);
+    if (record?.timeUnit === "DAYS" && (end || hasTime)) {
+        throw new InvalidToolArguments(`The policy ${JSON.stringify(value)} counts days: give start as a day (YYYY-MM-DD) and days, without end.`);
+    }
+    if (record?.timeUnit === "HOURS" && !hasTime) {
+        throw new InvalidToolArguments(`The policy ${JSON.stringify(value)} counts hours: give start and end as times with a zone, such as 2027-01-04T09:00:00Z, without days.`);
+    }
+    return id;
 }
 
 export function resolveUserId(ctx: Context, value: string): Promise<string> {

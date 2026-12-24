@@ -70,6 +70,24 @@ describe("a time-off request", () => {
         expect(sent[0]!.body).not.toHaveProperty("timeOffPeriod.halfDayPeriod");
     });
 
+    // live-time-off.json (submit.days-missing, submit.days-in-hours) and live-time-off-days-with-time.json: Clockify refuses each of these.
+    it.each([
+        ["DAYS", { start: "2027-02-01T00:00:00Z", end: "2027-02-02T00:00:00Z" }, "start as a day"], ["DAYS", { start: "2027-02-01T09:00:00Z", days: 1 }, "start as a day"],
+        ["HOURS", { start: "2027-02-01", days: 1 }, "start and end as times"],
+    ])("in the wrong unit for a policy in %s gets no preview: %j", async (timeUnit, period, advice) => {
+        const { twin, call, write } = await session();
+        await write("clockify_time_off_policies_create", { name: "Leave", timeUnit, userIds: [twin.userId] });
+        for (const [name, args] of [
+            ["clockify_request_time_off", { policy: "Leave" }], ["clockify_time_off_requests_submit", { policyId: "Leave" }],
+            ["clockify_time_off_requests_create_for_user", { policyId: "Leave", userId: "me", note: "Family" }],
+        ] as const) {
+            const { isError, text } = await call(name, { ...args, ...period, dry_run: true });
+            expect(isError, text).toBe(true);
+            expect(text).toContain('"invalid_request"');
+            expect(text).toContain(advice);
+        }
+    });
+
     it.each([
         ["clockify_request_time_off", { policy, start: "2027-02-01", days: 1, half_day: true, half_day_period: "SECOND_HALF" }],
         ["clockify_time_off_requests_submit", { policyId: policy, start: "2027-02-01", days: 1, isHalfDay: true, halfDayPeriod: "SECOND_HALF" }],

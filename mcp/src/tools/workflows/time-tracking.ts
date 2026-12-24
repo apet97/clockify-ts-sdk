@@ -118,7 +118,22 @@ export async function logWork(ctx: Context, args: AnyRecord) {
 }
 
 export async function startWork(ctx: Context, args: AnyRecord) {
-    return startPreparedTimer(ctx, await prepareTimer(ctx, args), !str(args.start));
+    const prepared = await prepareTimer(ctx, args);
+    if (Date.parse(prepared.body.start) < Date.now() && str(args.start)) await refuseHoursTwice(ctx, prepared.body.start, args);
+    return startPreparedTimer(ctx, prepared, !str(args.start));
+}
+
+/** Clockify ends the running timer at the time of the request, also when the new one starts earlier: the hours between are then in both. */
+async function refuseHoursTwice(ctx: Context, start: string, args: AnyRecord): Promise<void> {
+    const running = await findRunningEntry(ctx, await selfId(ctx));
+    if (!running) return;
+    const since = running.timeInterval?.start;
+    const later = since !== undefined && Date.parse(start) < Date.parse(since);
+    throw new GuidedError("conflict",
+        `A timer runs since ${since}: ${JSON.stringify(running.description ?? "")} (entry ${running.id}). A start would end it now and not at ${start}, so the time between would count twice. Nothing was started.`,
+        later
+            ? { hint: "The running timer started after the new start. Ask the user which time is right, and correct or stop that timer first.", retryable: false }
+            : { hint: "clockify_switch_work with the same input ends the running timer at the new start.", tool: "clockify_switch_work", args, retryable: false });
 }
 
 function prepareTimer(ctx: Context, args: AnyRecord) {

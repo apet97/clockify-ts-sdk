@@ -1893,12 +1893,7 @@ describe("P0 correctness — pagination + validation", () => {
             name: "clockify_fix_entry",
             arguments: { exact_description: "DUP", new_description: "should-not-apply" },
         });
-        expect(res.isError).toBe(true);
-        const env = parse(res);
-        expect(env.ok).toBe(false);
-        expect((env.error as { message: string }).message).toMatch(
-            /found at least|expected exactly one/,
-        );
+        expect(parse(res)).toMatchObject({ ok: true, clarification: { field: "entry_id", candidates: ctx.state.entries.map(({ id }) => ({ type: "entry", id, name: expect.stringContaining("DUP") as string })) } });
         expect(updates).toBe(0);
         expect(ctx.state.entries.map((e) => e.description)).toEqual(["DUP", "DUP"]);
     });
@@ -1927,10 +1922,19 @@ describe("P0 correctness — pagination + validation", () => {
             arguments: { exact_description: "DUP-across-pages", new_description: "nope" },
         });
 
-        expect(res.isError).toBe(true);
-        expect((parse(res).error as { message: string }).message).toMatch(/found at least 2/);
+        expect((parse(res).clarification as { candidates: unknown[] }).candidates).toHaveLength(2);
         expect(ctx.state.timeEntryListRequests.map((request) => request.page)).toEqual([1, 2]);
         expect(updates).toBe(0);
+    });
+
+    it("fix_entry lists five of many matches and says that there can be more", async () => {
+        const ctx = fakeContext({ entries: bulkEntries(300, () => ({ description: "standup" })) });
+        const client = await connect(ctx);
+        const env = parse(await client.callTool({ name: "clockify_fix_entry", arguments: { exact_description: "standup", new_description: "nope" } }));
+        const { question, candidates } = env.clarification as { question: string; candidates: unknown[] };
+        expect(candidates).toHaveLength(5);
+        expect(question).toContain("There can be more");
+        expect(ctx.state.timeEntryListRequests).toHaveLength(1);
     });
 
     it("fix_entry stops on an empty intermediate page under the pagination contract", async () => {
@@ -2414,7 +2418,7 @@ describe("P0 correctness — pagination + validation", () => {
         );
     });
 
-    it("fix_entry reports an ambiguous description filter as invalid_request", async () => {
+    it("fix_entry answers an ambiguous description filter with the start and the text of each entry", async () => {
         const client = await connect(
             fakeContext({
                 entries: [
@@ -2441,10 +2445,9 @@ describe("P0 correctness — pagination + validation", () => {
             name: "clockify_fix_entry",
             arguments: { description_contains: "standup", new_description: "standup" },
         });
-        expect(res.isError).toBe(true);
-        const env = parse(res);
-        expect((env.error as { code: string }).code).toBe("invalid_request");
-        expect((env.error as { message: string }).message).toMatch(/provide entry_id/);
+        expect(parse(res)).toMatchObject({ ok: true, data: null, clarification: { field: "entry_id", candidates: [
+            { type: "entry", id: "e1", name: "2026-06-01T09:00:00Z standup sync" }, { type: "entry", id: "e2", name: "2026-06-01T10:00:00Z standup sync" },
+        ] } });
     });
 
     it("records completed demo package steps when logging the demo entry fails", async () => {

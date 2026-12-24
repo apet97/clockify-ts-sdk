@@ -190,6 +190,7 @@ const VOCABULARY: Readonly<Record<string, string>> = {
     clockify_projects_update: "metadata name client visibility color archive state",
     clockify_projects_memberships_update: "add user to project give access member",
     clockify_users_list: "find user people person colleague by name email",
+    clockify_users_grant_role: "make manager admin",
 };
 const entityTerms = [...new Set(TOOL_TAXONOMY.map(([, group]) => group))]
     .map((group) => group.replaceAll("_", " ").replace(/ies$/, "y").replace(/s$/, ""));
@@ -211,6 +212,8 @@ const PHRASES: ReadonlyArray<[RegExp, string]> = [
     [/\bhow (much|many)\b.*\b(time off|vacation|leave|pto)\b.*\b(have|got|left|remain(ing)?)\b/, "clockify_time_off_balance_for_user"],
     [/\b(move|split|reassign)\b.* (entry|entries)\b/, "clockify_entries_update"],
     [/^(?!.*\bbalance\b).*\b(move|shift|reschedule|postpone)\b.* assignments?\b/, "clockify_scheduling_assignments_update"],
+    [/^(who|what|which|is|are)\b.*\bplanned (for|on)\b/, "clockify_scheduling_assignments_list"],
+    [/^(who|is|are)\b.*\b(away|(?<!time )off|on (holiday|vacation|leave|pto))\b/, "clockify_time_off_requests_list"],
     [/^(?!.*\bshared\b).*\bshare\b.* reports?\b/, "clockify_shared_reports_create"],
     [/^(?!.*\b(hours|(?<!\b(this|last|part|full)[ -])time)\b).*(\bhow much\b.*\b(spend|spent)\b|\bspending\b)/, "clockify_reports_expense"],
     [/\b(over ?booked|overloaded|over capacity|double booked)\b/, "clockify_scheduling_capacity"],

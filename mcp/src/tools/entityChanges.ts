@@ -6,6 +6,7 @@ import { DEFAULT_PAGE_SIZE, FIRST_DAY, LAST_DAY, listBounds, zNumberLike, zStrin
 import type { Context } from "../client.js";
 import { defineTool, successResult } from "../result.js";
 
+import { withoutMemberRates } from "./member-rates.js";
 import { pageWithMeta } from "./paging.js";
 
 const ENTITY_CHANGE_TYPES = [
@@ -77,11 +78,12 @@ export function registerEntityChangesTools(server: McpServer, ctx: Context): voi
                     throw new TypeError("unsupported changeType");
             }
             const { items, meta } = await pageWithMeta(request, { workspaceId: ctx.workspaceId, page: common.page, pageSize: common.limit });
+            const { data, note } = withoutMemberRates(items);
             const missing = args.changeType === "deleted" && args.types.includes("TIME_ENTRY");
             return successResult(
                 "clockify_entity_changes_list",
-                items,
-                { ...meta, changeType: args.changeType, types: args.types },
+                data,
+                { ...meta, changeType: args.changeType, types: args.types, ...note },
                 { warnings: [EXPERIMENTAL_WARNING, ...(missing ? [DELETED_ENTRIES_WARNING] : [])] },
             );
         },

@@ -184,7 +184,7 @@ export function registerWorkflowTools(server: McpServer, ctx: Context): void {
         "clockify_start_work",
         {
             title: "Start work",
-            description: "Start a timer using names or IDs.",
+            description: "Start a timer using names or IDs. Ends the running timer.",
             inputSchema: timeEntryInputSchema({ finished: false }),
         },
         async (args) => runWorkflow("clockify_start_work", args, () => startWork(ctx, args)),

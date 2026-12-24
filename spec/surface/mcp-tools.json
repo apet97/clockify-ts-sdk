@@ -57,7 +57,7 @@
     },
     {
       "tool": "clockify_start_work",
-      "purpose": "Start a running work timer."
+      "purpose": "Start a running work timer. Ends the timer that runs."
     },
     {
       "tool": "clockify_stop_work",
