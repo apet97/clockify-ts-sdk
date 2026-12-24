@@ -408,7 +408,7 @@ describe("durable progress", () => {
         failures.set(1, Response.json({}, { status: 400 }));
         const stopped = await apply(await plan([create("first"), create("second")]));
         expect(JSON.parse(stopped.err)).toMatchObject({
-            code: "reconcile", error: 'Change "first" may already have applied.', recovery: expect.stringContaining("new plan without this change and with the same journal"),
+            code: "reconcile", error: 'Change "first" may already have applied.', recovery: expect.stringMatching(/^The search did not complete\. .*new plan without this change and with the same journal/u),
         });
         expect(JSON.parse((await apply(await plan([create("second")]))).out)).toMatchObject({ complete: true, applied: 1 });
         expect(writes).toHaveLength(2);
