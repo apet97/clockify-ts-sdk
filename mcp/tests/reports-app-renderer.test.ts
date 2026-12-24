@@ -388,12 +388,9 @@ describe("Reports ledger DOM renderer", () => {
         expect(document.querySelector<HTMLElement>("#notice")).toMatchObject({ hidden: true, textContent: "" });
     });
 
-    it.each([
-        ["one object", (totals: object) => totals],
-        ["a list with one object", (totals: object) => [totals]],
-    ])("takes overtime and the number of rows from totals sent as %s", (_form, sent) => {
+    it("takes overtime and the number of rows from the totals", () => {
         const entities = Array.from({ length: 50 }, () => ({ userId: "u1", totalDuration: 3_600, overtime: 60 }));
-        const last = { entities, totals: sent({ totalDuration: 360_000, overtime: 57_600, entriesCount: 100 }) } as ClockifyApi.AttendanceReportResponse;
+        const last = { entities, totals: { totalDuration: 360_000, overtime: 57_600, entriesCount: 100 } };
         view.render(normalizeAttendanceReport(last, { ...page, page: 2 }));
         expect(totalsShown()).toEqual({ "Total time": "100:00", Overtime: "16:00" });
         expect(required(document.querySelector<HTMLButtonElement>("#next"), "next").disabled).toBe(true);
@@ -535,7 +532,7 @@ describe("Reports ledger DOM renderer", () => {
             {
                 expenses: [
                     {
-                        _id: "e1",
+                        id: "e1",
                         date: "2026-08-03",
                         categoryName: "Travel",
                         amount: 12.5,
@@ -638,7 +635,7 @@ describe("Reports ledger DOM renderer", () => {
             {
                 expenses: [
                     {
-                        _id: "expense",
+                        id: "expense",
                         date: "2026-08-03",
                         categoryName: "Travel",
                         quantity: 2,

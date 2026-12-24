@@ -45135,12 +45135,7 @@
       "type": "array"
      },
      "totals": {
-      "description": "Attendance report totals.",
-      "items": {
-       "additionalProperties": true,
-       "type": "object"
-      },
-      "type": "array"
+      "$ref": "#/components/schemas/AttendanceTotals"
      }
     },
     "type": "object"
@@ -45242,6 +45237,78 @@
     "properties",
     "type"
    ]
+  },
+  {
+   "op": "add",
+   "path": "/components/schemas/AttendanceTotals",
+   "value": {
+    "additionalProperties": true,
+    "description": "Totals of the whole attendance report, not of the page. Durations are in seconds.",
+    "properties": {
+     "balance": {
+      "description": "Tracked time minus capacity.",
+      "format": "int64",
+      "type": "integer"
+     },
+     "break": {
+      "description": "Break duration.",
+      "format": "int64",
+      "type": "integer"
+     },
+     "capacity": {
+      "description": "Work capacity of the period.",
+      "format": "int64",
+      "type": "integer"
+     },
+     "entriesCount": {
+      "description": "Number of rows of the whole report.",
+      "format": "int64",
+      "type": "integer"
+     },
+     "overtime": {
+      "description": "Overtime duration.",
+      "format": "int64",
+      "type": "integer"
+     },
+     "period": {
+      "description": "First and last day of the report.",
+      "properties": {
+       "end": {
+        "description": "Last day, YYYY-MM-DD.",
+        "example": "2022-03-15",
+        "type": "string"
+       },
+       "start": {
+        "description": "First day, YYYY-MM-DD.",
+        "example": "2022-03-15",
+        "type": "string"
+       }
+      },
+      "type": "object"
+     },
+     "remainingCapacity": {
+      "description": "Remaining capacity.",
+      "format": "int64",
+      "type": "integer"
+     },
+     "timeOff": {
+      "description": "Time off duration.",
+      "format": "int64",
+      "type": "integer"
+     },
+     "toil": {
+      "description": "Time off in lieu.",
+      "format": "int64",
+      "type": "integer"
+     },
+     "totalDuration": {
+      "description": "Total duration.",
+      "format": "int64",
+      "type": "integer"
+     }
+    },
+    "type": "object"
+   }
   },
   {
    "op": "add",
@@ -77812,6 +77879,7 @@
     "AttendanceReportRequest",
     "AttendanceReportResponse",
     "AuditFilter",
+    "AttendanceTotals",
     "AuditLogAction",
     "AuditLogEntry",
     "AuditLogRequest",

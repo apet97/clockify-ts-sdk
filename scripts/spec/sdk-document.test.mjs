@@ -77,6 +77,14 @@ test("the row of a detailed or an expense report declares the names that Clockif
     }
 });
 
+test("the totals of an attendance report are one object", () => {
+    const sent = replies("generateAttendanceReport").map(reply => reply.totals).filter(totals => totals !== undefined);
+    assert.ok(sent.length > 100 && sent.every(isObject), "recorded totals: " + sent.length);
+    const { type, properties } = deref(schemas.AttendanceReportResponse.properties.totals);
+    assert.equal(type, "object");
+    for (const totals of sent.filter(totals => "capacity" in totals)) for (const key of Object.keys(totals)) assert.ok(properties[key], "totals." + key);
+});
+
 test("the role of a listed user takes the values that the recordings show", () => {
     const role = deref(schemas.UserDtoV1.properties.roles.items);
     const recorded = new Set(rows().filter(row => row.operationId === "findWorkspaceUsers" && Array.isArray(row.response))
