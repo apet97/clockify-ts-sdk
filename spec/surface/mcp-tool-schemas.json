@@ -2697,6 +2697,7 @@
             "minLength": 1
           },
           "clientId": {
+            "description": "ID or name.",
             "type": "string",
             "minLength": 1
           },
@@ -7808,6 +7809,7 @@
             ]
           },
           "assigneeIds": {
+            "description": "IDs or names.",
             "type": "array",
             "items": {
               "type": "string"
