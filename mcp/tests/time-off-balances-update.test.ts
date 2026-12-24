@@ -113,7 +113,7 @@ describe("clockify_time_off_balances_update", () => {
         expect(calls.balanceUpdates).toEqual([]);
     });
 
-    it("classifies an ambiguous policy name as invalid_request", async () => {
+    it("asks which policy is meant when two have the name", async () => {
         const calls = captured();
         const client = await connect(
             context(calls, {
@@ -135,8 +135,7 @@ describe("clockify_time_off_balances_update", () => {
             },
         });
 
-        expect(res.isError).toBe(true);
-        expect((envelope(res).error as { code: string }).code).toBe("invalid_request");
+        expect(envelope(res)).toMatchObject({ ok: true, data: null, clarification: { field: "policyId", candidates: [{ id: POLICY_ID }, { id: SAM_ONE }] } });
         expect(calls.balanceUpdates).toEqual([]);
     });
 
