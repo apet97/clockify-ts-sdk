@@ -464,11 +464,20 @@ describe("report output", () => {
         expect(await report(command, data, "--output", "csv")).toEqual(["_id,duration", "a,1", "b,2"]);
     });
 
-    describe.each(["summary", "detailed", "weekly", "attendance"])("%s", (command) => {
-        it.each([[{ totals: [{ totalTime: 0 }] }], [null], [undefined]])("without rows prints none as csv: %j", async (data) => {
-            expect(await report(command, data, "--output", "csv")).toEqual([]);
-        });
+    it.each([
+        ["summary", ["--groups", "PROJECT,TASK"], ["client,project,task,hours"]],
+        ["detailed", [], ["id,start,end,hours,description,user,client,project,task,tags,billable"]],
+        ["weekly", [], ["user,hours"]],
+        ["weekly", ["--group", "PROJECT"], ["client,project,hours"]],
+        ["attendance", [], []],
+    ])("%s %j without time prints the header alone as csv", async (command, options, lines) => {
+        for (const data of [{ totals: [{ totalTime: 0 }] }, { totals: [null], timeentries: [], groupOne: [] }, null, undefined]) {
+            logSpy.mockClear();
+            expect(await report(command, data, "--output", "csv", ...options)).toEqual(lines);
+        }
+    });
 
+    describe.each(["summary", "detailed", "weekly", "attendance"])("%s", (command) => {
         it.each([[null, "null"], [undefined, "null"], ["no report", '"no report"']])("prints the answer %j as it is", async (data, text) => {
             expect(await report(command, data, "--output", "json")).toEqual([text]);
             logSpy.mockClear();

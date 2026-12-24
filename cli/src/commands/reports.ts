@@ -38,12 +38,14 @@ function printReport(
     const answer = (report ?? { totals: [] }) as Record<string, unknown>;
     const isReport = ["totals", ...lists].some((list) => Array.isArray(answer[list]));
     const rows = lists.map((list) => answer[list]).find((list) => Array.isArray(list) && list.length > 0) as unknown[] | undefined;
-    if (isReport && report != null && (output.mode === "csv" || output.mode === "table")) {
+    if (output.mode === "csv" && isReport && rows === undefined) {
+        // The header alone, with the columns that do not depend on the answer, so that a program can read a day without time.
+        printData([], { ...output, fields: output.fields ?? Object.keys(readable([{}])[0] ?? {}) });
+    } else if (isReport && report != null && (output.mode === "csv" || output.mode === "table")) {
         printRecords(readable(rows ?? []), output);
         const total = output.mode === "table" ? totalLine(answer.totals) : undefined;
         if (total !== undefined) console.log(total);
-    } else if (output.mode === "csv" && isReport) printData([], output);
-    else printObject(report, output);
+    } else printObject(report, output);
     return rows ?? [];
 }
 

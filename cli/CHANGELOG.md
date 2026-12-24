@@ -53,6 +53,7 @@ Next release: 1.0.0, released with SDK 1.0.0, because of the breaking changes be
 
 ### Fixed
 
+- `reports summary`, `detailed` and `weekly` print the CSV header also for a period without time. The file had 0 bytes, and a program that reads the header stopped.
 - A command other than `reports`, `shared-reports`, `audit-log`, `api`, `operations` and `batch` waits 30 s for an answer, and sends a read at most three times. When the server accepted the connection and never answered, `tags list` and `status` printed nothing for nine minutes.
 - A write that was answered with a 2xx status but without a readable record, as a proxy or a login page answers, has `stage: "dispatched_unknown"`. The command said "The write succeeded." although nothing may have reached Clockify. The recovery of an uncertain and of an applied write is now the same: read the records back first.
 - `reports weekly` with the date or the midnight seven days after `--from` as `--to` leaves out an entry that starts at that midnight. Clockify counts it, so its hours and money were in the total of both weeks ([`live-attendance-more.json`](../spec/evidence/recordings/live-attendance-more.json), rows 59 to 61).
