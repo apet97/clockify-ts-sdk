@@ -45,7 +45,7 @@ export function guidedWriteGuard(reader: () => ClockifyApiClient): WritePolicy {
                 throw new GuidedError("invalid_request", error.message, { hint, retryable: false }, { cause: error });
             }
             if (error instanceof OperationInputError) {
-                throw new GuidedError("invalid_request", error.message, { hint: "Nothing was sent. Correct the value and repeat the call.", retryable: false }, { cause: error });
+                throw new GuidedError("invalid_request", error.message, { hint: "This write was not sent. Correct the value, then repeat it.", retryable: false }, { cause: error });
             }
             if (error instanceof RoleDeniedError) {
                 throw new RoleRestrictedError(error.message, { hint: error.recovery, retryable: false }, { cause: error });

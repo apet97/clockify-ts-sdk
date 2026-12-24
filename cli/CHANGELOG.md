@@ -53,7 +53,7 @@ Next release: 1.0.0, released with SDK 1.0.0, because of the breaking changes be
 
 ### Fixed
 
-- The commands refuse a value that Clockify is known to refuse, such as a tag name of 101 characters or a time entry of more than 999 hours, before they send it, and say that nothing was sent. They said that the write may have been applied.
+- The commands refuse a value that Clockify is known to refuse, such as a tag name of 101 characters or a time entry of more than 999 hours, before they send it, and say that it was not sent. They said that the write may have been applied.
 - `reports weekly` shows the hours of every day. Clockify gives 0 for a day whose time has no amount, so the days did not add up to the hours of the week. The command now adds up the days of the groups below ([`report-surface-summary-weekly.json`](../spec/evidence/recordings/report-surface-summary-weekly.json), rows 125 and 128).
 - `stop` says what to do when Clockify refuses to stop a timer because its project was archived after the start: the timer still runs, and `clk115 stop --project <project>` sets another project and stops it. It printed only Clockify's sentence.
 - `stop` with `--project`, `--task`, `--tag` or `--description` warns when Clockify took an archived tag off the timer. It does so for a member and a team manager, and answers 200.

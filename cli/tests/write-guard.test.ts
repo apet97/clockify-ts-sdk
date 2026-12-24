@@ -106,10 +106,10 @@ it("starts a timer without a required custom field and prints the command that c
 it.each([
     ["a tag name", ["tags", "create", "x".repeat(101)], /Tag name cannot be longer than 100\./],
     ["a duration", ["log", "9999h", "Work"], /cannot have duration more than 999 hours/],
-])("refuses %s that Clockify is known to refuse, and says that nothing was sent", async (_what, argv, text) => {
+])("refuses %s that Clockify is known to refuse, and says that it was not sent", async (_what, argv, text) => {
     expect(await main(["node", "clk115", "--json", ...argv], services)).toBe(1);
     expect(writes).toEqual([]);
-    expect(JSON.parse(err.join("")) as unknown).toMatchObject({ code: "invalid_request", error: expect.stringMatching(text) as unknown, stage: "before_dispatch", replaySafe: true, recovery: expect.stringMatching(/^Nothing was sent/) as unknown });
+    expect(JSON.parse(err.join("")) as unknown).toMatchObject({ code: "invalid_request", error: expect.stringMatching(text) as unknown, stage: "before_dispatch", replaySafe: true, recovery: expect.stringMatching(/^This write was not sent/) as unknown });
 });
 
 describe("CLI write guard on batch", () => {
