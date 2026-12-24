@@ -108,7 +108,7 @@ export function typeFromSchema(schema, model) {
         const item = typeFromSchema(resolved.items, model);
         type = splitTopLevelUnion(item).length > 1 ? `(${item})[]` : `${item}[]`;
     }
-    else if (resolved.type === "string" && BINARY_FORMATS.has(resolved.format)) type = "Blob | File | Buffer | Uint8Array | string";
+    else if (resolved.type === "string" && BINARY_FORMATS.has(resolved.format)) type = "Blob | File | Uint8Array | string";
     else if (primitiveType(resolved.type)) type = SCALAR_TYPES[resolved.type];
     else if (resolved.type === "object" || resolved.properties) {
         type = objectTypeFromSchema(resolved, model);

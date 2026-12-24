@@ -12,6 +12,7 @@ Each breaking change since the versions on npm (SDK 0.14.0, CLI 0.2.0, MCP 0.2.0
 | A branch for a timeout that is separate from `isConnectionError`, or `body` read after that guard <!-- `isConnectionError` is true for `ClockifyApiTime --> | Put the timeout branch first, repeat only reads, and check `isClockifyApiError` before `body` or `rawResponse`. |
 | `UserDtoV1.roles` untyped, `users.giveRole` with a string `role` <!-- The roles of a user have a type. `UserDtoV1.role --> | Read `role.role` (`WORKSPACE_OWN`, not `OWNER`). The role of an assignment is `{ id, name, source }`: read `assignment.role?.name`. |
 | `TimeEntry.type` compared with `TIMEOFF` or `OVERTIME` <!-- `TimeEntry.type` is `TimeEntryType` (`REGULAR`, --> | `type: TimeEntryType` on every time entry: compare with `TIME_OFF`, delete the `OVERTIME` branch. |
+| A stream or another value in an upload field, in a project without `@types/node` <!-- An upload field takes --> | `await request.blob()`, or a `Uint8Array`. |
 | `page` or `limit` as a string in `timeOffPolicies.list` and the entity-change lists <!-- `page` of `timeOffPolicies.list`, and `page` and --> | A number: `page: 1`. |
 | `tagIds` and `taskId` in a time-entry delivery payload <!-- The payload types of time-entry deliveries no lo --> | `entry.tags` and `entry.task`. Only `TIME_ENTRY_SPLIT` has the two IDs. |
 | `modifiedEntity.userId` of a rate delivery <!-- `modifiedEntity` of `BILLABLE_RATE_UPDATED` and --> | Check `"userId" in modifiedEntity` first: it can be a project. |

@@ -10,4 +10,4 @@ Add a photo
 
 `UploadImageFilesRequest`:
 
-- `file` (`Blob | File | Buffer | Uint8Array | string`, required) — Image to be uploaded
+- `file` (`Blob | File | Uint8Array | string`, required) — Image to be uploaded
