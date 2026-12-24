@@ -1,3 +1,4 @@
+import { detailedRowId } from "@apet97/clockify115-sdk/reports";
 import type { ClockifyApi } from "@apet97/clockify115-sdk/requests";
 
 import { REPORTS_APP_MODEL_VERSION } from "./constants.js";
@@ -83,7 +84,7 @@ export function normalizeExpenseReport(
 
 function expenseRow(row: ClockifyApi.ExpenseReportDtoV1, mixed: boolean, budget: ReportsAppBudget): ExpenseRow {
     return {
-        id: optionalText(row.id, budget),
+        id: optionalText(detailedRowId(row), budget),
         date: optionalText(row.date, budget),
         time: optionalText(row.time, budget),
         userName: displayText(row.userName, budget),
@@ -103,7 +104,7 @@ function expenseRow(row: ClockifyApi.ExpenseReportDtoV1, mixed: boolean, budget:
         invoiced:
             row.invoicingInfo?.manuallyInvoiced === true ||
             optionalText(row.invoicingInfo?.invoiceId, budget) !== null,
-        locked: optionalBoolean(row.locked),
+        locked: optionalBoolean(row.isLocked),
         receiptFileName: optionalText(row.fileName, budget),
     };
 }

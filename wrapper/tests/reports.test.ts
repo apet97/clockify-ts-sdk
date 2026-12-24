@@ -69,10 +69,9 @@ describe("detailedEntries", () => {
 });
 
 describe("detailed rows", () => {
-    it("reads the row ID from each report format", () => {
-        expect(detailedRowId({ id: "first", _id: "other" })).toBe("first");
-        expect(detailedRowId({ get_id: "second" })).toBe("second");
-        expect(detailedRowId({ _id: "third" })).toBe("third");
+    it("reads the row ID from the name that Clockify sends", () => {
+        expect(detailedRowId({ _id: "entry" })).toBe("entry");
+        expect(detailedRowId({ _id: "" })).toBeUndefined();
         expect(detailedRowId({})).toBeUndefined();
     });
 

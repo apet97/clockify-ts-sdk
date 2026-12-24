@@ -18074,6 +18074,10 @@ components:
     ExpenseReportDtoV1:
       description: Represents list of expenses
       properties:
+        _id:
+          description: Expense identifier.
+          example: 5b715612b079875110791122
+          type: string
         amount:
           description: Represents expenses amount.
           format: double
@@ -18098,6 +18102,13 @@ components:
           type: string
         categoryUnit:
           description: Represents category's unit.
+          type: string
+        clientName:
+          description: Client name. Absent on an expense without a client.
+          type: string
+        currency:
+          description: Currency code of the amount.
+          example: USD
           type: string
         date:
           description: Represents expenses date in YYYY-MM-DDTHH:MM:SS.ssssssZ format.
@@ -18198,14 +18209,10 @@ components:
         fileName:
           description: Represents expenses file name.
           type: string
-        id:
-          description: Represents expenses identifier across the system.
-          example: 5b715612b079875110791122
-          type: string
         invoicingInfo:
           $ref: "#/components/schemas/invoicingInfo"
-        locked:
-          description: Indicates whether the expenses is locked.
+        isLocked:
+          description: Whether the expense is locked.
           type: boolean
         notes:
           description: Represents expenses note.
@@ -18229,6 +18236,13 @@ components:
           type: number
         reportName:
           description: Represents expense name.
+          type: string
+        taskId:
+          description: Task identifier.
+          nullable: true
+          type: string
+        taskName:
+          description: Task name. Absent on an expense without a task.
           type: string
         time:
           description: Represents expense time.
@@ -22356,17 +22370,8 @@ components:
         description:
           description: Time entry description.
           type: string
-        get_id:
-          description: "Only in Clockify's own document, not in any recorded answer: Clockify sends the identifier as `_id`."
-          type: string
-        id:
-          description: "Not in any recorded answer: Clockify sends the identifier as `_id`."
-          type: string
         isLocked:
           description: Whether the time entry is locked.
-          type: boolean
-        locked:
-          description: "Only in Clockify's own document, not in any recorded answer: Clockify sends `isLocked`."
           type: boolean
         projectColor:
           description: Project color.

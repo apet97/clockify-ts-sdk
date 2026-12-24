@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { ROOT, parseSpec } from "../official-openapi-report.mjs";
+import { buildModel } from "../sdk-codegen/model.mjs";
 import { derivationPools, recordings } from "../model/recordings.mjs";
 import { splitOf } from "../twin/split.mjs";
 import { SDK_SPEC } from "./refinements.mjs";
@@ -11,6 +12,11 @@ const doc = parseSpec(readFileSync(ROOT + "/" + SDK_SPEC, "utf8"), SDK_SPEC);
 const schemas = doc.components.schemas;
 const deref = schema => schema?.$ref ? deref(schemas[schema.$ref.split("/").pop()]) : schema?.allOf?.length === 1 ? deref(schema.allOf[0]) : schema;
 const rows = (from = () => true) => [...recordings().runs([...derivationPools, "measured"])].filter(({ record }) => from(record.cassette)).flatMap(({ run }) => run.rows);
+/** The successful answers of the operations, or of all. */
+let answers;
+const replies = (...operations) => (answers ??= rows().filter(row => row.status >= 200 && row.status < 300 && row.response !== null && typeof row.response === "object"))
+    .filter(row => !operations.length || operations.includes(row.operationId)).map(row => row.response);
+const isObject = value => value !== null && typeof value === "object" && !Array.isArray(value);
 /** What a request may hold comes from a recording that does not score the twin (scripts/twin/split.mjs). */
 const tuning = file => splitOf(file) === "tuning";
 
@@ -54,17 +60,20 @@ test("each time entry type names one list of values, and a write takes the recor
     assert.ok([...recorded].every(type => entryType.includes(type)));
 });
 
-test("the entry of a detailed report declares the names that Clockify sends", () => {
-    // Clockify's own document says get_id and locked. The answers say _id and isLocked, for example live-approval-columns.json row 9.
-    const { properties } = schemas.TimeEntryDto, sent = rows(tuning).flatMap(row => row.response?.timeentries ?? []);
-    for (const [name, type] of [["_id", "string"], ["isLocked", "boolean"]]) {
-        const values = sent.map(entry => entry[name]).filter(value => value !== undefined);
-        assert.ok(values.length > 1000 && values.every(value => typeof value === type), name + ": " + values.length);
-        assert.equal(properties[name]?.type, type, name);
-    }
-    for (const name of ["id", "get_id", "locked"]) {
-        assert.ok(!sent.some(entry => name in entry), name);
-        assert.match(properties[name].description, /not in any recorded answer/i, name);
+test("the row of a detailed or an expense report declares the names that Clockify sends", () => {
+    // Clockify's own document says id or get_id, and locked. The answers say _id and isLocked: live-approval-columns.json row 9 and
+    // reads-uncalled-project-manager.json row 5. With a declared id, a table by row.id keeps one row and drops the others.
+    for (const [schema, list, least, more] of [["TimeEntryDto", "timeentries", 1000, []], ["ExpenseReportDtoV1", "expenses", 300, ["currency", "taskName", "clientName"]]]) {
+        const { properties } = schemas[schema], sent = replies("generateDetailedReport", "generateDetailedReportV1").flatMap(reply => reply[list] ?? []);
+        for (const [name, type] of [["_id", "string"], ["isLocked", "boolean"], ...more.map(name => [name, "string"])]) {
+            const values = sent.map(row => row[name]).filter(value => value != null);
+            assert.ok(values.length > (more.includes(name) ? 0 : least) && values.every(value => typeof value === type), name + ": " + values.length);
+            assert.equal(properties[name]?.type, type, schema + "." + name);
+        }
+        for (const name of ["id", "get_id", "locked"]) {
+            assert.ok(!sent.some(row => name in row), name);
+            assert.equal(properties[name], undefined, schema + "." + name);
+        }
     }
 });
 

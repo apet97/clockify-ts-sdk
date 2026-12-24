@@ -54467,6 +54467,25 @@
    ]
   },
   {
+   "op": "remove",
+   "path": "/components/schemas/ExpenseReportDtoV1/properties/id",
+   "was": "48d9f9b06b78cae9"
+  },
+  {
+   "op": "remove",
+   "path": "/components/schemas/ExpenseReportDtoV1/properties/locked",
+   "was": "9d88de16f287768c"
+  },
+  {
+   "op": "add",
+   "path": "/components/schemas/ExpenseReportDtoV1/properties/_id",
+   "value": {
+    "description": "Expense identifier.",
+    "example": "5b715612b079875110791122",
+    "type": "string"
+   }
+  },
+  {
    "op": "order",
    "path": "/components/schemas/ExpenseReportDtoV1/properties/amount",
    "keys": [
@@ -54530,6 +54549,23 @@
     "description",
     "type"
    ]
+  },
+  {
+   "op": "add",
+   "path": "/components/schemas/ExpenseReportDtoV1/properties/clientName",
+   "value": {
+    "description": "Client name. Absent on an expense without a client.",
+    "type": "string"
+   }
+  },
+  {
+   "op": "add",
+   "path": "/components/schemas/ExpenseReportDtoV1/properties/currency",
+   "value": {
+    "description": "Currency code of the amount.",
+    "example": "USD",
+    "type": "string"
+   }
   },
   {
    "op": "order",
@@ -54664,21 +54700,12 @@
    ]
   },
   {
-   "op": "order",
-   "path": "/components/schemas/ExpenseReportDtoV1/properties/id",
-   "keys": [
-    "description",
-    "example",
-    "type"
-   ]
-  },
-  {
-   "op": "order",
-   "path": "/components/schemas/ExpenseReportDtoV1/properties/locked",
-   "keys": [
-    "description",
-    "type"
-   ]
+   "op": "add",
+   "path": "/components/schemas/ExpenseReportDtoV1/properties/isLocked",
+   "value": {
+    "description": "Whether the expense is locked.",
+    "type": "boolean"
+   }
   },
   {
    "op": "order",
@@ -54739,6 +54766,23 @@
    ]
   },
   {
+   "op": "add",
+   "path": "/components/schemas/ExpenseReportDtoV1/properties/taskId",
+   "value": {
+    "description": "Task identifier.",
+    "nullable": true,
+    "type": "string"
+   }
+  },
+  {
+   "op": "add",
+   "path": "/components/schemas/ExpenseReportDtoV1/properties/taskName",
+   "value": {
+    "description": "Task name. Absent on an expense without a task.",
+    "type": "string"
+   }
+  },
+  {
    "op": "order",
    "path": "/components/schemas/ExpenseReportDtoV1/properties/time",
    "keys": [
@@ -54786,6 +54830,42 @@
     "description",
     "example",
     "type"
+   ]
+  },
+  {
+   "op": "order",
+   "path": "/components/schemas/ExpenseReportDtoV1/properties",
+   "keys": [
+    "_id",
+    "amount",
+    "approvalRequestId",
+    "billable",
+    "categoryHasUnitPrice",
+    "categoryId",
+    "categoryName",
+    "categoryUnit",
+    "clientName",
+    "currency",
+    "date",
+    "exportFields",
+    "fileId",
+    "fileName",
+    "invoicingInfo",
+    "isLocked",
+    "notes",
+    "projectColor",
+    "projectId",
+    "projectName",
+    "quantity",
+    "reportName",
+    "taskId",
+    "taskName",
+    "time",
+    "userEmail",
+    "userId",
+    "userName",
+    "userStatus",
+    "workspaceId"
    ]
   },
   {
@@ -67058,6 +67138,16 @@
    "value": true
   },
   {
+   "op": "remove",
+   "path": "/components/schemas/TimeEntryDto/properties/get_id",
+   "was": "63bc6c8e3092735f"
+  },
+  {
+   "op": "remove",
+   "path": "/components/schemas/TimeEntryDto/properties/locked",
+   "was": "7cb541e84f226754"
+  },
+  {
    "op": "add",
    "path": "/components/schemas/TimeEntryDto/properties/_id",
    "value": {
@@ -67167,52 +67257,12 @@
    ]
   },
   {
-   "op": "remove",
-   "path": "/components/schemas/TimeEntryDto/properties/get_id/example",
-   "was": "25072f18f7ef0033"
-  },
-  {
-   "op": "replace",
-   "path": "/components/schemas/TimeEntryDto/properties/get_id/description",
-   "was": "0b1f570264348f16",
-   "value": "Only in Clockify's own document, not in any recorded answer: Clockify sends the identifier as `_id`."
-  },
-  {
-   "op": "order",
-   "path": "/components/schemas/TimeEntryDto/properties/get_id",
-   "keys": [
-    "description",
-    "type"
-   ]
-  },
-  {
-   "op": "add",
-   "path": "/components/schemas/TimeEntryDto/properties/id",
-   "value": {
-    "description": "Not in any recorded answer: Clockify sends the identifier as `_id`.",
-    "type": "string"
-   }
-  },
-  {
    "op": "add",
    "path": "/components/schemas/TimeEntryDto/properties/isLocked",
    "value": {
     "description": "Whether the time entry is locked.",
     "type": "boolean"
    }
-  },
-  {
-   "op": "add",
-   "path": "/components/schemas/TimeEntryDto/properties/locked/description",
-   "value": "Only in Clockify's own document, not in any recorded answer: Clockify sends `isLocked`."
-  },
-  {
-   "op": "order",
-   "path": "/components/schemas/TimeEntryDto/properties/locked",
-   "keys": [
-    "description",
-    "type"
-   ]
   },
   {
    "op": "replace",
@@ -67416,10 +67466,7 @@
     "clientId",
     "clientName",
     "description",
-    "get_id",
-    "id",
     "isLocked",
-    "locked",
     "projectColor",
     "projectId",
     "projectName",

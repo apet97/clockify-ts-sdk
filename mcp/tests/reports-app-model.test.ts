@@ -78,10 +78,21 @@ describe("Reports App model normalization", () => {
         expect(view.rows.map(({ id, locked }) => [id, locked])).toEqual(report.timeentries.map((entry) => [entry._id, entry.isLocked]));
     });
 
+    it("gives a recorded expense its ID and says whether it is locked", () => {
+        const { rows } = JSON.parse(readFileSync(new URL("../../spec/evidence/recordings/reads-uncalled-project-manager.json", import.meta.url), "utf8")) as {
+            rows: { response: { expenses: { _id: string; isLocked: boolean }[] } }[];
+        };
+        const report = rows[5]!.response;
+        const { view } = normalizeExpenseReport(report, { ...RANGE, page: 1, pageSize: 50 });
+        if (view.kind !== "expense") throw new Error("Expected expense view");
+        expect(view.rows.length).toBeGreaterThan(0);
+        expect(view.rows.map(({ id, locked }) => [id, locked])).toEqual(report.expenses.map((row) => [row._id, row.isLocked]));
+    });
+
     it("normalizes both detailed spellings and prunes optional text and tags before rows", () => {
         const huge = "四".repeat(400);
         const entries = Array.from({ length: 50 }, (_, index) => ({
-            ...(index === 0 ? { get_id: "legacy-entry-id" } : { id: `entry-${index}` }),
+            ...(index === 0 ? { _id: "first-entry-id" } : { _id: `entry-${index}` }),
             description: huge,
             projectName: huge,
             projectColor: index === 0 ? "#2E756B" : "not-a-color",
@@ -107,7 +118,7 @@ describe("Reports App model normalization", () => {
         expect(lower).toEqual(camel);
         if (lower.view.kind !== "detailed") throw new Error("Expected detailed view");
         expect(lower.view.rows).toHaveLength(50);
-        expect(lower.view.rows[0]?.id).toBe("legacy-entry-id");
+        expect(lower.view.rows[0]?.id).toBe("first-entry-id");
         expect(lower.view.rows[0]?.start).toBe("2026-08-03T00:00:00+02:00");
         expect(lower.query).toMatchObject({ page: 21, pageSize: 50 });
         expect(lower.view.paging).toMatchObject({ page: 21, pageSize: 50 });
@@ -567,7 +578,7 @@ describe("Reports App model normalization", () => {
             const expense = normalizeExpenseReport(
                 {
                     expenses: Array.from({ length: count }, (_, index) => ({
-                        id: `expense-${index}`,
+                        _id: `expense-${index}`,
                     })),
                 },
                 paging,
@@ -792,8 +803,8 @@ describe("Reports App overflowed sums (security-deep-audit)", () => {
         const expense = normalizeExpenseReport(
             {
                 expenses: [
-                    { id: "a", categoryName: "T", amount: 1.5e308 },
-                    { id: "b", categoryName: "T", amount: 1.5e308 },
+                    { _id: "a", categoryName: "T", amount: 1.5e308 },
+                    { _id: "b", categoryName: "T", amount: 1.5e308 },
                 ],
             },
             { ...RANGE, page: 1, pageSize: 50 },

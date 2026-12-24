@@ -97,8 +97,7 @@ export function detailedEntries(report: DetailedReportResponse): TimeEntryDto[] 
 }
 
 export function detailedRowId(row: TimeEntryDto | ExpenseReportDtoV1): string | undefined {
-    const id = row.id ?? ("get_id" in row ? row.get_id : undefined) ?? ("_id" in row ? row._id : undefined);
-    return typeof id === "string" && id.length > 0 ? id : undefined;
+    return typeof row._id === "string" && row._id.length > 0 ? row._id : undefined;
 }
 
 export interface DetailedField {
@@ -155,7 +154,7 @@ function amountInCurrency(value: number, code: unknown): DetailedAmount {
 
 export function expenseReportAmount(row: ExpenseReportDtoV1): DetailedAmount | undefined {
     if (typeof row.amount !== "number") return undefined;
-    return amountInCurrency(row.amount, "currency" in row ? row.currency : undefined);
+    return amountInCurrency(row.amount, row.currency);
 }
 
 /** The scalar amount on a detailed row uses the measure selected by amountShown. */
