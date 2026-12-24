@@ -2691,13 +2691,13 @@
             "type": "string"
           },
           "taxPercent": {
-            "description": "Primary tax rate as a percent (e.g. 15 for 15%). A tax above 0 taxes every line item (TAX1).",
+            "description": "Primary tax rate as a percent (e.g. 15 for 15%). A tax that was not charged before is added to every line item (TAX1).",
             "type": "number",
             "minimum": 0,
             "maximum": 100
           },
           "tax2Percent": {
-            "description": "Secondary tax rate as a percent.",
+            "description": "Secondary tax rate as a percent. A tax that was not charged before is added to every line item (TAX2).",
             "type": "number",
             "minimum": 0,
             "maximum": 100
@@ -3599,6 +3599,7 @@
             ]
           },
           "extra": {
+            "description": "Filters by users and userGroups only. clockify_reports_summary has the others.",
             "type": "object",
             "properties": {
               "amountShown": {
@@ -3624,44 +3625,8 @@
                   ]
                 }
               },
-              "approvalState": {
-                "type": "string",
-                "enum": [
-                  "APPROVED",
-                  "UNAPPROVED",
-                  "ALL"
-                ]
-              },
               "archived": {
                 "type": "boolean"
-              },
-              "clients": {
-                "type": "object",
-                "properties": {
-                  "contains": {
-                    "type": "string",
-                    "enum": [
-                      "CONTAINS",
-                      "DOES_NOT_CONTAIN",
-                      "CONTAINS_ONLY"
-                    ]
-                  },
-                  "ids": {
-                    "type": "array",
-                    "items": {
-                      "type": "string"
-                    }
-                  },
-                  "status": {
-                    "type": "string",
-                    "enum": [
-                      "ACTIVE",
-                      "ARCHIVED",
-                      "ALL"
-                    ]
-                  }
-                },
-                "additionalProperties": false
               },
               "currency": {
                 "type": "object",
@@ -3691,74 +3656,8 @@
                 },
                 "additionalProperties": false
               },
-              "customFields": {
-                "type": "array",
-                "items": {
-                  "type": "object",
-                  "properties": {
-                    "id": {
-                      "type": "string"
-                    },
-                    "isEmpty": {
-                      "type": "boolean"
-                    },
-                    "numberCondition": {
-                      "type": "string",
-                      "enum": [
-                        "EQUAL",
-                        "GREATER_THAN",
-                        "LESS_THAN"
-                      ]
-                    },
-                    "type": {
-                      "type": "string",
-                      "enum": [
-                        "TXT",
-                        "NUMBER",
-                        "DROPDOWN_SINGLE",
-                        "DROPDOWN_MULTIPLE",
-                        "CHECKBOX",
-                        "LINK"
-                      ]
-                    },
-                    "value": {
-                      "anyOf": [
-                        {
-                          "type": "string"
-                        },
-                        {
-                          "type": "number"
-                        },
-                        {
-                          "type": "boolean"
-                        },
-                        {
-                          "type": "array",
-                          "items": {}
-                        },
-                        {
-                          "type": "object",
-                          "properties": {}
-                        }
-                      ]
-                    }
-                  },
-                  "additionalProperties": false
-                }
-              },
               "dateFormat": {
                 "type": "string"
-              },
-              "description": {
-                "type": "string"
-              },
-              "invoicingState": {
-                "type": "string",
-                "enum": [
-                  "INVOICED",
-                  "UNINVOICED",
-                  "ALL"
-                ]
               },
               "rounding": {
                 "type": "boolean"
@@ -3769,70 +3668,6 @@
                   "ASCENDING",
                   "DESCENDING"
                 ]
-              },
-              "tags": {
-                "type": "object",
-                "properties": {
-                  "contains": {
-                    "type": "string",
-                    "enum": [
-                      "CONTAINS",
-                      "DOES_NOT_CONTAIN",
-                      "CONTAINS_ONLY"
-                    ]
-                  },
-                  "ids": {
-                    "type": "array",
-                    "items": {
-                      "type": "string"
-                    }
-                  },
-                  "status": {
-                    "type": "string",
-                    "enum": [
-                      "ACTIVE",
-                      "ARCHIVED",
-                      "ALL"
-                    ]
-                  },
-                  "containedInTimeentry": {
-                    "type": "string",
-                    "enum": [
-                      "CONTAINS",
-                      "DOES_NOT_CONTAIN",
-                      "CONTAINS_ONLY"
-                    ]
-                  }
-                },
-                "additionalProperties": false
-              },
-              "tasks": {
-                "type": "object",
-                "properties": {
-                  "contains": {
-                    "type": "string",
-                    "enum": [
-                      "CONTAINS",
-                      "DOES_NOT_CONTAIN",
-                      "CONTAINS_ONLY"
-                    ]
-                  },
-                  "ids": {
-                    "type": "array",
-                    "items": {
-                      "type": "string"
-                    }
-                  },
-                  "status": {
-                    "type": "string",
-                    "enum": [
-                      "ACTIVE",
-                      "ARCHIVED",
-                      "ALL"
-                    ]
-                  }
-                },
-                "additionalProperties": false
               },
               "timeFormat": {
                 "type": "string"
@@ -3915,9 +3750,6 @@
                   "SATURDAY",
                   "SUNDAY"
                 ]
-              },
-              "withoutDescription": {
-                "type": "boolean"
               },
               "zoomLevel": {
                 "type": "string",

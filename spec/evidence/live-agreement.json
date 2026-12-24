@@ -1087,6 +1087,111 @@
       "notScored": 2,
       "wrong": []
     },
+    "live-open-approved-week.json": {
+      "equal": 61,
+      "unanswered": 0,
+      "different": 0,
+      "notScored": 2,
+      "wrong": []
+    },
+    "live-open-attendance-filters.json": {
+      "equal": 44,
+      "unanswered": 0,
+      "different": 1,
+      "notScored": 2,
+      "wrong": [42]
+    },
+    "live-open-entries-and-projects.json": {
+      "equal": 30,
+      "unanswered": 0,
+      "different": 2,
+      "notScored": 2,
+      "wrong": [15, 24]
+    },
+    "live-open-estimate-without-amount.json": {
+      "equal": 25,
+      "unanswered": 0,
+      "different": 0,
+      "notScored": 2,
+      "wrong": []
+    },
+    "live-open-existing-reports.json": {
+      "equal": 1,
+      "unanswered": 0,
+      "different": 0,
+      "notScored": 39,
+      "wrong": []
+    },
+    "live-open-expense-days.json": {
+      "equal": 25,
+      "unanswered": 0,
+      "different": 2,
+      "notScored": 2,
+      "wrong": [27, 28]
+    },
+    "live-open-expense-presets.json": {
+      "equal": 15,
+      "unanswered": 0,
+      "different": 0,
+      "notScored": 2,
+      "wrong": []
+    },
+    "live-open-import-midnight.json": {
+      "equal": 25,
+      "unanswered": 0,
+      "different": 0,
+      "notScored": 2,
+      "wrong": []
+    },
+    "live-open-money.json": {
+      "equal": 55,
+      "unanswered": 0,
+      "different": 0,
+      "notScored": 2,
+      "wrong": []
+    },
+    "live-open-person-rate.json": {
+      "equal": 28,
+      "unanswered": 0,
+      "different": 0,
+      "notScored": 2,
+      "wrong": []
+    },
+    "live-open-planned-work.json": {
+      "equal": 19,
+      "unanswered": 0,
+      "different": 3,
+      "notScored": 2,
+      "wrong": [14, 18, 20]
+    },
+    "live-open-project-input.json": {
+      "equal": 25,
+      "unanswered": 0,
+      "different": 0,
+      "notScored": 2,
+      "wrong": []
+    },
+    "live-open-same-hours-off.json": {
+      "equal": 16,
+      "unanswered": 0,
+      "different": 0,
+      "notScored": 2,
+      "wrong": []
+    },
+    "live-open-shared-filter.json": {
+      "equal": 15,
+      "unanswered": 0,
+      "different": 0,
+      "notScored": 3,
+      "wrong": []
+    },
+    "live-open-tax-lines.json": {
+      "equal": 72,
+      "unanswered": 0,
+      "different": 0,
+      "notScored": 2,
+      "wrong": []
+    },
     "live-other-entries.json": {
       "equal": 55,
       "unanswered": 0,
@@ -2397,11 +2502,11 @@
       "wrong": []
     },
     "reads-r13-admin.json": {
-      "equal": 21,
+      "equal": 24,
       "unanswered": 2,
-      "different": 8,
+      "different": 5,
       "notScored": 7,
-      "wrong": [0, 15, 16, 23, 26, 28, 29, 35, 36, 37]
+      "wrong": [0, 15, 16, 23, 26, 28, 29]
     },
     "reads-r13-member-paging.json": {
       "equal": 0,
@@ -3387,10 +3492,20 @@
     {
       "match": {
         "action": "expenses.list",
+        "kind": "extra",
+        "field": ".expenses.count"
+      },
+      "count": 2,
+      "evidence": "spec/evidence/recordings/live-open-expense-days.json#rows/27",
+      "reason": "The probe left the count out, because it also counts the expenses that the run did not make. Every other recorded list has it."
+    },
+    {
+      "match": {
+        "action": "expenses.list",
         "kind": "order",
         "field": ".expenses.expenses[]"
       },
-      "count": 7,
+      "count": 8,
       "evidence": "spec/evidence/recordings/live-settings-lock.json#rows/203",
       "reason": "Expenses of one date stand with the newest ID first, in Clockify and in the twin. An ID starts with the second of its creation, and the rest depends on the server that made it. Rows 28 and 29 made these two expenses in the same second, 183 milliseconds apart, and Clockify lists the earlier one first. Rows 34 and 35 made two more in the same way, and row 211 lists the later one first. Rows 15, 17 and 19 of live-settings-billable-expense.json made three within about one second, and row 21 lists the second, the first and the third. The recorder replaced the IDs, so no row shows their real order. In the readable recordings the later one is first in five of six such pairs."
     },
@@ -3468,12 +3583,32 @@
     {
       "match": {
         "action": "reports.detailed",
+        "kind": "missing",
+        "field": ".timeentries[]"
+      },
+      "count": 1,
+      "evidence": "spec/evidence/recordings/live-open-attendance-filters.json#rows/42",
+      "reason": "The same row: the entry has its value in a custom field that no row of the recording shows, so the twin does not find it."
+    },
+    {
+      "match": {
+        "action": "reports.detailed",
         "kind": "order",
         "field": ".timeentries[]"
       },
       "count": 2,
       "evidence": "spec/evidence/recordings/live-settings-lock.json#rows/221",
       "reason": "Time entries with one start stand with the newest ID first, in Clockify and in the twin. An ID starts with the second of its creation, and the rest depends on the server that made it. The recorder replaced the IDs, so no row shows their real order. Rows 120 and 122 created two entries with the same start within one second, 484 milliseconds apart, and Clockify lists the earlier one first. Of seven other pairs of one second it lists the later one first, for example in row 219 of this recording and in live-settings-entries.json row 105."
+    },
+    {
+      "match": {
+        "action": "reports.detailed",
+        "kind": "value",
+        "field": ".totals[]"
+      },
+      "count": 1,
+      "evidence": "spec/evidence/recordings/live-open-attendance-filters.json#rows/42",
+      "reason": "The report filters by a custom field that the workspace had before the recording. No row shows the field, so the twin does not have it and keeps no value of it in the entry."
     },
     {
       "match": {
@@ -3734,6 +3869,16 @@
       "count": 1,
       "evidence": "spec/evidence/recordings/live-webhooks.json#rows/34",
       "reason": "The recorded list has none of its rows: the recorder left all 64 out, because the run did not make them (dropped 64, and workspaceWebhookCount 64). So nothing shows a row of the type ADDON in this list, and the twin answers 501 and names query.type. An API key cannot make such a webhook: Clockify makes it from the manifest when an add-on is installed. A recording needs a run that keeps the rows of a test add-on, and somebody has to install that add-on in the workspace first."
+    },
+    {
+      "match": {
+        "action": "webhooks.searchLogs",
+        "kind": "missing",
+        "field": "[]"
+      },
+      "count": 3,
+      "evidence": "spec/evidence/recordings/live-open-planned-work.json#rows/14",
+      "reason": "The replay runs the twin without an add-on, and only the add-on emulator delivers webhooks. So the log of this twin is empty, and no rule of the replay can fill it."
     }
   ],
   "reasons": [

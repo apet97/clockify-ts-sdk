@@ -52,13 +52,13 @@ None.
 | `list` | yes | 4 of 4 | none recorded | owner, admin, team manager, member | [row 4](../spec/evidence/recordings/live-roles.json) |
 | `create` | cannot be measured | none compared | none recorded | — | — |
 | `get` | yes | 835 of 859 | none recorded | all | [row 26](../spec/evidence/recordings/live-project-manager.json) |
-| `updateCostRate` | yes | 41 of 53 | 3 of 4, not 403 | owner, admin | [row 42](../spec/evidence/cassettes/elevation/capabilities-sweep-targeted-admin-pages-team-core8-hooks-20261216062807658.json) |
-| `updateBillableRate` | yes | 45 of 56 | 2 of 2 | owner, admin | [row 28](../spec/evidence/cassettes/elevation/capabilities-sweep-targeted-admin-pages-team-core8-hooks-20261216062807658.json) |
+| `updateCostRate` | yes | 42 of 53 | 3 of 4, not 403 | owner, admin | [row 35](../spec/evidence/recordings/reads-r13-admin.json) |
+| `updateBillableRate` | yes | 46 of 56 | 2 of 2 | owner, admin | [row 36](../spec/evidence/recordings/reads-r13-admin.json) |
 | `addLimitedUsersWithInfo` | cannot be measured | none compared | 1 of 1 | — | — |
 | `addUser` | cannot be measured | none compared | 2 of 2 | — | — |
 | `updateUserStatus` | yes | 1 of 3 | 2 of 2 | owner | [row 2](../spec/evidence/cassettes/elevation/capabilities-new-actions-target-restore-20261216035229926.json) |
 | `updateUserCostRate` | yes | 36 of 51 | 2 of 2 | owner, admin | [row 68](../spec/evidence/cassettes/elevation/capabilities-sweep-targeted-admin-pages-team-core8-hooks-20261216062807658.json) |
-| `updateUserHourlyRate` | yes | 44 of 55 | 2 of 2 | owner, admin | [row 15](../spec/evidence/recordings/live-open-person-rate.json) |
+| `updateUserHourlyRate` | yes | 45 of 55 | 2 of 2 | owner, admin | [row 15](../spec/evidence/recordings/live-open-person-rate.json) |
 
 ### `workspaceDeprecated`
 
@@ -157,10 +157,10 @@ None.
 | `list` | yes | 2,450 of 2,623 | 2 of 2 | all | [row 10](../spec/evidence/recordings/probe-project-records.json) |
 | `create` | yes | 4,022 of 4,031 | 4 of 4 | all | [row 279](../spec/evidence/recordings/live-more-time-forms.json) |
 | `createFromTemplate` | yes | 268 of 276 | 4 of 4 | all | [row 157](../spec/evidence/recordings/live-project-writes.json) |
-| `get` | yes | 9,693 of 9,789 | 2 of 3, not 404 | all | [row 34](../spec/evidence/recordings/probe-project-records.json) |
-| `update` | yes | 4,181 of 4,211 | 3 of 3 | owner, admin, project manager | [row 122](../spec/evidence/recordings/live-rates-on-entries.json) |
+| `get` | yes | 9,699 of 9,789 | 2 of 3, not 404 | all | [row 34](../spec/evidence/recordings/probe-project-records.json) |
+| `update` | yes | 4,185 of 4,211 | 3 of 3 | owner, admin, project manager | [row 122](../spec/evidence/recordings/live-rates-on-entries.json) |
 | `delete` | yes | 3,924 of 3,953 | 2 of 2 | owner, admin | [row 59](../spec/evidence/recordings/reads-writes-admin.json) |
-| `updateEstimate` | yes | 199 of 207 | 3 of 3 | owner, admin; not project manager | [row 21](../spec/evidence/recordings/live-project-writes.json) |
+| `updateEstimate` | yes | 205 of 207 | 3 of 3 | owner, admin; not project manager | [row 21](../spec/evidence/recordings/live-project-writes.json) |
 | `setMembers` | yes | 148 of 150 | 3 of 3 | owner, admin; not project manager | [row 181](../spec/evidence/recordings/live-project-writes.json) |
 | `updateMemberships` | yes | 107 of 115 | 3 of 4, not 500/500 | owner, admin | [row 73](../spec/evidence/recordings/live-project-writes.json) |
 | `updateTemplate` | yes | 630 of 634 | 3 of 3 | all | [row 149](../spec/evidence/recordings/live-project-writes.json) |
@@ -209,7 +209,7 @@ None.
 | `getMultipleTimeEntries` | yes | 1,252 of 1,261 | 4 of 4 | all | [row 48](../spec/evidence/recordings/reads-role-admin-nulls.json) |
 | `markInvoiced` | yes, no body | 185 of 187 | 4 of 5, not 403 | owner, admin | [row 433](../spec/evidence/cassettes/elevation/capabilities-sweep-manager-edit-20261214023458281.json) |
 | `listInProgress` | yes | 2,197 of 2,217 | 3 of 3 | all | [row 60](../spec/evidence/recordings/live-project-manager.json) |
-| `get` | yes | 7,918 of 8,023 | 2 of 3, not 404 | all | [row 9](../spec/evidence/recordings/live-other-entries.json) |
+| `get` | yes | 7,936 of 8,023 | 2 of 3, not 404 | all | [row 9](../spec/evidence/recordings/live-other-entries.json) |
 | `update` | yes | 2,200 of 2,258 | 6 of 7, not 403/4005 | all | [row 7](../spec/evidence/recordings/live-entry-replacements.json) |
 | `delete` | yes, no body | 15,608 of 15,641 | 5 of 6, not 404/501 | all | [row 116](../spec/evidence/cassettes/elevation/developer-walk-001-20261221210901542.json) |
 | `listForUser` | yes | 16,887 of 18,578 | 3 of 3 | all | [row 132](../spec/evidence/recordings/live-settings-rates.json) |
@@ -238,7 +238,7 @@ None.
 | Operation | Success | Rows that match | Refusals | Roles | Proof |
 | --- | --- | ---: | --- | --- | --- |
 | `create` | yes | 394 of 394 | 4 of 4 | owner, admin | [row 17](../spec/evidence/recordings/live-open-tax-lines.json) |
-| `import` | yes | 124 of 130 | 3 of 3 | owner, admin | [row 12](../spec/evidence/recordings/live-imported-expenses.json) |
+| `import` | yes | 127 of 130 | 3 of 3 | owner, admin | [row 12](../spec/evidence/recordings/live-imported-expenses.json) |
 | `delete` | yes | 273 of 273 | 3 of 3 | owner, admin | [row 114](../spec/evidence/recordings/live-invoice-parts.json) |
 
 ### `invoicePayments`
@@ -358,13 +358,13 @@ None.
 | `resubmitForUser` | yes | 8 of 9 | 2 of 2 | owner, admin | [row 146](../spec/evidence/recordings/live-approval-requests.json) |
 | `submitForUserWithType` | yes | 33 of 35 | 2 of 2 | owner, admin | [row 23](../spec/evidence/recordings/live-approval-months-both.json) |
 | `submitWithType` | yes | 92 of 92 | 2 of 2 | owner, admin, team manager, member | [row 8](../spec/evidence/recordings/live-approval-columns.json) |
-| `updateStatus` | yes | 173 of 174 | 4 of 4 | owner, admin, team manager, member | [row 16](../spec/evidence/recordings/addon-tokens-approvals.json) |
+| `updateStatus` | yes | 174 of 174 | 4 of 4 | owner, admin, team manager, member | [row 16](../spec/evidence/recordings/addon-tokens-approvals.json) |
 
 ### `reports`
 
 | Operation | Success | Rows that match | Refusals | Roles | Proof |
 | --- | --- | ---: | --- | --- | --- |
-| `attendance` | yes | 446 of 546 | 4 of 4 | all | [row 21](../spec/evidence/recordings/live-settings-overtime.json) |
+| `attendance` | yes | 456 of 546 | 4 of 4 | all | [row 21](../spec/evidence/recordings/live-settings-overtime.json) |
 | `detailed` | yes | 2,796 of 3,286 | 4 of 4 | all | [row 24](../spec/evidence/recordings/live-user-field-values.json) |
 | `summary` | yes | 2,883 of 2,901 | 4 of 4 | all | [row 37](../spec/evidence/recordings/live-settings-no-project.json) |
 | `weekly` | yes | 2,627 of 2,644 | 4 of 4 | all | [row 38](../spec/evidence/recordings/live-settings-no-project.json) |
@@ -373,7 +373,7 @@ None.
 
 | Operation | Success | Rows that match | Refusals | Roles | Proof |
 | --- | --- | ---: | --- | --- | --- |
-| `generateDetailedReportV1` | yes | 181 of 244 | 3 of 3 | owner, admin, team manager, member; not project manager | [row 83](../spec/evidence/recordings/live-invoiced.json) |
+| `generateDetailedReportV1` | yes | 71 of 244 | 3 of 3 | owner; not admin, team manager, project manager, member | [row 25](../spec/evidence/recordings/live-user-field-values.json) |
 
 ### `sharedReports`
 
