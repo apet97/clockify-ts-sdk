@@ -20,7 +20,7 @@ Each breaking change since the versions on npm (SDK 0.14.0, CLI 0.2.0, MCP 0.2.0
 | `totals` of the attendance report as a list <!-- The `totals` of the attendance report are one objec --> | One object: `report.totals?.entriesCount`. |
 | `Project.currency` as text <!-- `Project.currency` is `{ id, code }` or `null`, as  --> | `project.currency?.code`, with `hydrated: true`. |
 | `type` of a custom field value on a time entry compared with `WORKSPACE`, `PROJECT` or `TIMEENTRY` <!-- The `type` of a custom field value on a time entry  --> | A `CustomFieldType`, for example `TXT` or `CHECKBOX`. Delete the old branch: it never ran. |
-| A made-up answer without `id` in a test or a mock <!-- `id` is required in the answer to each create, and  --> | Give it an `id`. Delete the checks for a missing `id` and the `!`. |
+| A made-up answer without `id` in a test or a mock <!-- `id` is required in the answer to a create of these records, and  --> | Give it an `id`. Delete the checks for a missing `id` and the `!`. |
 | `visibleToUsers` or `visibleToUserGroups` of a created or updated shared report as objects, or `ClockifyApi.SharedReport` for a row of the list <!-- `sharedReports.create` and `sharedReports.update` a --> | IDs: `created.visibleToUsers?.includes(userId)`. The rows of `sharedReports.list` are `ClockifyApi.SharedReportListItem` with `{ id, name }`. |
 | A stream or another value in an upload field, in a project without `@types/node` <!-- An upload field takes --> | `await request.blob()`, or a `Uint8Array`. |
 | `page` or `limit` as a string in `timeOffPolicies.list` and the entity-change lists <!-- `page` of `timeOffPolicies.list`, and `page` and --> | A number: `page: 1`. |
