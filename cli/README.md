@@ -186,8 +186,8 @@ also for zero rows. `--select` then applies to the NDJSON rows. A complete scan 
 - `expenses list` gives `totalMinor` in minor units (42.50 is `4250` for two decimals) with `amountSource: "total"`.
   Without a total it gives `totalMinor: null`, `amountSource: "unavailable"` and an em dash in the table. The JSON
   `amount` then is the per-unit amount, the quantity or zero.
-- The tables of `expenses list` and `invoices list` show `amount` in major units: `42.50`. JSON, NDJSON and CSV keep
-  Clockify's minor units.
+- The tables and the CSV of `expenses list` and `invoices list` show `amount` in major units: `42.50`. JSON and NDJSON
+  keep Clockify's minor units, and so does the column `totalMinor` of the CSV. Without a total, `amount` in the CSV is empty.
 - `amount` from `invoices list` is also in minor units in JSON. `invoices create` gives no `status` and no `amount`, because
   Clockify's answer to a new invoice has none; run `invoices list` to see them. `invoices list` adds `totalMinor` and
   `amountSource` by the same rules, and its JSON `amount` stays `0` without a total.

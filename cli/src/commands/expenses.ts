@@ -11,9 +11,9 @@ import { pickFields, printObject, printRecords, printWarning, warnUnknownFields 
 import { dispatchedWrite } from "../write-outcome.js";
 
 import {
+    amountColumns,
     clampPageSize,
     LISTED_MONEY_HELP,
-    majorUnits,
     MAX_PAGE_SIZE,
     parseFloatArg,
     parseIntArg,
@@ -155,11 +155,7 @@ export const registerExpensesCommand: Registrar = (program, services) => {
                     date: date ?? "",
                     category,
                     projectId: project?.id ?? "",
-                    ...(output.mode === "table" ? { amount: majorUnits(total) } : {
-                        amount: total ?? amount ?? quantity ?? 0,
-                        totalMinor: total ?? null,
-                        amountSource: total == null ? "unavailable" : "total",
-                    }),
+                    ...amountColumns(total, amount ?? quantity ?? 0, output.mode),
                     currency: currency ?? "",
                     billable: billable === true,
                 };

@@ -765,19 +765,31 @@ it("CLI-30 distinguishes a missing invoice amount from a measured zero in JSON a
     expect(table).not.toContain("amountSource");
 });
 
-it("prints 607.86 for an invoice and an expense in a table, and 60786 in JSON, NDJSON and CSV", async () => {
+it("prints 607.86 for an invoice and an expense in a table and in CSV, and 60786 in JSON and NDJSON", async () => {
     // 60786 is the amount of the invoice in money-items.json row 34.
     const client = {
         invoices: { list: async () => ({ invoices: [{ id: "i", currency: "USD", amount: 60786 }] }) },
         expenses: { list: async () => ({ expenses: { expenses: [{ id: "e", date: "2026-01-02", total: 60786 }] } }) },
     };
     for (const what of ["invoices", "expenses"]) {
-        for (const [mode, amount] of [["table", " 607.86 "], ["json", ":60786,"], ["ndjson", ":60786,"], ["csv", ",60786,"]] as const) {
+        for (const [mode, amount] of [["table", " 607.86 "], ["json", ":60786,"], ["ndjson", ":60786,"], ["csv", ",607.86,"]] as const) {
             expect(await run(["--output", mode, what, "list"], client)).toBe(0);
             const text = out.splice(0).join("\n").replaceAll('": ', '":');
             expect(text, `${what} ${mode}`).toContain(amount);
-            expect(text.includes("607.86"), `${what} ${mode}`).toBe(mode === "table");
+            expect(text.includes("607.86"), `${what} ${mode}`).toBe(mode === "table" || mode === "csv");
+            if (mode === "csv") expect(text).toContain(",60786,total");
         }
+    }
+});
+
+it("leaves the amount of an invoice and an expense without a total empty in CSV", async () => {
+    const client = {
+        invoices: { list: async () => ({ invoices: [{ id: "i", currency: "USD" }] }) },
+        expenses: { list: async () => ({ expenses: { expenses: [{ id: "e", date: "2026-01-02", quantity: 3 }] } }) },
+    };
+    for (const what of ["invoices", "expenses"]) {
+        expect(await run(["--output", "csv", what, "list", "--fields", "id,amount,totalMinor,amountSource"], client)).toBe(0);
+        expect(out.splice(0).join("\n").split("\n")[1]).toBe(`${what[0]},,,unavailable`);
     }
 });
 

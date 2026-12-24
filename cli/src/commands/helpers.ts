@@ -12,7 +12,7 @@ import { requireWorkspaceId } from "../config.js";
 import type { CliConfig } from "../config.js";
 import { UsageError } from "../failure.js";
 import { globalFlags, resolveFlags } from "../flags.js";
-import { printRecords, printWarning, type OutputOptions, type OutputRecord } from "../output.js";
+import { printRecords, printWarning, type OutputMode, type OutputOptions, type OutputRecord } from "../output.js";
 import { followUpSelectors, printReceipt, rememberFollowUp, type CliReceipt } from "../receipt.js";
 import { readStdin } from "../stdin.js";
 
@@ -31,11 +31,20 @@ export const TIME_VIEW_MODES = [
     "AGGREGATED_TIME_VIEW",
 ] as const satisfies readonly ClockifyApi.TimeViewMode[];
 
-export const LISTED_MONEY_HELP = "\nMoney: the table has 42.50 as 42.50. JSON, NDJSON and CSV have it in minor units, 4250.\n";
+export const LISTED_MONEY_HELP = "\nMoney: `amount` is 42.50 in a table and in CSV. JSON and NDJSON have it in minor units, 4250, and so has `totalMinor` in CSV.\n";
 
-/** Minor units as a person writes them (4250 is 42.50), or a dash when Clockify gave no amount. */
-export function majorUnits(minor: number | null | undefined): string {
-    return minor == null ? "—" : toMajor(Math.round(minor)).toFixed(2);
+/**
+ * The amount columns of a listed record. A table and CSV are for people and spreadsheets, so `amount` is as a person writes it
+ * (4250 is 42.50), as in the CSV of a report. JSON and NDJSON keep the minor units; `unknown` is their amount without a total.
+ */
+export function amountColumns(total: number | null | undefined, unknown: number, mode: OutputMode): OutputRecord {
+    const written = total == null ? undefined : toMajor(Math.round(total)).toFixed(2);
+    if (mode === "table") return { amount: written ?? "—" };
+    return {
+        amount: mode === "csv" ? written ?? "" : total ?? unknown,
+        totalMinor: total ?? null,
+        amountSource: total == null ? "unavailable" : "total",
+    };
 }
 
 /** For the help of the commands that send a body as it is given. */
