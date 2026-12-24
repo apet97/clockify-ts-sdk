@@ -6,14 +6,14 @@
 // The topic `approved-week` approves one week of the member and withdraws it: that request stays in the list of withdrawn approvals.
 // The topic `person-rate` changes the billing rate of one person for some seconds, under the settings lock. It stops first when
 // that person has an entry from today on, because a rate without `since` counts from the last midnight in UTC.
-import { mkdirSync, rmdirSync } from "node:fs";
+import { rmdirSync } from "node:fs";
 import { isDeepStrictEqual, parseArgs } from "node:util";
 
 import { roleKeys } from "../sealed/live-walk.mjs";
 import { DEVELOPER_WORKSPACE } from "./developer-recording.mjs";
 import { claimsOf } from "./addon-token-probe.mjs";
 import { installation } from "./addon-user-token-probe.mjs";
-import { HOURS, LOCK, PAGE, emptyRange, noNotices, noTimers, nowPlus, oneOf, pause, reportOf, span } from "./whole-reply-helpers.mjs";
+import { HOURS, LOCK, PAGE, emptyRange, noNotices, noTimers, nowPlus, oneOf, pause, reportOf, span, takeLock } from "./whole-reply-helpers.mjs";
 import { record, sender } from "./whole-reply-probe.mjs";
 
 const DAY = 24 * HOURS * 1000, INSTALLATION = "installation token";
@@ -372,7 +372,7 @@ function personRate(personId) {
         }
         const both = async (label) => { for (const [each, id] of Object.entries(entries)) await call("owner", label + "." + each, "GET", "/time-entries/" + id); };
         await both("before");
-        mkdirSync(LOCK);
+        takeLock();
         try {
             for (const [label, body] of [["no-since", { amount: 4321 }], ["since-today", { amount: 4322, since: today }], ["since-now", { amount: 4323, since: nowPlus(-60_000) }], ["since-the-future", { amount: 4324, since: nowPlus(10 * DAY) }]]) {
                 await call("owner", label, "PUT", tail, { body, holdsLock: true });

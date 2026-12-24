@@ -8,7 +8,7 @@
 // named zz-money-… and is removed before the run ends, also when the run fails.
 //
 // Usage: node scripts/live/money-probe.mjs <topic> --out <file>
-import { existsSync, mkdirSync, rmdirSync, writeFileSync } from "node:fs";
+import { existsSync, rmdirSync, writeFileSync } from "node:fs";
 import { setTimeout as wait } from "node:timers/promises";
 import { parseArgs } from "node:util";
 
@@ -18,7 +18,7 @@ import { DEVELOPER_WORKSPACE as ws, checkTarget, evidenceText } from "./develope
 import { redactor } from "./invoice-units-probe.mjs";
 import { verifyActorRole } from "./elevation.mjs";
 import { topics } from "./money-topics.mjs";
-import { LOCK } from "./whole-reply-helpers.mjs";
+import { LOCK, takeLock } from "./whole-reply-helpers.mjs";
 
 const BASE = "https://developer.clockify.me/api/v1";
 const own = /^zz-money-/;
@@ -142,7 +142,7 @@ async function main() {
     const tag = "zz-money-" + topic + "-" + Date.now().toString(36);
     const context = { ...as("owner"), as, users, tag, later: (step) => undo.push(step), currencies };
     const locked = topic === "settings";
-    if (locked) mkdirSync(LOCK);
+    if (locked) takeLock();
     else if (existsSync(LOCK)) throw new Error("the settings lock is taken");
     let failure;
     try {

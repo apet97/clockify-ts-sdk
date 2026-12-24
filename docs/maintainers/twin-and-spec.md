@@ -1,6 +1,16 @@
-# Twin baseline and API contract comparison
+# Recordings, twin baseline and API contract comparison
 
 Maintainer detail. The [root README](../../README.md#development) lists the commands of a checkout.
+
+## Make a recording
+
+You need the developer workspace, whose ID `scripts/live/developer-recording.mjs` pins, and an API key of a person for each role that you record. The probes refuse any other workspace, and they compare the role of each key with the workspace before they start.
+
+1. Put the keys into the environment: `CLOCKIFY_OWNER_API_KEY`, `CLOCKIFY_ADMIN_API_KEY`, `CLOCKIFY_TEAM_MANAGER_API_KEY`, `CLOCKIFY_PROJECT_MANAGER_API_KEY` and `CLOCKIFY_REGULAR_MEMBER_API_KEY`. A few older probes use other names: read the header of a probe before you run it.
+2. Add your requests as a topic to one of the `scripts/live/whole-reply-*.mjs` files. Then run it, for example `node scripts/live/whole-reply-probe.mjs <topic> --out spec/evidence/recordings/live-<name>.json`. The probe makes its own records, removes them at the end and masks private text.
+3. After an interrupted run, `node scripts/live/whole-reply-probe.mjs --leftovers` lists the records that it left. `--sweep` removes them.
+4. To record what a workspace setting changes, use `scripts/live/settings-session.mjs`. A person changes the setting. Whoever does that holds the settings lock, a folder: `mkdir -p ~/.clockify-live && mkdir ~/.clockify-live/settings.lock`. The other probes wait or stop while it exists. Remove it with `rmdir` after the setting is back. When several people or checkouts use one computer, set `CLOCKIFY_SETTINGS_LOCK` to the same path for all of them.
+5. Run `npm run evidence:register`, then `npm run regenerate`.
 
 ## Twin baseline
 
