@@ -243,7 +243,7 @@
       "description": "List time-off requests of every status, or of the ones in `--status`. `--start` needs `--end`."
     },
     {
-      "command": "clk115 timeoff submit --policy id --start date (--end date | --days N) [--note text] [--half-day --half-day-period FIRST_HALF|SECOND_HALF]",
+      "command": "clk115 timeoff submit --policy id --start date (--end date | --days N) [--note text] [--half-day] [--half-day-period FIRST_HALF|SECOND_HALF]",
       "description": "Submit a time-off request against a policy. Provide --end (HOURS-unit policies) or --days (DAYS-unit policies)."
     },
     {
