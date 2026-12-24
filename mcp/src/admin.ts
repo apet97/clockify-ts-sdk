@@ -208,7 +208,7 @@ export async function main(
         const message = isParseArgsError(error) ? "Unknown option or argument. See --help."
             : error instanceof PrincipalNotProvisionedError
               ? "The subject has no active principal or no active credential in this database."
-              : operatorAction(error);
+              : operatorAction(error, "postgresql");
         process.stderr.write(`${JSON.stringify({
             ok: false,
             error: usage ? "usage" : "command_failed",

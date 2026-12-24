@@ -100,7 +100,7 @@ Generate a summary report
 - `dateFormat` (`string | null`, optional) — Provide date in format YYYY-MM-DD.
 - `dateRangeEnd` (`string`, required) — Provide date in format YYYY-MM-DDTHH:MM:SS.ssssss. Interpreted using the user's timezone or the provided timeZone.
 - `dateRangeStart` (`string`, required) — Provide date in format YYYY-MM-DDTHH:MM:SS.ssssss. Interpreted using the user's timezone or the provided timeZone.
-- `dateRangeType` (`"ABSOLUTE" | "TODAY" | "YESTERDAY" | "THIS_WEEK" | "LAST_WEEK" | "PAST_TWO_WEEKS" | "THIS_MONTH" | "LAST_MONTH" | "THIS_YEAR" | "LAST_YEAR" | null`, optional) — see [Common fields](#common-fields)
+- `dateRangeType` (`"ABSOLUTE" | "TODAY" | "YESTERDAY" | "THIS_WEEK" | "LAST_WEEK" | "PAST_TWO_WEEKS" | "THIS_MONTH" | "LAST_MONTH" | "THIS_YEAR" | "LAST_YEAR" | null`, optional) — A preset such as LAST_WEEK replaces `dateRangeStart` and `dateRangeEnd`, which stay required. ABSOLUTE or no preset uses the two dates.
 - `description` (`string | null`, optional) — Search term for filtering report entries by description.
 - `exportType` (`"JSON" | "JSON_V1" | "PDF" | "CSV" | "XLSX" | "ZIP" | null`, optional) — Export format requested for the report.
 - `invoicingState` (`"INVOICED" | "UNINVOICED" | "ALL" | null`, optional) — If provided, returns reports with the provided invoicing state.
@@ -139,7 +139,7 @@ Generate a weekly report
 - `dateFormat` (`string | null`, optional) — Provide date in format YYYY-MM-DD.
 - `dateRangeEnd` (`string`, required) — Provide date in format YYYY-MM-DDTHH:MM:SS.ssssss. Interpreted using the user's timezone or the provided timeZone.
 - `dateRangeStart` (`string`, required) — Provide date in format YYYY-MM-DDTHH:MM:SS.ssssss. Interpreted using the user's timezone or the provided timeZone.
-- `dateRangeType` (`"ABSOLUTE" | "TODAY" | "YESTERDAY" | "THIS_WEEK" | "LAST_WEEK" | "PAST_TWO_WEEKS" | "THIS_MONTH" | "LAST_MONTH" | "THIS_YEAR" | "LAST_YEAR" | null`, optional) — see [Common fields](#common-fields)
+- `dateRangeType` (`"ABSOLUTE" | "TODAY" | "YESTERDAY" | "THIS_WEEK" | "LAST_WEEK" | "PAST_TWO_WEEKS" | "THIS_MONTH" | "LAST_MONTH" | "THIS_YEAR" | "LAST_YEAR" | null`, optional) — A preset such as LAST_WEEK replaces `dateRangeStart` and `dateRangeEnd`, which stay required. ABSOLUTE or no preset uses the two dates.
 - `description` (`string | null`, optional) — Search term for filtering report entries by description.
 - `exportType` (`"JSON" | "JSON_V1" | "PDF" | "CSV" | "XLSX" | "ZIP" | null`, optional) — Export format requested for the report.
 - `invoicingState` (`"INVOICED" | "UNINVOICED" | "ALL" | null`, optional) — If provided, returns reports with the provided invoicing state.
@@ -182,7 +182,7 @@ Generate a weekly report
 ### `CompareFilter`
 
 - `filtrationType` (`"EXACTLY" | "LARGER_THAN" | "SMALLER_THAN"`, required) — Comparison operator for the filter.
-- `value` (`string`, required) — Value used for comparison. Durations are represented as hours multiplied by 100; start and end filters use 24-hour notation.
+- `value` (`string`, required) — Value to compare with. Durations: hours × 100. Start and end: 24-hour notation.
 
 ### `ContainsArchivedFilter`
 

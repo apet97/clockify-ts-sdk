@@ -17,6 +17,9 @@ Next release: 1.0.0, released with SDK 1.0.0, because of the breaking changes be
 - An option with an empty or blank value is a usage error (exit 2), and nothing is sent. `clk115 --workspace "$SANDBOX" tags create x` with an unset variable wrote to the default workspace, and `log --project ""` logged time without a project. Only `--note`, `--notes`, `--description`, `--address` and the two `--visible-to-…` lists of `shared-reports update` can be empty. Migration: leave the option out when you have no value for it.
 - `webhooks create` refuses `--trigger-source` without `--trigger-source-type`. It dropped the IDs without a word, and the webhook sent the events of the whole workspace to the URL. Migration: add the type, such as `--trigger-source-type PROJECT_ID`. Check with `clk115 webhooks list` the webhooks that you created with IDs and without a type: they have the type `WORKSPACE_ID`.
 - `timeoff list` without `--status` lists the requests of every status. It listed the pending ones only and did not say so, so an approved request was missing from the list that the receipt of `timeoff submit` names. Migration: add `--status PENDING` for the pending ones.
+- `log` and `start` make time on a billable project billable (with a task, when the task is billable too) without a flag. Clockify saves such an entry as not billable, so the time was on no invoice. The new `--no-billable` keeps it off. Migration: pass `--no-billable` for time that stays off.
+- `reports summary`, `detailed` and `weekly` print a table and CSV for people: one row for each group or entry with names, decimal hours and one amount for each currency, and a total below the table. A cell held nested JSON, and a table was one cell. `--fields` picks from the new columns. JSON and NDJSON stay as they were. Migration: read IDs, seconds and minor units from `--json`.
+- The tables of `invoices list` and `expenses list` show an amount in major units, `607.86`. They showed `60786` beside the currency. JSON, NDJSON and CSV keep Clockify's minor units, and the help of both commands says so. Migration: a script reads `totalMinor` of `--json`.
 
 ### Added
 
@@ -34,7 +37,6 @@ Next release: 1.0.0, released with SDK 1.0.0, because of the breaking changes be
 ### Changed
 
 - An error for a name that exists has the `code` `name_reserved_after_delete` in JSON output. In 0.2.0 it was `invalid_request`.
-- `reports summary`, `detailed` and `weekly` print a table and CSV for people: one row for each group or entry with names, decimal hours and one amount for each currency, and a total below the table. A cell held nested JSON, and a table was one cell. `--fields` picks from the new columns. JSON and NDJSON stay as they were.
 - The CLI is built with TypeScript 7.1.2 (before: 7.0.2). The compiler writes the same JavaScript.
 - `operations show` prints `replacedBy` for the four `PATCH` operations that clear or reset what their body leaves out: memberships, estimates and custom fields of a project, and recurring assignments.
 - The help of `approvals submit-with-type` and `approvals submit-for-user-with-type` says which instant `--period-start` takes: the first day of the period at 00:00 UTC. A week begins on the person's own week start.
@@ -57,10 +59,8 @@ Next release: 1.0.0, released with SDK 1.0.0, because of the breaking changes be
 - `timeoff submit --half-day-period FIRST_HALF` asks for half a day also without `--half-day`. It sent `isHalfDay: false`.
 - `clk115 apply` names the change that stopped the plan and the reason, such as `Change "k1" was not applied (entry_approved).`, and says how to go on without it, also after a creation whose outcome stays uncertain. For a refused change it said only that it may have applied.
 - The help of `webhooks recover` says that the deliveries of a recent outage, which Clockify still repeats, need `--status RETRYING`.
-- The tables of `invoices list` and `expenses list` show an amount in major units, `607.86`. They showed `60786` beside the currency. JSON, NDJSON and CSV keep Clockify's minor units, and the help of both commands says so.
 - The agent skills say what they left out or had wrong: how to read every page of a list, that a report in JSON is one document, that a resubmission works only for a pending approval request, and which other roles create a private shared report, decide time off or plan their own work. The SDK and MCP skills name the versions on npm.
 - A name of a project, client, task or tag that is not found gets a "Did you mean" with the near names and their IDs.
-- `log` and `start` make time on a billable project billable (with a task, when the task is billable too) without a flag. Clockify saves such an entry as not billable, so the time was on no invoice. The new `--no-billable` keeps it off.
 - The README's install from a checkout works in a fresh clone: `make sdk-codegen` comes before the build. Without it, the build ended with TS2307 for `./src/core/index.js`.
 - The README shows how to use the CLI without a Clockify account: `node examples/serve.mjs` serves the testkit's local Clockify.
 - `clk115 operations list "add a tag to an entry"` gives `timeEntries.update` first, no longer `workspaces.addUser`. Many other plain requests to show, change or add something find the right operation too. The SDK changelog has the numbers.

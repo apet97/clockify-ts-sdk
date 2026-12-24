@@ -19,14 +19,14 @@ import type { WorkflowContext as Context } from "./types.js";
 const MAX_ISSUE_ROWS = 100;
 const REVIEW_MAX_PAGES = policy.paging.reviewPages;
 
-const DAY_DESCRIPTION = 'YYYY-MM-DD or a relative day ("yesterday", "last monday"); default: today in the account\'s time zone.';
-const WEEK_DESCRIPTION = `${DAY_DESCRIPTION} Weeks start on the account's own week start.`;
+const DAY_DESCRIPTION = 'YYYY-MM-DD or a relative day ("last monday"). Default: today in the account\'s time zone.';
+const WEEK_DESCRIPTION = `${DAY_DESCRIPTION} Weeks start on the account's first day.`;
 
 export function reviewInputSchema({ week }: { week: boolean }) {
     return {
         [week ? "week_start" : "date"]: z.string().optional().describe(week ? WEEK_DESCRIPTION : DAY_DESCRIPTION),
-        start: z.string().optional().describe("First day or instant of a range; needs end."),
-        end: z.string().optional().describe("Last day (included), or the instant it ends."),
+        start: z.string().optional().describe("First day or instant; needs end."),
+        end: z.string().optional().describe("Last day (included) or instant."),
         include_entries: z.boolean().optional(),
         max_rows: zNumberLike(z.number().int().min(0)).optional(),
     };

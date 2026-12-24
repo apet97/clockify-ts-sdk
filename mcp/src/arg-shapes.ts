@@ -73,7 +73,7 @@ export async function ratePreview<Ids extends object>(
     // Clockify refuses it (settings-variation.json), and only after the person has confirmed the preview.
     if (since.since && Date.parse(since.since) > Date.now()) {
         throw new GuidedError("invalid_request", `since: ${args.since} is in the future, and Clockify takes a rate only from today or earlier.`, {
-            hint: "Set the rate on that day. Without since it counts from now.", retryable: false,
+            hint: "Set the rate on that day.", retryable: false,
         });
     }
     return { rateKind: args.rateKind, amountMajor: args.amount, amountMinor, request: { ...ids, amount: amountMinor, ...since } };
@@ -81,9 +81,9 @@ export async function ratePreview<Ids extends object>(
 
 /** The period of a time-off request: DAYS-unit policies take a date and days, HOURS-unit ones an RFC3339 range. */
 export const timeOffPeriodInput = {
-    start: z.string().min(1).describe("yyyy-MM-dd for DAYS-unit policies; RFC3339 datetime for HOURS-unit policies."),
-    end: z.string().min(1).optional().describe("RFC3339 end, for HOURS-unit policies only."),
-    days: zNumberLike(z.number().int()).optional().describe("Day count, for DAYS-unit policies only."),
+    start: z.string().min(1).describe("DAYS policy: yyyy-MM-dd. HOURS policy: RFC3339 datetime."),
+    end: z.string().min(1).optional().describe("HOURS policy only: RFC3339 datetime."),
+    days: zNumberLike(z.number().int()).optional().describe("DAYS policy only."),
     note: z.string().optional(),
 };
 

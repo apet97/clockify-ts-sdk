@@ -155,6 +155,49 @@ describe("verified API-key admission", () => {
         } finally { await handler.close(); }
     });
 
+    it.each([
+        { name: "a stranger who repeats an invented key", limit: 64, distinct: 32, repeats: 60 },
+        { name: "a stranger who repeats one invented key", limit: 64, distinct: 1, repeats: 80 },
+        { name: "invented keys at a small request limit", limit: 8, distinct: 40, repeats: 0 },
+    ])("serves a colleague with a checked key during $name", async ({ limit, distinct, repeats }) => {
+        const handler = service({ maxConcurrentMcpRequests: limit });
+        const ws = workspace();
+        const colleague = key();
+        let release!: () => void;
+        const gate = new Promise<void>(resolve => { release = resolve; });
+        try {
+            expect((await handler.fetch(request(colleague, ws))).status).toBe(200);
+            upstream.mockImplementation(async () => { await gate; return new Response(null, { status: 401 }); });
+            const invented = Array.from({ length: distinct }, key);
+            const flood = [...invented, ...Array.from({ length: repeats }, () => invented[0]!)]
+                .map(caller => handler.fetch(request(caller, ws)));
+            await new Promise(resolve => setTimeout(resolve));
+            const calls = await Promise.all(Array.from({ length: 4 }, () => handler.fetch(request(colleague, ws))));
+            release();
+            expect(calls.map(({ status }) => status)).toEqual([200, 200, 200, 200]);
+            expect((await Promise.all(flood)).filter(({ status }) => status === 401)).toHaveLength(Math.min(limit / 2, flood.length));
+        } finally { release(); await handler.close(); }
+    });
+
+    it("lets a colleague whose check has just run out work on while a stranger holds every wait", async () => {
+        vi.useFakeTimers();
+        const handler = service({ verificationTtlSeconds: 1 });
+        const ws = workspace();
+        const colleague = key();
+        const invented = key();
+        let release!: () => void;
+        const gate = new Promise<void>(resolve => { release = resolve; });
+        try {
+            await handler.fetch(request(colleague, ws));
+            vi.advanceTimersByTime(1_000);
+            upstream.mockImplementation(async () => { await gate; return new Response(null, { status: 401 }); });
+            const flood = Array.from({ length: 40 }, () => handler.fetch(request(invented, ws)));
+            expect((await handler.fetch(request(colleague, ws))).status).toBe(200);
+            release();
+            await Promise.all(flood);
+        } finally { release(); await handler.close(); }
+    });
+
     it("ends every wait for a key check when Clockify does not answer", async () => {
         vi.useFakeTimers();
         const handler = service();

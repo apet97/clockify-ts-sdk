@@ -9,12 +9,12 @@ Two ways to run the MCP server over HTTP:
 
 The service cannot do these things for you. They hold for both modes unless a line names one.
 
-- **Put a TLS proxy with a rate limit per IP address before it.** The service answers only plain HTTP. A stranger who sends many invented keys takes the few places for key checks. A colleague whose key was checked in the last minute does not notice it; another one gets 503 until the flood ends. This nginx example is a start; check it with `nginx -t`:
+- **Put a TLS proxy with a rate limit per IP address before it.** The service answers only plain HTTP. A stranger who sends many invented keys takes the places for callers whose key is not checked yet, at most half of all places. A colleague whose key was checked in the last two minutes works on; another one gets 503 until the flood ends. This nginx example is a start; check it with `nginx -t`:
 
   ```nginx
   # In the http block. An office often shares one address, so the limit is for all its people together.
   limit_req_zone $binary_remote_addr zone=mcp_ip:10m rate=20r/s;
-  limit_conn_zone $http_authorization zone=mcp_caller:10m;
+  limit_conn_zone $http_authorization$http_x_api_key zone=mcp_caller:10m;
   log_format mcp '$remote_addr $time_iso8601 $status $request_time $upstream_http_x_request_id';
 
   server {
@@ -104,7 +104,7 @@ The local image is `clockify115-mcp-remote:local` with pull policy `build`. The 
 ### Key verification
 
 - Each replica caches up to 4,096 successful and, separately, 4,096 definitive 401 verdicts for 30 seconds (negative) or the TTL (successful). It indexes them by a process-random HMAC of the key, and evicts the oldest first.
-- At most four verifications run at one time, each with a five-second timeout. Checks of one key share a read. While all four are busy, up to 28 more callers wait for their turn, each for at most five seconds. After that, or beyond 28, an unknown caller gets 503 with `Retry-After`. Health probes never call Clockify.
+- At most four verifications run at one time, each with a five-second timeout. Checks of one key share a read. While all four are busy, other callers wait for their turn, each for at most five seconds. Checks and waits together take at most half of `CLOCKIFY_MCP_MAX_CONCURRENT_REQUESTS`, 32 by default, and requests that repeat a key count too. After the wait, or beyond that half, an unknown caller gets 503 with `Retry-After`. Health probes never call Clockify.
 - More distinct keys than the cache holds in one TTL are verified again. Plan for about 1,000 active keys per replica at the 60-second TTL; beyond that, add replicas or raise the TTL.
 - After a revocation, discovery and pure previews normally work for at most the TTL. If Clockify cannot verify the key (busy slots, throttling, timeout or network failure), an earlier success can admit the caller for up to TTL + 60 seconds after that success: six minutes at the maximum TTL of 300.
 - A verification 401 removes the success at once and returns a Bearer challenge. Each data operation sends the key to Clockify, so **a revoked key cannot read or write data** in this window.

@@ -44,7 +44,7 @@ export function registerWorkflowTools(server: McpServer, ctx: Context): void {
         {
             title: "Clockify tools guide",
             description:
-                "Show the workflow-first tool groups and when to use domain tools instead.",
+                "Show the tool groups and when to use domain tools.",
             inputSchema: {},
         },
         async () =>
@@ -145,7 +145,7 @@ export function registerWorkflowTools(server: McpServer, ctx: Context): void {
         {
             title: "Create work package",
             description:
-                "Create or reuse a client, project, task, and tags from names or IDs. With upsert:false every named entity is created anew, so repeating the call fails.",
+                "Create or reuse a client, project, task, and tags from names or IDs. With upsert:false each is created anew, so repeating the call fails.",
             inputSchema: {
                 client: z.string().optional(),
                 client_id: z.string().optional(),
@@ -256,7 +256,7 @@ export function registerWorkflowTools(server: McpServer, ctx: Context): void {
         {
             title: "Fix time entry",
             description:
-                "Find one entry by ID or strict filters, then update selected fields (description, start/end, project, task, tags, billable).",
+                "Find one entry by ID or strict filters, then update the given fields.",
             inputSchema: {
                 entry_id: z.string().optional(),
                 description_contains: z.string().optional(),
@@ -355,7 +355,7 @@ export function registerWorkflowTools(server: McpServer, ctx: Context): void {
                     .enum(["FIRST_HALF", "SECOND_HALF"])
                     .optional()
                     .describe(
-                        "FIRST_HALF (morning, default) or SECOND_HALF (afternoon). Asks for half a day by itself.",
+                        "Morning (default) or afternoon. Asks for half a day by itself.",
                     ),
             },
         },
@@ -427,7 +427,7 @@ export function registerWorkflowTools(server: McpServer, ctx: Context): void {
         {
             title: "Seed demo data",
             description:
-                "Create or reuse deterministic demo client/project/task/tag/time-entry objects.",
+                "Create or reuse a demo client, project, task, tag and time entries.",
             inputSchema: {
                 run_id: z.string().min(1).max(MAX_RUN_ID_CHARS).regex(/^[A-Za-z0-9._-]+$/).optional(),
                 prefix: z.string().min("DEMO-".length).max(MAX_DEMO_PREFIX_CHARS).regex(/^(DEMO-|sdk-demo-)/).optional(),
@@ -469,7 +469,7 @@ export function registerWorkflowTools(server: McpServer, ctx: Context): void {
         {
             title: "Clean demo data",
             description:
-                "Delete deterministic demo objects by run or prefix, continuing through partial failures.",
+                "Delete demo objects by run or prefix. Goes on after a failure.",
             inputSchema: {
                 run_id: z.string().optional().describe("Only the objects of this run."),
                 prefix: z.string().optional().describe("All runs whose names start with it."),

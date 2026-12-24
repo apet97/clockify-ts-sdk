@@ -685,7 +685,7 @@ export function defineGuardedTool<InputArgs extends ZodRawShape = ZodRawShape, P
     const guardedSchema = {
         ...inputSchema,
         dry_run: z.boolean().optional(),
-        confirm_token: z.string().min(1).optional(),
+        confirm_token: z.string().optional(), // classifyGuardedCall refuses an empty one with the way to get a token
     } as InputArgs & GuardControlShape;
 
     const registered = registerValidatedTool(

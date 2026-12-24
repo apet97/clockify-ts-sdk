@@ -184,7 +184,7 @@ Duplicate time entry
 ## Common fields
 
 - `start`: Start timestamp in yyyy-MM-ddThh:mm:ssZ format. Optional: omit it (or send {}) to start a running timer at the current server time (201 Created). An empty string is rejected with 400.
-- `timeViewMode`: Time view mode used to compute and display time entries and dates: TIME_SENSITIVE_VIEW (the server default when omitted) or AGGREGATED_TIME_VIEW. AGGREGATED_TIME_VIEW returns 400 code 501 "Action cannot be performed because Original time view is disabled on workspace." unless the workspace enables Original time view; any other value returns 400.
+- `timeViewMode`: How times and dates are computed and displayed: TIME_SENSITIVE_VIEW (the server default when omitted) or AGGREGATED_TIME_VIEW. AGGREGATED_TIME_VIEW returns 400 code 501 "Action cannot be performed because Original time view is disabled on workspace." unless the workspace enables Original time view; any other value returns 400.
 
 ## Types
 

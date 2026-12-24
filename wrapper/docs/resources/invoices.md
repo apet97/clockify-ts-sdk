@@ -113,14 +113,14 @@ Filter out invoices
 - `workspaceId` (`string`, required)
 - `clients` (`ClockifyApi.ContainsArchivedFilterRequest`, optional)
 - `companies` (`ClockifyApi.BaseFilterRequest | null`, optional)
-- `exactAmount` (`number | null`, optional) — If provided, filters invoices with the exact amount, in minor units (5000 = 50.00).
-- `exactBalance` (`number | null`, optional) — If provided, filters invoices with the exact balance, in minor units (5000 = 50.00).
-- `greaterThanAmount` (`number | null`, optional) — If provided, filters invoices with amount greater than specified, in minor units (5000 = 50.00).
-- `greaterThanBalance` (`number | null`, optional) — If provided, filters invoices with balance greater than specified, in minor units (5000 = 50.00).
+- `exactAmount` (`number | null`, optional) — Exact amount, in minor units (5000 = 50.00).
+- `exactBalance` (`number | null`, optional) — Exact balance, in minor units (5000 = 50.00).
+- `greaterThanAmount` (`number | null`, optional) — Amount greater than this, in minor units (5000 = 50.00).
+- `greaterThanBalance` (`number | null`, optional) — Balance greater than this, in minor units (5000 = 50.00).
 - `invoiceNumber` (`string | null`, optional) — If provided, filters invoices that contain the provided string in their invoice number.
 - `issueDate` (`ClockifyApi.TimeRangeRequestDtoV1 | null`, optional)
-- `lessThanAmount` (`number | null`, optional) — If provided, filters invoices with amount less than specified, in minor units (5000 = 50.00).
-- `lessThanBalance` (`number | null`, optional) — If provided, filters invoices with balance less than specified, in minor units (5000 = 50.00).
+- `lessThanAmount` (`number | null`, optional) — Amount less than this, in minor units (5000 = 50.00).
+- `lessThanBalance` (`number | null`, optional) — Balance less than this, in minor units (5000 = 50.00).
 - `page` (`number | null`, optional)
 - `pageSize` (`number | null`, optional)
 - `sortColumn` (`ClockifyApi.InvoiceSortColumn | null`, optional)

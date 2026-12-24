@@ -33,7 +33,7 @@ function normaliseExpenseDate(value: string): string {
 
 /** Clockify multiplies the amount by the category's unit price when it has one (money-expenses.json rows 19 and 20). */
 export const expenseAmount = zNumberLike(
-    z.number().describe("MAJOR currency units (19.99 = $19.99), not cents. In a category with a unit price, amount is the number of units and Clockify computes the total."),
+    z.number().describe("MAJOR units (19.99 = $19.99), not cents. In a category with a unit price, amount is the number of units."),
 );
 
 const expenseAmountAndCategory = {
@@ -480,7 +480,7 @@ export function registerExpensesTools(server: McpServer, ctx: Context): void {
         "clockify_expenses_categories_archive",
         {
             title: "Archive or reactivate an expense category",
-            description: "Archive or restore an expense category.",
+            description: "Archive an expense category.",
             inputSchema: {
                 categoryId: z.string().min(1),
                 archived: z.boolean(),

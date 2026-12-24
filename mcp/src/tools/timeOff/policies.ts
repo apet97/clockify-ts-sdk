@@ -221,7 +221,7 @@ export function registerTimeOffPoliciesTools(server: McpServer, ctx: Context): v
         "clockify_time_off_policies_archive",
         {
             title: "Archive or reactivate a time-off policy",
-            description: "Archive or restore a time-off policy.",
+            description: "Archive a time-off policy.",
             inputSchema: {
                 policyId: z.string().min(1),
                 archived: z.boolean(),

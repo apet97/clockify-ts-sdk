@@ -356,10 +356,43 @@ describe("a time without a zone", () => {
 });
 
 it("sets the hourly rate of a project in major units and keeps the rest", async () => {
-    const { client, workspaceId, twin, write } = await session();
+    const { client, workspaceId, twin, call } = await session();
     const { id } = await client.projects.create({ workspaceId, name: "Intranet", billable: true, note: "Phase one" });
-    await write("clockify_projects_update", { projectId: id, hourlyRate: 120 });
+    const answer = await call("clockify_projects_update", { projectId: id, hourlyRate: 120 });
+    // The rate also counts for entries that exist (live-rates-on-entries.json rows 44 to 49), so the answer has to say which.
+    expect(JSON.parse(answer.text)).toMatchObject({ warnings: [{ code: "entries_repriced", message: expect.stringMatching(/today \(UTC\).*invoiced/) }] });
+    expect(JSON.parse((await call("clockify_projects_update", { projectId: id, note: "Phase one" })).text).warnings).toBeUndefined();
     expect(twin.state.projects.find((project) => project.id === id)).toMatchObject({ hourlyRate: { amount: 12000 }, name: "Intranet", billable: true, note: "Phase one" });
+});
+
+it("names the unit of the quantity in every answer that has invoice lines", async () => {
+    const { client, workspaceId, twin, confirmed } = await session();
+    const project = twin.state.projects.find(({ clientId }) => clientId)!;
+    await client.timeEntries.create({ workspaceId, body: {
+        start: "2026-06-02T09:00:00Z", end: "2026-06-02T10:30:00Z", projectId: String(project.id), billable: true, description: "Work",
+    } });
+    const { id } = await client.invoices.create({ workspaceId, body: {
+        clientId: String(project.clientId), currency: "USD", number: "U-1", issuedDate: "2026-06-01T00:00:00Z", dueDate: "2026-06-30T00:00:00Z",
+    } });
+    const meta = async (tool: string, args: Json) => {
+        const answer = await confirmed(tool, { invoiceId: id, ...args });
+        expect(answer.isError, answer.text).toBe(false);
+        return (JSON.parse(answer.text) as { meta: Json }).meta;
+    };
+    const units = { amountUnit: "minor", quantityUnit: "hundredths (150 = 1.5)" };
+    expect(await meta("clockify_invoices_import_time", { from: "2026-06-01", to: "2026-06-30" })).toMatchObject(units);
+    // The unit has to hold for the number beside it: 1.5 hours are 150 hundredths.
+    expect(await meta("clockify_invoices_items_add", { description: "Work", itemType: "Service", quantity: 1.5, unitPrice: 5000 }))
+        .toMatchObject({ ...units, item: { quantity: 150, unitPrice: 5000 } });
+    expect(await meta("clockify_invoices_payments_create", { amount: 1000, paymentDate: "2026-06-05" })).toMatchObject(units);
+});
+
+it("asks for a preview when the confirmation token is empty", async () => {
+    const { twin, call, sent } = await session();
+    const answer = await call("clockify_projects_delete", { projectId: twin.fixtures.projects.joined.id, confirm_token: "" });
+    expect(answer).toMatchObject({ isError: true });
+    expect(answer.text).toContain("dry_run:true");
+    expect(sent).toEqual([]);
 });
 
 describe("an expense on a day in words", () => {

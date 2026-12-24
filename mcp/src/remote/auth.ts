@@ -22,6 +22,7 @@ import {
 } from "../bounded-stream.js";
 import { requireExactHttpsUrl, requireIssuerUrl } from "../http-url.js";
 import { isRecord } from "../is-record.js";
+import { OperatorError } from "../operator-error.js";
 
 import { readMode600Secret } from "./crypto.js";
 import { isValidPrincipalSubject } from "./principal-subject.js";
@@ -355,7 +356,9 @@ function requireAlgorithms(values: readonly string[]): string[] {
         algorithms.length === 0 ||
         algorithms.some((value) => !SUPPORTED_ASYMMETRIC_ALGORITHMS.has(value))
     ) {
-        throw new Error("JWT algorithms must be an explicit asymmetric allowlist");
+        throw new OperatorError(
+            `JWT algorithms (CLOCKIFY_MCP_OAUTH_JWT_ALGORITHMS) must be some of ${[...SUPPORTED_ASYMMETRIC_ALGORITHMS].join(", ")}`,
+        );
     }
     return algorithms;
 }

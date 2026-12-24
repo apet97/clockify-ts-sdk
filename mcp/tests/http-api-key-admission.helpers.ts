@@ -38,7 +38,7 @@ export function request(credential: string, ws: string, method = "tools/list", p
     });
 }
 
-export function service(options: Partial<ApiKeyOptions> = {}, logger: RemoteLogger = vi.fn()) {
+export function service(options: Partial<ApiKeyOptions> & { maxConcurrentMcpRequests?: number } = {}, logger: RemoteLogger = vi.fn()) {
     const handler = createClockifyMcpHttpHandler({
         mode: "api-key", hostAllowlist: ["localhost"], logger, ...options,
     });

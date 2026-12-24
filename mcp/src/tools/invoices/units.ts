@@ -4,6 +4,7 @@ import type { SuccessOptions, Warning } from "../../result.js";
 export const INVOICE_UNITS = { amountUnit: "minor", percentUnit: "hundredths of a percent (1000 = 10 %)" } as const;
 export const PAYMENT_UNITS = { amountUnit: "minor" } as const;
 export const ITEM_UNITS = { amountUnit: "minor", quantityUnit: "hundredths (150 = 1.5)" } as const;
+export const INVOICE_WITH_ITEMS_UNITS = { ...INVOICE_UNITS, ...ITEM_UNITS } as const;
 
 const TAXES = [["tax", "taxAmount"], ["tax2", "tax2Amount"]] as const;
 

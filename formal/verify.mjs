@@ -484,9 +484,9 @@ const ANCHORS = [
         "if (next) next();\n            else running -= 1;",
         'if (freshUntil !== undefined && freshUntil > performance.now()) return { status: 200 };',
         'if ((rejectedUntil.get(fingerprint) ?? 0) > performance.now()) return { status: 401 };',
-        "const existing = pending.get(fingerprint);\n        if (existing) return existing;",
         'const withinGrace = () => freshUntil !== undefined && performance.now() < freshUntil + VERIFICATION_GRACE_MS;',
-        "if (probes.full() && withinGrace()) return { status: 200 };",
+        "if ((crowded || probes.full()) && withinGrace()) return { status: 200 };",
+        "return await (pending.get(fingerprint) ?? check(fingerprint, key, withinGrace));",
         'remember(verifiedUntil, fingerprint, performance.now() + ttlSeconds * 1_000, maxVerdicts);',
         "else if (verdict.status === 401) {\n                verifiedUntil.delete(fingerprint);",
         'remember(rejectedUntil, fingerprint, performance.now() + NEGATIVE_TTL_MS, maxVerdicts);',
@@ -1335,7 +1335,7 @@ const ANCHORS = [
             "                            risk,\n" +
             "                            businessArgs: transition.businessArgs,",
         "const storedPreview = (await confirmationStore(ctx).consume(",
-        "return await handlers.execute(storedPreview, extra, transition.businessArgs);",
+        "result = await handlers.execute(storedPreview, extra, transition.businessArgs);",
     ]),
     a("mcp/src/result.ts", "every invocation is authorized before its handler, and so before its confirmation is consumed (RefusedAtOnce)", [
         "throwIfRequestAborted();\n            await authorizeToolRequest(server, name);\n            result = await handler();",

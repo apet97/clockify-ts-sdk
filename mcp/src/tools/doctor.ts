@@ -37,7 +37,7 @@ export function registerDoctorTool(server: McpServer, ctx: Context): void {
         {
             title: "Clockify doctor (live preflight)",
             description:
-                "Run a live connection preflight: the API key, the pinned workspace, the base URL and clock skew. Returns pass/fail with a fix for each failure.",
+                "Run a live connection check: API key, pinned workspace, base URL and clock skew. Each failure has a fix.",
             idempotent: true,
         },
         async () => {

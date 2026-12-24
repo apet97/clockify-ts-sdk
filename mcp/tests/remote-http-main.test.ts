@@ -1,3 +1,7 @@
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { main } from "../src/http-main.js";
@@ -135,6 +139,32 @@ describe("remote HTTP binary configuration boundary", () => {
             { event: "service_lifecycle", phase: "draining", reason: "configuration" },
             { event: "service_lifecycle", phase: "stopped", reason: "configuration" },
         ]);
+    });
+
+    it.each([
+        ["CLOCKIFY_MCP_OAUTH_JWT_ALGORITHMS", "HS256", "oauth_initialization_failed"],
+        ["CLOCKIFY_MCP_ORIGIN_ALLOWLIST", "chat.example", "invalid_configuration"],
+    ])("names %s=%j after it has read the secret files", async (name, value, failure) => {
+        const folder = await mkdtemp(join(tmpdir(), "clockify-mcp-setup-"));
+        const keyring = join(folder, "keyring.json");
+        const secret = join(folder, "secret");
+        try {
+            await writeFile(keyring, JSON.stringify({
+                version: 1, activeKeyId: "one", keys: { one: Buffer.alloc(32, 7).toString("base64") },
+            }), { mode: 0o600 });
+            await writeFile(secret, "introspection-secret\n", { mode: 0o600 });
+            await expect(main([], {
+                ...BASE_ENV,
+                CLOCKIFY_MCP_KEYRING_FILE: keyring,
+                CLOCKIFY_MCP_OAUTH_CLIENT_SECRET_FILE: secret,
+                [name]: value,
+            })).resolves.toBe(1);
+            expect(jsonLines(stderr)).toContainEqual({
+                event: "service_lifecycle", phase: "fatal", reason: "configuration", failure,
+                operatorAction: expect.stringContaining(name) as string,
+            });
+            expect(written(stderr)).not.toContain(value);
+        } finally { await rm(folder, { recursive: true }); }
     });
 });
 
