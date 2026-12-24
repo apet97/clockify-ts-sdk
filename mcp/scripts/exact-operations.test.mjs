@@ -815,7 +815,7 @@ test("the exact tier preserves the legacy lean and full tool listings byte for b
         // joins the present ones and tag_ids replaces them. Nothing else differs.
         // 2026-12-24: shorter texts for the review tools, the guides, clockify_doctor, clockify_fix_entry, the demo tools, clockify_record_expense,
         // clockify_request_time_off, clockify_plan_change and clockify_create_work_package. confirm_token has no minLength. Nothing else differs.
-        lean: "0c61676c2f7b72b171ec4a3920584bfc70a2a37b01feee8f6e403cc5452a5661",
+        lean: "5af2d36aee573967d4120c0a2b2b952cc1d7f3baf9c8ee1632cd004f8e8069e1",
         // b62b9509d: clockify_reports_attendance.pageSize maximum 1000 became the measured 201.
         // 2026-12-21: clockify_entries_list describes start and end as instants and says a windowed page can hold
         // fewer rows than pageSize. Nothing else differs.
@@ -850,7 +850,7 @@ test("the exact tier preserves the legacy lean and full tool listings byte for b
         // 2026-12-24: the same texts as in lean, and confirm_token of every tool. hourlyRate of clockify_projects_update says which entries
         // it reprices, and roundTimeEntryDuration of clockify_invoices_import_time what it rounds. Shorter texts: clockify_invoices_update_status,
         // both tools that archive a category or a policy, and the period of a time-off request. Nothing else differs.
-        full: "40aba95b5a8dd1bd817bece6794fc6e0fd29a86d584f0ae2711b5162e6b5f351",
+        full: "db34c97a3c8c6aea4f71069367bbdcaa9e901cdda60fa14262af8480088a352f",
     };
     for (const [selector, digest] of Object.entries(snapshots)) {
         const entry = fileURLToPath(new URL("../src/index.ts", import.meta.url));

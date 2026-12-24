@@ -1327,7 +1327,7 @@
         "properties": {
           "amount": {
             "type": "number",
-            "description": "MAJOR units (19.99 = $19.99), not cents. In a category with a unit price: the number of units."
+            "description": "MAJOR units (19.99 = $19.99), not cents. In a category with a unit price, amount is the number of units."
           },
           "categoryId": {
             "type": "string",
@@ -1488,7 +1488,7 @@
           },
           "amount": {
             "type": "number",
-            "description": "MAJOR units (19.99 = $19.99), not cents. In a category with a unit price: the number of units."
+            "description": "MAJOR units (19.99 = $19.99), not cents. In a category with a unit price, amount is the number of units."
           },
           "categoryId": {
             "type": "string",
@@ -3521,7 +3521,7 @@
         "properties": {
           "amount": {
             "type": "number",
-            "description": "MAJOR units (19.99 = $19.99), not cents. In a category with a unit price: the number of units."
+            "description": "MAJOR units (19.99 = $19.99), not cents. In a category with a unit price, amount is the number of units."
           },
           "date": {
             "type": "string"
