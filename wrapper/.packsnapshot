@@ -132,6 +132,8 @@ dist/cjs/internal/plan-sqlite.d.ts
 dist/cjs/internal/plan-sqlite.js
 dist/cjs/internal/policy-match.d.ts
 dist/cjs/internal/policy-match.js
+dist/cjs/internal/rate-limit-sentence.d.ts
+dist/cjs/internal/rate-limit-sentence.js
 dist/cjs/internal/redact-url.d.ts
 dist/cjs/internal/redact-url.js
 dist/cjs/internal/redirect-not-allowed-error.d.ts
@@ -160,6 +162,8 @@ dist/cjs/internal/sync-scan.d.ts
 dist/cjs/internal/sync-scan.js
 dist/cjs/internal/sync-storage.d.ts
 dist/cjs/internal/sync-storage.js
+dist/cjs/internal/task-assignee.d.ts
+dist/cjs/internal/task-assignee.js
 dist/cjs/internal/wall-clock.d.ts
 dist/cjs/internal/wall-clock.js
 dist/cjs/internal/warn-once.d.ts
@@ -963,6 +967,8 @@ dist/cjs/src/api/types/AttendanceReportRequest.d.ts
 dist/cjs/src/api/types/AttendanceReportRequest.js
 dist/cjs/src/api/types/AttendanceReportResponse.d.ts
 dist/cjs/src/api/types/AttendanceReportResponse.js
+dist/cjs/src/api/types/AttendanceTotals.d.ts
+dist/cjs/src/api/types/AttendanceTotals.js
 dist/cjs/src/api/types/AuditFilter.d.ts
 dist/cjs/src/api/types/AuditFilter.js
 dist/cjs/src/api/types/AuditLogAction.d.ts
@@ -1357,6 +1363,8 @@ dist/cjs/src/api/types/SharedReportGroupRow.d.ts
 dist/cjs/src/api/types/SharedReportGroupRow.js
 dist/cjs/src/api/types/SharedReportListEnvelope.d.ts
 dist/cjs/src/api/types/SharedReportListEnvelope.js
+dist/cjs/src/api/types/SharedReportListItem.d.ts
+dist/cjs/src/api/types/SharedReportListItem.js
 dist/cjs/src/api/types/SharedReportStoredFilter.d.ts
 dist/cjs/src/api/types/SharedReportStoredFilter.js
 dist/cjs/src/api/types/SharedReportTotals.d.ts
@@ -1629,8 +1637,6 @@ dist/cjs/src/core/index.d.ts
 dist/cjs/src/core/index.js
 dist/cjs/src/core/json.d.ts
 dist/cjs/src/core/json.js
-dist/cjs/src/core/logging/index.d.ts
-dist/cjs/src/core/logging/index.js
 dist/cjs/src/core/request.d.ts
 dist/cjs/src/core/request.js
 dist/cjs/src/core/url/index.d.ts
@@ -1643,10 +1649,14 @@ dist/cjs/src/errors/ClockifyApiTimeoutError.d.ts
 dist/cjs/src/errors/ClockifyApiTimeoutError.js
 dist/cjs/src/errors/brand.d.ts
 dist/cjs/src/errors/brand.js
+dist/cjs/src/errors/callErrors.d.ts
+dist/cjs/src/errors/callErrors.js
 dist/cjs/src/errors/handleNonStatusCodeError.d.ts
 dist/cjs/src/errors/handleNonStatusCodeError.js
 dist/cjs/src/errors/index.d.ts
 dist/cjs/src/errors/index.js
+dist/cjs/src/errors/request.d.ts
+dist/cjs/src/errors/request.js
 dist/cjs/src/exports.d.ts
 dist/cjs/src/exports.js
 dist/cjs/src/index.d.ts
@@ -1809,6 +1819,8 @@ dist/esm/internal/plan-sqlite.d.ts
 dist/esm/internal/plan-sqlite.js
 dist/esm/internal/policy-match.d.ts
 dist/esm/internal/policy-match.js
+dist/esm/internal/rate-limit-sentence.d.ts
+dist/esm/internal/rate-limit-sentence.js
 dist/esm/internal/redact-url.d.ts
 dist/esm/internal/redact-url.js
 dist/esm/internal/redirect-not-allowed-error.d.ts
@@ -1837,6 +1849,8 @@ dist/esm/internal/sync-scan.d.ts
 dist/esm/internal/sync-scan.js
 dist/esm/internal/sync-storage.d.ts
 dist/esm/internal/sync-storage.js
+dist/esm/internal/task-assignee.d.ts
+dist/esm/internal/task-assignee.js
 dist/esm/internal/wall-clock.d.ts
 dist/esm/internal/wall-clock.js
 dist/esm/internal/warn-once.d.ts
@@ -2639,6 +2653,8 @@ dist/esm/src/api/types/AttendanceReportRequest.d.ts
 dist/esm/src/api/types/AttendanceReportRequest.js
 dist/esm/src/api/types/AttendanceReportResponse.d.ts
 dist/esm/src/api/types/AttendanceReportResponse.js
+dist/esm/src/api/types/AttendanceTotals.d.ts
+dist/esm/src/api/types/AttendanceTotals.js
 dist/esm/src/api/types/AuditFilter.d.ts
 dist/esm/src/api/types/AuditFilter.js
 dist/esm/src/api/types/AuditLogAction.d.ts
@@ -3033,6 +3049,8 @@ dist/esm/src/api/types/SharedReportGroupRow.d.ts
 dist/esm/src/api/types/SharedReportGroupRow.js
 dist/esm/src/api/types/SharedReportListEnvelope.d.ts
 dist/esm/src/api/types/SharedReportListEnvelope.js
+dist/esm/src/api/types/SharedReportListItem.d.ts
+dist/esm/src/api/types/SharedReportListItem.js
 dist/esm/src/api/types/SharedReportStoredFilter.d.ts
 dist/esm/src/api/types/SharedReportStoredFilter.js
 dist/esm/src/api/types/SharedReportTotals.d.ts
@@ -3305,8 +3323,6 @@ dist/esm/src/core/index.d.ts
 dist/esm/src/core/index.js
 dist/esm/src/core/json.d.ts
 dist/esm/src/core/json.js
-dist/esm/src/core/logging/index.d.ts
-dist/esm/src/core/logging/index.js
 dist/esm/src/core/request.d.ts
 dist/esm/src/core/request.js
 dist/esm/src/core/url/index.d.ts
@@ -3319,10 +3335,14 @@ dist/esm/src/errors/ClockifyApiTimeoutError.d.ts
 dist/esm/src/errors/ClockifyApiTimeoutError.js
 dist/esm/src/errors/brand.d.ts
 dist/esm/src/errors/brand.js
+dist/esm/src/errors/callErrors.d.ts
+dist/esm/src/errors/callErrors.js
 dist/esm/src/errors/handleNonStatusCodeError.d.ts
 dist/esm/src/errors/handleNonStatusCodeError.js
 dist/esm/src/errors/index.d.ts
 dist/esm/src/errors/index.js
+dist/esm/src/errors/request.d.ts
+dist/esm/src/errors/request.js
 dist/esm/src/exports.d.ts
 dist/esm/src/exports.js
 dist/esm/src/index.d.ts

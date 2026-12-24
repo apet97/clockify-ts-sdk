@@ -13,6 +13,7 @@ dist/commands/clients.js
 dist/commands/doctor.js
 dist/commands/entries.js
 dist/commands/expenses.js
+dist/commands/help.js
 dist/commands/helpers.js
 dist/commands/invoices.js
 dist/commands/leaf-command.js
@@ -20,6 +21,7 @@ dist/commands/log.js
 dist/commands/manifest.js
 dist/commands/operations.js
 dist/commands/projects.js
+dist/commands/report-rows.js
 dist/commands/reports.js
 dist/commands/resolve-refs.js
 dist/commands/scheduling.js
@@ -38,6 +40,7 @@ dist/commands/webhook-delivery.js
 dist/commands/webhooks.js
 dist/completions.js
 dist/config.js
+dist/confirm.js
 dist/credentials.js
 dist/duration.js
 dist/failure.js

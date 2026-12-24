@@ -840,7 +840,9 @@ test("the exact tier preserves the legacy lean and full tool listings byte for b
         // joins the present ones and tag_ids replaces them. Nothing else differs.
         // 2026-12-24: shorter texts for the review tools, the guides, clockify_doctor, clockify_fix_entry, the demo tools, clockify_record_expense,
         // clockify_request_time_off, clockify_plan_change and clockify_create_work_package. confirm_token has no minLength. Nothing else differs.
-        lean: "fe948a2bea998272bd7351f9258f1cba2058e8859c27ffae36e5ad3f9c43c246",
+        // 2026-12-24: clockify_start_work says that it ends the running timer, the two review tools that they show your own time.
+        // clockify_tools_read allows a result of 100,000 characters. Nothing else differs.
+        lean: "e663323331965256dec58701d2e3484b2880ba1dc3adaa8291db8634007e1906",
         // b62b9509d: clockify_reports_attendance.pageSize maximum 1000 became the measured 201.
         // 2026-12-21: clockify_entries_list describes start and end as instants and says a windowed page can hold
         // fewer rows than pageSize. Nothing else differs.
@@ -875,7 +877,11 @@ test("the exact tier preserves the legacy lean and full tool listings byte for b
         // 2026-12-24: the same texts as in lean, and confirm_token of every tool. hourlyRate of clockify_projects_update says which entries
         // it reprices, and roundTimeEntryDuration of clockify_invoices_import_time what it rounds. Shorter texts: clockify_invoices_update_status,
         // both tools that archive a category or a policy, and the period of a time-off request. Nothing else differs.
-        full: "ccbe12e930ce2f5840eaf89859a45e15902c605f567b1f4cf29bd1836153f5f6",
+        // 2026-12-24: the same as in lean, and clockify_timer_start says the same. The three reports say whose time they show. start and
+        // end of the changes, the time-off requests and the holidays say that days are allowed. clockify_projects_memberships_update no
+        // longer takes rates and says which tool does. clockify_entries_list says that an absent field is empty, and it and
+        // clockify_reports_detailed allow a result of 100,000 characters. Nothing else differs.
+        full: "dbb4d768fb7df887833d433b867d1b1190ea68b33deac29749a76e626b5329dd",
     };
     for (const [selector, digest] of Object.entries(snapshots)) {
         const entry = fileURLToPath(new URL("../src/index.ts", import.meta.url));

@@ -36,6 +36,8 @@ dist/apps/report-app/resource.js
 dist/apps/reports-dashboard.html
 dist/arg-shapes.d.ts
 dist/arg-shapes.js
+dist/ask-person.d.ts
+dist/ask-person.js
 dist/bounded-stream.d.ts
 dist/bounded-stream.js
 dist/calendar.d.ts
@@ -85,6 +87,8 @@ dist/is-record.d.ts
 dist/is-record.js
 dist/listed-schema.d.ts
 dist/listed-schema.js
+dist/operator-error.d.ts
+dist/operator-error.js
 dist/orchestration/confirmation.d.ts
 dist/orchestration/confirmation.js
 dist/output-schema.d.ts
@@ -95,6 +99,8 @@ dist/rate-limit-budget.d.ts
 dist/rate-limit-budget.js
 dist/read-only.d.ts
 dist/read-only.js
+dist/records-in-words.d.ts
+dist/records-in-words.js
 dist/remote/application-schema-contract.d.ts
 dist/remote/application-schema-contract.js
 dist/remote/application-schema-verification.d.ts
@@ -151,6 +157,8 @@ dist/tools/approvals.d.ts
 dist/tools/approvals.js
 dist/tools/audit.d.ts
 dist/tools/audit.js
+dist/tools/billable.d.ts
+dist/tools/billable.js
 dist/tools/clients.d.ts
 dist/tools/clients.js
 dist/tools/customFields.d.ts
@@ -177,8 +185,12 @@ dist/tools/invoices/items.d.ts
 dist/tools/invoices/items.js
 dist/tools/invoices/payments.d.ts
 dist/tools/invoices/payments.js
+dist/tools/invoices/units.d.ts
+dist/tools/invoices/units.js
 dist/tools/kept-flags.d.ts
 dist/tools/kept-flags.js
+dist/tools/member-rates.d.ts
+dist/tools/member-rates.js
 dist/tools/paging.d.ts
 dist/tools/paging.js
 dist/tools/projects.d.ts
@@ -225,6 +237,8 @@ dist/tools/workflows/business.d.ts
 dist/tools/workflows/business.js
 dist/tools/workflows/demo.d.ts
 dist/tools/workflows/demo.js
+dist/tools/workflows/given-day.d.ts
+dist/tools/workflows/given-day.js
 dist/tools/workflows/index.d.ts
 dist/tools/workflows/index.js
 dist/tools/workflows/plan-result.d.ts
