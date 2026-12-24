@@ -150,7 +150,19 @@ describe("a weekly report outside UTC", () => {
     it("takes the instants of midnight in the caller's zone", async () => {
         const { asked } = await run(losAngeles, "weekly", "--from", "2026-12-07T08:00:00Z", "--to", "2026-12-14T08:00:00.000Z");
 
-        expect(asked).toEqual({ dateRangeStart: "2026-12-07T00:00:00Z", dateRangeEnd: "2026-12-14T00:00:00.000Z", timeZone: "America/Los_Angeles" });
+        expect(asked).toEqual({ dateRangeStart: "2026-12-07T00:00:00Z", dateRangeEnd: "2026-12-13T23:59:59.999Z", timeZone: "America/Los_Angeles" });
+    });
+
+    // Clockify counts an entry at the end of the range (live-attendance-more.json, rows 59 to 61).
+    it.each([
+        ["2026-12-07", "2026-12-14"],
+        ["2026-12-07", "2026-12-13"],
+        ["2026-12-07T00:00:00", "2026-12-14T00:00:00"],
+        ["2026-12-07T08:00:00Z", "2026-12-14T08:00:00Z"],
+    ])("leaves an entry at the midnight after the week to the next week: %s to %s", async (from, to) => {
+        const entries = { "the last quarter of the week": "2026-12-14T07:45:00Z", "the first of the next week": "2026-12-14T08:00:00Z" };
+
+        expect((await run({ ...losAngeles, entries }, "weekly", "--from", from, "--to", to)).seconds).toBe(900);
     });
 
     it("refuses midnight in UTC, which is no midnight there, and names the zone", async () => {

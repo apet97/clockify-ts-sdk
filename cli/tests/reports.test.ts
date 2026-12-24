@@ -230,7 +230,7 @@ describe("reports command", () => {
         expect(captured.weekly).toHaveLength(1);
         expect(captured.weekly[0]).toMatchObject({
             dateRangeStart: "2026-07-27T00:00:00.000Z",
-            dateRangeEnd: "2026-08-03T00:00:00.000Z",
+            dateRangeEnd: "2026-08-02T23:59:59.999Z",
         });
     });
 
@@ -244,7 +244,7 @@ describe("reports command", () => {
         expect(captured.weekly).toHaveLength(1);
         expect(captured.weekly[0]).toMatchObject({
             dateRangeStart: "2026-07-27T00:00:00.000Z",
-            dateRangeEnd: "2026-08-03T00:00:00.000Z",
+            dateRangeEnd: "2026-08-02T23:59:59.999Z",
         });
     });
 
@@ -267,7 +267,7 @@ describe("reports command", () => {
 
         expect(captured.weekly[0]).toMatchObject({
             dateRangeStart: "2026-07-27t00:00:00",
-            dateRangeEnd: "2026-08-03T00:00:00Z",
+            dateRangeEnd: "2026-08-02T23:59:59.999Z",
         });
     });
 

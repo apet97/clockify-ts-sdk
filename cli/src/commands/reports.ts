@@ -170,6 +170,10 @@ function resolveWeeklyRange(opts: RangeOpts, clock: AccountClock): ReportRange {
             `Weekly reports require one exact seven-day interval in ${timeZone} (exclusive next-midnight end or inclusive final-day 23:59:59 end). Provide the first and the last day as --from and --to, or use --period last_week.`,
         );
     }
+    // Clockify counts an entry that starts at the eighth midnight (live-attendance-more.json rows 59 to 61), so the week ends before it.
+    if (parseWeeklyDateTime(dateRangeEnd)?.nanosOfDay === 0) {
+        dateRangeEnd = new Date(Date.parse(dateRangeEnd.slice(0, 10)) - 1).toISOString();
+    }
     return { dateRangeStart, dateRangeEnd, timeZone };
 }
 
