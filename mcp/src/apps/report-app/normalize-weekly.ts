@@ -137,17 +137,34 @@ function weeklyRow(
         }
     }
     if (ignoredDays > 0) noteReportsAppBudget(budget, BUDGET_WARNINGS.weeklyDays);
+    const below = childSeconds(group);
     return {
         id: optionalText(group.id, budget),
         label: displayText(group.name, budget, "(unnamed)"),
         clientName: optionalText(group.clientName, budget),
         durationSeconds: finiteNumber(group.duration),
         ...rowMoney(group, mixed),
-        days: dates.map(
-            (date) =>
-                sourceDays.get(dateKey(date)) ?? { date, durationSeconds: null, amount: null },
-        ),
+        days: dates.map((date) => {
+            const day = sourceDays.get(dateKey(date)) ?? { date, durationSeconds: null, amount: null };
+            return { ...day, durationSeconds: below.get(date) ?? day.durationSeconds };
+        }),
     };
+}
+
+/**
+ * The seconds of each day in the children of a group. In the days of the group itself, Clockify gives 0 for a day whose time
+ * has no amount (report-surface-summary-weekly.json rows 125 and 128).
+ */
+function childSeconds(group: ClockifyApi.GroupOneDto): Map<string, number> {
+    const seconds = new Map<string, number>();
+    const children: unknown[] = group.children ?? [];
+    for (const child of children) {
+        for (const day of isRecord(child) && Array.isArray(child.days) ? child.days.filter(isRecord) : []) {
+            const date = dateKey(typeof day.date === "string" ? day.date : undefined);
+            seconds.set(date, (seconds.get(date) ?? 0) + (typeof day.duration === "number" ? day.duration : 0));
+        }
+    }
+    return seconds;
 }
 
 function weeklyDay(day: ClockifyApi.DailyTotalDto, canonicalDate: string, mixed: boolean): WeeklyDay {

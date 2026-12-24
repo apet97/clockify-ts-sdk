@@ -507,7 +507,7 @@ export function registerReportsTools(server: McpServer, ctx: Context): void {
         {
             title: "Weekly report",
             description:
-                "Seven local days. End on day 7 inclusive or 8 exclusive. Timestamps allow T/t, up to 9 fractional digits and optional Z. Amounts are minor units (cents).",
+                "Seven local days. End on day 7 inclusive or 8 exclusive. Timestamps allow T/t, up to 9 fractional digits and optional Z. Amounts are minor units (cents). A day whose time has no amount shows 0 in totalsByDay and in the days of a group: add up children[].days.",
             inputSchema: {
                 ...reportCore,
                 weeklyFilter: weeklyFilterSchema,

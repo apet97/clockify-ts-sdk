@@ -615,6 +615,9 @@ A project total can disagree with its entries. Check the entries and the total b
   and refused six days, seven and a half, and more ([recording](../spec/evidence/recordings/live-report-ranges.json)
   of 2026-12-22). Its bounds need `HH:MM:SS`, and `Z` only in upper case. The end belongs to the range: an entry at
   midnight of the eighth day counts in the totals and in its group, and only `totalsByDay` has an eighth day for it.
+- In a weekly report, `totalsByDay` and the `days` of a group have the duration 0 for a day whose time has no amount. The
+  `days` of its `children` have that time, and add up to the duration of the group
+  ([`report-surface-summary-weekly.json`](../spec/evidence/recordings/report-surface-summary-weekly.json) rows 125 and 128).
 - The detailed, summary, expense and attendance reports have no longest range: 130 years answered 200 in the same
   recording.
 - The attendance report needs `attendanceFilter` (an empty object is enough), and a range from the first millisecond
