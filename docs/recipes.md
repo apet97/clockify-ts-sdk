@@ -57,7 +57,7 @@ clk115 reports detailed --period yesterday --page-size 1000 --output csv > entri
 From code, every page of yesterday's detailed report as NDJSON:
 
 ```ts sdk-include=nightly-export.ts
-// "Yesterday" is the day before today in the account's time zone, as in the web app. resolvePeriod counts days in UTC.
+// "Yesterday" is the day before today in the account's time zone, as for clk115. resolvePeriod counts days in UTC.
 const { settings } = await client.users.getCurrentUser();
 const timeZone = settings?.timeZone ?? "UTC";
 const range = resolvePeriod(new Date(`${dayIn(new Date(), timeZone)}T12:00:00Z`), "yesterday");
@@ -85,7 +85,8 @@ for (let page = 1; ; page += 1) {
 ## Import in bulk
 
 Give one JSON object per line. The CLI checks each line before the first request. It sends a line again only if a rate
-limit refused it, which changed nothing.
+limit refused it, which changed nothing. Give `"billable":true` for time that you invoice: without it, the entry is not
+billable, also on a billable project.
 
 ```sh
 echo '{"id":"row-1","operation":"timeEntries.create","body":{"start":"2026-01-05T09:00:00Z","end":"2026-01-05T10:00:00Z","description":"Planning"}}' > rows.ndjson

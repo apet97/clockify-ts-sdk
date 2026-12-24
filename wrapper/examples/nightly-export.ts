@@ -12,7 +12,7 @@ const environment = process.env.CLOCKIFY_BASE_URL;
 const client = createClockifyClient({ apiKey, ...(environment && { environment }) });
 
 const PAGE_SIZE = 200;
-// "Yesterday" is the day before today in the account's time zone, as in the web app. resolvePeriod counts days in UTC.
+// "Yesterday" is the day before today in the account's time zone, as for clk115. resolvePeriod counts days in UTC.
 const { settings } = await client.users.getCurrentUser();
 const timeZone = settings?.timeZone ?? "UTC";
 const range = resolvePeriod(new Date(`${dayIn(new Date(), timeZone)}T12:00:00Z`), "yesterday");

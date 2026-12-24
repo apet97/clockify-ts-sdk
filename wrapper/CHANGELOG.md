@@ -158,7 +158,7 @@ Next release: 1.0.0, because of the breaking changes below. [`docs/migration-1.0
 ### Fixed
 
 - The row type of the example `bulk-import.ts` has `billable`. The example dropped nothing, but its type did not have the field, and Clockify saves an entry without it as not billable.
-- The example `nightly-export.ts` exports yesterday in the account's time zone, as the CLI and the web app count it. It took the UTC day, so for an account in New York an entry at 20:00 was in the file of the next day.
+- The example `nightly-export.ts` exports yesterday in the account's time zone, as the CLI counts it. It took the UTC day, so for an account in New York an entry at 20:00 was in the file of the next day.
 - `resolveUserRef`, `resolveUserRefs` and `resolveUserFilter` find a person by email when the listed rows have one, as `resolveIntentRef` does. They compared the names only, so an email was "not a workspace member".
 - The types and the documents say which filters Clockify ignores: the attendance report takes `clients`, `projects`, `tasks`, `tags` and seven more fields and answers as if they were not there ([`live-open-attendance-filters.json`](../spec/evidence/recordings/live-open-attendance-filters.json)), and it ignores `dateRangeType` as the expense report does. `entityChangesExperimental.listDeleted` gives no deleted time entry.
 - `reconcile` explains a half cent as `matches-rounded-minor-units` also without `.amounts("EARNED")`. EARNED is the default measure, but the default query gave `unknown` with the warning `unknown-cause`.
