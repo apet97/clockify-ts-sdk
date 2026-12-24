@@ -9,7 +9,7 @@ import { membershipState } from "./emulator-people-rules.mjs";
 import { approvalColumns, approvalOf, inApprovalState, numbered, recordedFormats } from "./emulator-report-approvals.mjs";
 import { weekdays } from "./emulator-report-rules.mjs";
 import {
-    billableFilter, idFilter, localDate, localTime, lockedAt, peopleFilter, profile, readRequest, reportCurrencies, reportRange, reportRows, rowInterval, withinSecond,
+    billableFilter, idFilter, localDate, localTime, lockedAt, peopleFilter, profile, readRequest, reportCurrencies, reportRange, reportRows, rowInterval, tagFilter, withinSecond,
     ratesShown, unrecordedField,
 } from "./emulator-report-entries.mjs";
 import { plain, refused, text, weekStartOf } from "./emulator-values.mjs";
@@ -546,8 +546,8 @@ function attendanceReport(body, page, headers, ctx) {
     if (!text(zone)) return refused("Without timeZone an attendance report counts days in the time zone of the caller, and the seeded caller has none.", "body.timeZone");
     const period = settings.overtimeCalculationPeriod ?? "DAILY", weekly = period === "WEEKLY";
     if (!weekly && period !== "DAILY") return refused("An attendance report is recorded with overtime by the day and by the week.", "settings.overtimeCalculationPeriod");
-    const people = attendees(ctx), chosen = peopleFilter(body, ctx), kept = attendanceFilter(filter), unrecorded = unrecordedField(body, { dateRangeType: true });
-    const invalid = [unrecorded, people, chosen, kept].find((item) => typeof item === "string");
+    const people = attendees(ctx), chosen = peopleFilter(body, ctx), tags = tagFilter(body.tags), kept = attendanceFilter(filter), unrecorded = unrecordedField(body, { dateRangeType: true });
+    const invalid = [unrecorded, people, chosen, tags, kept].find((item) => typeof item === "string");
     if (invalid) return invalid;
     // A project manager's own days are recorded for a request without groups or people: the row that answeredReport cites.
     const extra = role === "project_manager" && (weekly ? "settings.overtimeCalculationPeriod" : filter.groups?.length ? "body.attendanceFilter.groups" :

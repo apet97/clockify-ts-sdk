@@ -305,8 +305,8 @@ The twin computes `POST /reports/detailed`, `summary`, `weekly`, `attendance` an
 ### Weekly, attendance and expense reports
 
 - `POST /reports/weekly` groups seven days by `USER` or `PROJECT`, with `subgroup: "TIME"`. The range ends from 23:59:00 of the seventh day to 00:00:01 of the next.
-- `POST /reports/attendance` has one row per person and day, in the request time zone. Capacity comes from the member profile, else the workspace, less approved time off and holidays (seed `timeOffRequests`, `holidays`). Owner and admin get every active person, a team manager himself and the people he manages, a member himself. With `overtimeCalculationPeriod: "WEEKLY"` the report needs whole weeks from any weekday and has one row per week with its overtime.
-- The expense report (`expenseReport.generateDetailedReportV1`) needs a known user and category and a `total` for each seeded expense.
+- `POST /reports/attendance` has one row per person and day, in the request time zone. Of the filters only `users` and `userGroups` count; Clockify ignores the others. Capacity comes from the member profile, else the workspace, less approved time off and holidays (seed `timeOffRequests`, `holidays`). Owner and admin get every active person, a team manager himself and the people he manages, a member himself. With `overtimeCalculationPeriod: "WEEKLY"` the report needs whole weeks from any weekday and has one row per week with its overtime.
+- The expense report (`expenseReport.generateDetailedReportV1`) needs a known user and category and a `total` for each seeded expense. It counts an expense on its day in UTC, whatever `timeZone` says.
 
 ### Empty groups and private reports
 

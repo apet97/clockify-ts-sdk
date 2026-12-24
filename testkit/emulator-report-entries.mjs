@@ -78,7 +78,7 @@ export function peopleFilter(body, { state }) {
     return (userId) => tests.length === 0 || tests.some((test) => test(userId));
 }
 
-function tagFilter(filter) {
+export function tagFilter(filter) {
     if (filter == null) return () => true;
     const test = idFilter("tags", filter, [...listed, "containedInTimeentry"]);
     if (typeof test === "string") return test;

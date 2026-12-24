@@ -352,7 +352,7 @@ function namedRecord({ table, verb, params, body, query, page, headers, source, 
     // A new project also takes the currency of the workspace in its rate (live-everyday-gaps.json rows 36 and 37), and an update takes includeApproved, which
     // changes nothing here (live-open-approved-week.json rows 24 to 35).
     const own = ctx.workspace.currencies?.find(row => row.isDefault)?.code;
-    const rate = (value, named) => value === undefined || (value === null && current) || (only(value, ["amount", "since", named ? "currency" : "includeApproved"]) && [undefined, own].includes(value.currency) &&
+    const rate = (value, named) => value === undefined || (value === null && current) || (only(value, ["amount", "since", ...(named ? ["currency"] : []), ...(current ? ["includeApproved"] : [])]) && [undefined, own].includes(value.currency) &&
         Number.isFinite(value.amount) && value.amount >= 0 && (value.since === undefined || Number.isFinite(Date.parse(value.since))) && [undefined, true, false].includes(value.includeApproved));
     if (projects && !(rate(body.hourlyRate, !current) && rate(body.costRate))) {
         return wants(rate(body.hourlyRate, !current) ? "costRate" : "hourlyRate", "an object with an amount from 0 and an optional since date" +
@@ -623,6 +623,8 @@ function entries({ verb, params, body, query, page, headers, entity, source, fro
     const nameNow = item => item.name === undefined ? undefined : find(state.customFields ?? [], item.customFieldId)?.name ?? item.name;
     const renamed = row => row.customFieldValues?.some(item => nameNow(item) !== item.name);
     const noteRenamed = rows => { if (rows?.some(renamed)) headers["X-Clockify-Emulator-Evidence"] = "inferred"; };
+    // The rules refuse the stop of a timer on an archived project in a workspace that needs a project. Nobody measured it in another one.
+    const noteArchived = ([timer]) => { if (find(state.projects, timer?.projectId)?.archived) headers["X-Clockify-Emulator-Evidence"] = "inferred"; };
     const shown = rows => {
         const on = row => inactive.filter(field => field.projectId === row.projectId && !row.customFieldValues?.some(item => item.customFieldId === field.id));
         if (rows?.some(row => on(row).some(field => (field.value ?? field.workspaceDefaultValue ?? null) !== null))) {
@@ -775,8 +777,7 @@ function entries({ verb, params, body, query, page, headers, entity, source, fro
         if (compact && !minutes) return outside("No recording stops a timer in the second of its start in a workspace whose durations are whole minutes.", "body.end");
         const end = compact ? stamp(Date.parse(start) + minutes * 60_000) : stamp(body.end);
         const updated = stoppedTimer(timer, end, state);
-        // The rules refuse this in a workspace that needs a project. Nobody measured it in another one.
-        if (find(state.projects, timer.projectId)?.archived) headers["X-Clockify-Emulator-Evidence"] = "inferred";
+        noteArchived([timer]);
         return () => {
             view.write("entries", timer.id, updated);
             noteRenamed([updated]);
@@ -804,6 +805,7 @@ function entries({ verb, params, body, query, page, headers, entity, source, fro
     const [start, end] = [body.start, body.end].map(time => time ? entryTime(time, true) ?? stamp(time) : null);
     const stopped = end || verb === "update" ? [] : endedByStart(verb, params.userId ?? userId, ctx);
     if (!stopped) return;
+    noteArchived(stopped);
     // Where only administrators change the flag, a member's new entry is billable like its project, whatever the request says
     // (live-settings-billable.json rows 29 to 31 and 43), and with a task like the task too (capabilities-spot-check-sweep-checks-20261216010821390.json#rows/16).
     const inherits = verb !== "update" && ctx.role === "member" &&
@@ -920,7 +922,7 @@ export function prepareRequest(route, request, prediction, ctx, headers, pageFau
     if (table === "scheduling") return assignment(input, ctx);
     if (table === "expenseCategories") return expenseCategory(input, ctx);
     if (["invoices", "invoiceItems", "invoicePayments", "invoiceSettings"].includes(table)) return invoice(input, { ...ctx, headers });
-    if (table === "expenses") return expense(input, ctx);
+    if (table === "expenses") return expense(input, { ...ctx, headers });
     if (table === "timeEntries") return entries(input, ctx);
     if (action === "webhooks.listForAddon") {
         // Measured live: an add-on with no registrations, or an unknown add-on ID, lists none and counts none.
