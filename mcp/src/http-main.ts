@@ -39,6 +39,8 @@ CLOCKIFY_MCP_UNATTENDED=true asks no person before a delete or a privileged writ
 `;
 
 const SHUTDOWN_DEADLINE_MS = 25_000;
+/** How long a connection may stay open after the last running request of a drain, so that a client can read why it was refused. */
+const LAST_CONNECTIONS_MS = 1_000;
 const EXPIRED_CONFIRMATION_CLEANUP_MS = 60_000;
 const EXPIRED_CONFIRMATION_CLEANUP_BATCH = 10_000;
 const DEFAULT_PORT = 3000;
@@ -776,15 +778,19 @@ async function closeServer(server: Server, handlers: HandlerTracker): Promise<vo
         });
     });
     server.closeIdleConnections();
+    const lastCut = performance.now() + SHUTDOWN_DEADLINE_MS - LAST_CONNECTIONS_MS;
     let timer: ReturnType<typeof setTimeout> | undefined;
-    const deadline = new Promise<void>((resolve) => {
-        timer = setTimeout(resolve, SHUTDOWN_DEADLINE_MS);
+    const wait = (ms: number) => new Promise<void>((resolve) => {
+        clearTimeout(timer);
+        timer = setTimeout(resolve, ms);
         timer.unref();
     });
     try {
-        await Promise.race([handlers.idle(), deadline]);
+        await Promise.race([handlers.idle(), wait(SHUTDOWN_DEADLINE_MS)]);
         server.closeIdleConnections();
-        await Promise.race([closed, deadline]);
+        // Half a header, or the rest of a refused body, keeps a connection out of the idle ones, and a closed server no longer
+        // applies its timeouts. No request runs here, so the client does not decide when the process ends.
+        await Promise.race([closed, wait(Math.min(LAST_CONNECTIONS_MS, lastCut - performance.now()))]);
     } finally {
         clearTimeout(timer);
     }

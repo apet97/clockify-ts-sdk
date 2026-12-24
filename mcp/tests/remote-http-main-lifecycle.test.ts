@@ -430,6 +430,29 @@ describe("remote HTTP binary lifecycle", () => {
         }
     });
 
+    it("stops with 0 when the last handler ends just before the hard deadline and a client keeps its connection", async () => {
+        await expect(main([], BASE_ENV)).resolves.toBe(0);
+        const exit = vi.spyOn(process, "exit").mockImplementation((() => undefined) as never);
+        vi.useFakeTimers();
+        try {
+            holdServerCloseWhileBusy();
+            mocks.nodeHandler.mockImplementationOnce(async () => await new Promise<void>((resolve) => { setTimeout(resolve, 24_500); }));
+            if (!requestListener) throw new Error("HTTP request listener was not registered");
+            requestListener(requestFixture("POST"), responseFixture());
+
+            process.emit("SIGTERM");
+            await vi.advanceTimersByTimeAsync(24_499);
+            expect(fakeServer.closeAllConnections).not.toHaveBeenCalled();
+
+            await vi.advanceTimersByTimeAsync(5_000);
+            expect(mocks.poolEnd).toHaveBeenCalledOnce();
+            expect(exit).not.toHaveBeenCalled();
+        } finally {
+            vi.useRealTimers();
+            exit.mockRestore();
+        }
+    });
+
     function holdServerCloseWhileBusy(): { idle: boolean } {
         const sockets = { idle: false };
         let pendingClose: (() => void) | undefined;

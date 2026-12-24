@@ -151,7 +151,7 @@ The Compose limits are 1 GiB, one CPU and 128 PIDs; check them with your report 
 
 Stderr has `http_request` JSON events (request ID, method, route, status, duration, coarse auth or failure outcome), lifecycle events (`starting`, `ready`, `draining`, `stopped`, `fatal`) and `mcp_tool_outcome` events (tool, risk, outcome, stable code, retryability, elapsed time, executor use). Logs have no credentials, raw headers, query strings, tool arguments, bodies or confirmation tokens. Compose keeps five log files of 10 MiB.
 
-On SIGTERM or SIGINT the process drops readiness, stops admission, waits for admitted handlers and closes the listener. After 25 seconds it exits with a failure.
+On SIGTERM or SIGINT the process drops readiness, stops admission, waits for admitted handlers and closes the listener. One second after the last handler it closes the connections that are left, also those with half a request, and exits with 0. If a handler still runs after 25 seconds, it exits with a failure.
 
 To upgrade:
 
