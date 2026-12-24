@@ -57,9 +57,11 @@ const REFERENCES = { clientId: "clients", projectId: "projects", taskId: "tasks"
 const WITHHELD = new Set(["memberships", "tasks",
     // These make time entries by themselves, give balance to a user, or bind every entry of the workspace.
     "automaticTimeEntryCreation", "automaticAccrual", "negativeBalance", "required",
-    // The OpenAPI file declares these fields of a shared report only since set 2 was recorded. A value drawn for one of them would
-    // move every later value, and a seed would no longer give the same walk.
-    "fixedDate", "visibleToUsers", "visibleToUserGroups"]);
+    // The OpenAPI file declares these fields of a shared report and a rate only since set 2 was recorded. A value drawn for one of
+    // them would move every later value, and a seed would no longer give the same walk.
+    "fixedDate", "visibleToUsers", "visibleToUserGroups", "includeApproved"]);
+// The same for the custom fields of a new entry. An update of an entry had them already.
+const withheld = (method, path, name) => name === "customFields" && method === "POST" && path === "/time-entries";
 const TEXT = new Set(["name", "description", "note", "address"]);
 // The fields of a body draw their values one after the other, in the order of the file. In the update of a client these three came
 // last when set 1 was recorded. They stay last, wherever the file lists them, so that a seed gives the same walk.
@@ -84,7 +86,7 @@ function operations() {
             query: [...(item.parameters ?? []), ...(op.parameters ?? [])].map(resolve).filter((p) => p.in === "query")
                 .map((p) => ({ name: p.name, schema: resolve(p.schema) ?? {} })),
             body: body && { required: body.required ?? [],
-                properties: Object.fromEntries(Object.entries(body.properties ?? {})
+                properties: Object.fromEntries(Object.entries(body.properties ?? {}).filter(([name]) => !withheld(method, path, name))
                     .sort(([a], [b]) => path === CORE.clients.item ? CLIENT_LAST.has(a) - CLIENT_LAST.has(b) : 0)
                     .map(([k, v]) => [k, resolve(v)])) } };
     };
