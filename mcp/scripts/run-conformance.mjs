@@ -7,6 +7,8 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { parse } from "yaml";
+
 import { createClockifyMcpHttpHandler, toClockifyMcpNodeHandler } from "../src/http.ts";
 import { requiredScopeForRisk } from "../src/remote/scopes.ts";
 import { REMOTE_SCOPES } from "../src/remote/types.ts";
@@ -14,7 +16,9 @@ import { ToolAuthorizationError } from "../src/tool-authorization.ts";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const packageRoot = path.resolve(here, "..");
-export const BASELINE_PATH = path.join(packageRoot, "conformance-baseline.yml");
+/** The two wires that the server speaks: the stateless one, and the handshake of older hosts. */
+export const REVISIONS = ["2026-07-28", "2025-11-25"];
+const baselinePath = (revision) => path.join(packageRoot, `conformance-baseline-${revision}.yml`);
 const CONFORMANCE_TOKEN = "conformance-offline-token";
 const ISSUER = "https://issuer.conformance.invalid/";
 
@@ -91,11 +95,17 @@ async function startConformanceServer() {
     };
 }
 
-function conformanceBin() {
+function conformanceFile(...segments) {
     const require = createRequire(path.join(packageRoot, "package.json"));
     const manifest = require.resolve("@modelcontextprotocol/conformance/package.json");
-    return path.join(path.dirname(manifest), "dist", "index.js");
+    return path.join(path.dirname(manifest), ...segments);
 }
+
+const serverEntries = (file) => parse(fs.readFileSync(file, "utf8")).server;
+/** The scenarios that a revision requires of a server. The tool runs some more and does not count them. */
+export const requiredScenarios = (revision) => serverEntries(conformanceFile("requirements", `${revision}.yaml`));
+/** Each entry is `<scenario>`, or `<scenario>:<check-id>` for one check of it. */
+export const expectedFailures = (revision) => serverEntries(baselinePath(revision));
 
 function readChecks(outputDir) {
     const scenarios = {};
@@ -113,19 +123,19 @@ function readChecks(outputDir) {
     return scenarios;
 }
 
-export async function runConformance({ suite = "all", timeoutMs = 240_000 } = {}) {
+export async function runConformance({ revision, timeoutMs = 240_000 }) {
     const server = await startConformanceServer();
     const outputDir = fs.mkdtempSync(path.join(os.tmpdir(), "clockify-mcp-conformance-"));
     try {
         const args = [
-            conformanceBin(),
+            conformanceFile("dist", "index.js"),
             "server",
             "--url",
             server.url,
-            "--suite",
-            suite,
+            "--requirements",
+            revision,
             "--expected-failures",
-            BASELINE_PATH,
+            baselinePath(revision),
             "--output-dir",
             outputDir,
         ];
@@ -160,19 +170,19 @@ export function summarize(scenarios) {
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
     const argv = process.argv.slice(2);
-    const suiteIndex = argv.indexOf("--suite");
-    const suite = suiteIndex >= 0 ? argv[suiteIndex + 1] : "all";
-    const result = await runConformance({ suite });
-    const summary = summarize(result.scenarios);
-    if (argv.includes("--json")) {
-        console.log(JSON.stringify({ exitCode: result.exitCode, summary }, null, 2));
-    } else {
-        process.stdout.write(result.output);
-        for (const row of summary) {
-            console.log(
-                `${row.failures.length > 0 ? "FAIL" : row.warnings.length > 0 ? "WARN" : "PASS"} ${row.scenario} (${row.passed} passed, ${row.warnings.length} warnings, ${row.failures.length} failed)`,
-            );
+    for (const revision of REVISIONS) {
+        const result = await runConformance({ revision });
+        const summary = summarize(result.scenarios);
+        if (argv.includes("--json")) {
+            console.log(JSON.stringify({ revision, exitCode: result.exitCode, summary }, null, 2));
+        } else {
+            process.stdout.write(result.output);
+            for (const row of summary) {
+                console.log(
+                    `${row.failures.length > 0 ? "FAIL" : row.warnings.length > 0 ? "WARN" : "PASS"} ${revision} ${row.scenario} (${row.passed} passed, ${row.warnings.length} warnings, ${row.failures.length} failed)`,
+                );
+            }
         }
+        process.exitCode ||= result.exitCode;
     }
-    process.exitCode = result.exitCode;
 }

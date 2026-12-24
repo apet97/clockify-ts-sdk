@@ -10,7 +10,6 @@ server:
   - tools-call-elicitation
   - elicitation-sep1034-defaults
   - elicitation-sep1330-enums
-  - json-schema-2020-12
   - prompts-get-simple
   - prompts-get-with-args
   - prompts-get-embedded-resource
@@ -23,5 +22,4 @@ server:
   - tools-call-with-logging
   - resources-subscribe
   - resources-unsubscribe
-  - server-sse-polling
   - server-sse-multiple-streams
