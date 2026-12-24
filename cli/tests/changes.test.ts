@@ -30,7 +30,12 @@ let journal: string;
 let stdout: string[];
 let stderr: string[];
 
+const realTimeout = globalThis.setTimeout;
+
 beforeEach(() => {
+    // The pauses before the search for an uncertain creation (5 s) and before a refused write goes out again (1 s) end at once.
+    // The time limits of the requests are longer and stay.
+    vi.spyOn(globalThis, "setTimeout").mockImplementation(((run: () => void, ms = 0) => realTimeout(run, ms > 5_000 ? ms : 0)) as typeof setTimeout);
     root = mkdtempSync(join(tmpdir(), "clk115-plan-"));
     journal = join(root, "changes.sqlite");
     vi.spyOn(console, "log").mockImplementation((line: string) => { stdout.push(line); });
