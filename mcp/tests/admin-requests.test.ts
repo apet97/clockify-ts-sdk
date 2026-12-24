@@ -57,6 +57,20 @@ describe("the status of an invoice with payments", () => {
     });
 });
 
+describe("the members of a project and their rates", () => {
+    it("keep the stored rates, and a new member gets a rate from the set-rate tool", async () => {
+        const { twin, client, workspaceId, write } = await session({ decisions: "model" });
+        const tom = twin.state.users.find(({ id }) => id !== twin.userId)!.id;
+        const projectId = String((await client.projects.create({ workspaceId, name: "Website", isPublic: false })).id);
+        const rates = async () => (await client.projects.get({ workspaceId, projectId })).memberships!.map(({ userId, hourlyRate }) => [userId, hourlyRate?.amount]);
+        await write("clockify_projects_set_member_rate", { projectId, userId: twin.userId, rateKind: "HOURLY", amount: 90 });
+        await write("clockify_projects_memberships_update", { projectId, memberships: [{ userId: twin.userId }, { userId: tom }] });
+        expect(await rates()).toEqual([[twin.userId, 9000], [tom, undefined]]);
+        await write("clockify_projects_set_member_rate", { projectId, userId: tom, rateKind: "HOURLY", amount: 75 });
+        expect(await rates()).toEqual([[twin.userId, 9000], [tom, 7500]]);
+    });
+});
+
 describe("a project that a user group can access", () => {
     async function groupProject() {
         const run = await session({ decisions: "model" });

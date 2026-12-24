@@ -478,7 +478,7 @@ const rows = {
     clockify_projects_memberships_update: {
         table: "projects", as: { projectId: "id", ...unkept("memberships", "userGroups") },
         stored: ({ memberships, userGroups }) => ({ memberships: [...memberships, ...(userGroups?.ids ?? []).map((userId) => ({ userId }))] }),
-        all: { projectId: project.id, memberships: [{ userId: me, hourlyRate: { amount: 5000 }, costRate: { amount: 2000 } }] },
+        all: { projectId: project.id, memberships: [{ userId: me }] },
         more: { "with a group": { projectId: project.id, memberships: [{ userId: me }], userGroups: { contains: "CONTAINS", ids: [group.id], status: "ALL" } } },
         but: { required: { model: true }, all: { model: true }, "with a group": { model: true } },
     },

@@ -186,12 +186,8 @@ describe("project membership administration", () => {
         const args = {
             projectId: PROJECT_ID,
             memberships: [
-                {
-                    userId: "Alice",
-                    hourlyRate: { amount: 7500, since: "2026-07-22T00:00:00Z" },
-                    costRate: { amount: 3300, since: "2026-08-01T00:00:00Z" },
-                },
-                { userId: "Bob", costRate: { amount: 4200 } },
+                { userId: "Alice" },
+                { userId: "Bob" },
             ],
             userGroups: { contains: "CONTAINS", ids: ["Developers"], status: "ACTIVE" },
         };
@@ -212,12 +208,8 @@ describe("project membership administration", () => {
                     workspaceId: "ws-1",
                     projectId: PROJECT_ID,
                     memberships: [
-                        {
-                            userId: ALICE,
-                            hourlyRate: { amount: 7500, since: "2026-07-22T00:00:00Z" },
-                            costRate: { amount: 3300, since: "2026-08-01T00:00:00Z" },
-                        },
-                        { userId: BOB, costRate: { amount: 4200 } },
+                        { userId: ALICE },
+                        { userId: BOB },
                     ],
                     userGroups: { contains: "CONTAINS", ids: [GROUP_ID], status: "ACTIVE" },
                 },
@@ -235,12 +227,8 @@ describe("project membership administration", () => {
                 workspaceId: "ws-1",
                 projectId: PROJECT_ID,
                 memberships: [
-                    {
-                        userId: ALICE,
-                        hourlyRate: { amount: 7500, since: "2026-07-22T00:00:00Z" },
-                        costRate: { amount: 3300, since: "2026-08-01T00:00:00Z" },
-                    },
-                    { userId: BOB, costRate: { amount: 4200 } },
+                    { userId: ALICE },
+                    { userId: BOB },
                 ],
                 userGroups: { contains: "CONTAINS", ids: [GROUP_ID], status: "ACTIVE" },
             },
@@ -377,10 +365,13 @@ describe("project membership administration", () => {
         const calls = captured();
         const project = {
             id: PROJECT_ID,
-            memberships: [{ userId: ALICE, hourlyRate: { amount: 7700, currency: "USD" }, costRate: { amount: 3300, currency: "USD" } }],
+            memberships: [
+                { userId: ALICE, hourlyRate: { amount: 7700, currency: "USD" }, costRate: { amount: 3300, currency: "USD" } },
+                { userId: BOB, costRate: { amount: 4200, currency: "USD" } },
+            ],
         };
         const client = await connect(context(calls, { project }));
-        const args = { projectId: PROJECT_ID, memberships: [{ userId: "Alice" }, { userId: "Bob", costRate: { amount: 4200 } }] };
+        const args = { projectId: PROJECT_ID, memberships: [{ userId: "Alice" }, { userId: "Bob" }] };
         const preview = await client.callTool({ name: "clockify_projects_memberships_update", arguments: { ...args, dry_run: true } });
         await client.callTool({
             name: "clockify_projects_memberships_update",
@@ -396,6 +387,21 @@ describe("project membership administration", () => {
                 ],
             },
         ]);
+    });
+
+    it.each(["hourlyRate", "costRate"])("refuses %s and names the tool that sets a rate", async (rate) => {
+        const calls = captured();
+        const client = await connect(context(calls));
+        const result = await client.callTool({
+            name: "clockify_projects_memberships_update",
+            arguments: { projectId: PROJECT_ID, memberships: [{ userId: ALICE, [rate]: { amount: 75 } }], dry_run: true },
+        });
+        expect(result.isError).toBe(true);
+        const text = JSON.stringify(result.content);
+        expect(text).toContain(rate);
+        expect(text).toContain("clockify_projects_set_member_rate");
+        expect(calls.projectGets).toEqual([]);
+        expect(calls.updates).toEqual([]);
     });
 
     it("executes once without re-resolution and rejects token replay", async () => {

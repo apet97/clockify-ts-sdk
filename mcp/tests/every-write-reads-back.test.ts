@@ -133,8 +133,8 @@ const cases: Record<Exclude<WritingTool, "clockify_users_invite">, (world: World
     clockify_projects_memberships_update: async ({ client, ws, project, theirs }) => {
         const projectId = await project();
         return {
-            args: { projectId, memberships: [{ userId: theirs, hourlyRate: { amount: 9000 } }] },
-            read: async () => (await client.projects.get({ ...ws, projectId })).memberships, stored: has({ userId: theirs, hourlyRate: expect.objectContaining({ amount: 9000 }) }),
+            args: { projectId, memberships: [{ userId: theirs }] },
+            read: async () => (await client.projects.get({ ...ws, projectId })).memberships, stored: has({ userId: theirs }),
         };
     },
     clockify_projects_set_member_rate: async ({ client, ws, project, mine }) => {
