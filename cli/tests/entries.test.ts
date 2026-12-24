@@ -482,7 +482,7 @@ describe("entries update", () => {
         const website = await named("Website", true), shop = await named("Shop", true), internal = await named("Internal", false);
         const task = await client.tasks.create({ workspaceId, projectId: website.id, body: { name: "Checkout" } });
         const tag = await client.tags.create({ workspaceId, body: { name: "focus" } }), urgent = await client.tags.create({ workspaceId, body: { name: "urgent" } });
-        const { id = "" } = await client.timeEntries.create({ workspaceId, body: {
+        const { id } = await client.timeEntries.create({ workspaceId, body: {
             start: "2026-12-01T08:00:00Z", end: "2026-12-01T09:00:00Z", description: "Before",
             projectId: website.id, taskId: task.id!, tagIds: [tag.id!], billable: true, ...fields,
         } });

@@ -532,7 +532,7 @@ describe("Reports ledger DOM renderer", () => {
             {
                 expenses: [
                     {
-                        id: "e1",
+                        _id: "e1",
                         date: "2026-08-03",
                         categoryName: "Travel",
                         amount: 12.5,
@@ -635,7 +635,7 @@ describe("Reports ledger DOM renderer", () => {
             {
                 expenses: [
                     {
-                        id: "expense",
+                        _id: "expense",
                         date: "2026-08-03",
                         categoryName: "Travel",
                         quantity: 2,
