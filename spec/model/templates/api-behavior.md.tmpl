@@ -973,7 +973,10 @@ The period depends on the policy's unit (`live-time-off.json` rows 7 to 34).
 
 - Create an assignment with the recurring route, which answers one array element per occurrence. Without
   `recurringAssignment` it happens once. Change an assignment with a PATCH on the recurring route.
-- Publishing works on a window: it publishes every draft in it. Narrow it to users.
+- Publishing works on a window: it publishes every draft in it. Narrow it to people who are there: when the filters find
+  nobody, Clockify publishes the drafts of everybody
+  ([an unknown or empty group](../spec/evidence/recordings/live-plan-lists.json),
+  [an unknown person with an unknown group](../spec/evidence/recordings/live-plan-forms.json)).
 - The totals of all projects need `start` and `end` and read `pageSize`; `page-size` and a project ID are ignored.
   The totals of one project have their own GET, which needs `start` and `end` too.
 - `scheduling.getUserCapacity` answers with one record, but `totalHoursPerDay` in it is a page: 50 days without

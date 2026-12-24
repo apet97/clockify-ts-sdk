@@ -332,6 +332,8 @@ export function registerSchedulingTools(server: McpServer, ctx: Context): void {
                               userFilter: { contains: "CONTAINS", ids: [u.userId] },
                           } satisfies ClockifyApi.PublishSchedulingRequest)
                         : undefined;
+                // A publication for somebody who is not there would publish the drafts of everybody.
+                if (publishRequest) await publicationReach(ctx, publishRequest);
                 return {
                     action: "create",
                     entity: "scheduling_assignment",

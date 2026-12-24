@@ -186,6 +186,7 @@ describe("CLI exit and JSON error contract", () => {
                     throw notSent("publication rejected");
                 },
             },
+            users: { list: async () => [{ id: "0000000000000000000000a1" }] },
         } as unknown as ClockifyClient;
         const services: Services = {
             loadConfig: () => ({ apiKey: "test", workspaceId: "workspace-1" }),
@@ -319,7 +320,7 @@ it.each([true, false, undefined])("reads back an ambiguous publish (%s)", async 
             createRecurring: async () => [{ id }],
             publish: async () => { throw new DOMException("response lost", "TimeoutError"); },
             list: read,
-        } }));
+        }, users: { list: async () => [{ id: "0000000000000000000000a1" }] } }));
     expect(read).toHaveBeenCalledOnce();
     expect(code).toBe(published === true ? 0 : 1);
     const receipt = JSON.parse(logged.join(""));

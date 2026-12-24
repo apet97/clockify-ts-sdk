@@ -239,6 +239,20 @@ describe("a rate from a coming day", () => {
 });
 
 describe("planned work", () => {
+    it("creates and publishes nothing for a deactivated person", async () => {
+        const { client, workspaceId, twin, confirmed, sent } = await session();
+        const { id: projectId } = await client.projects.create({ workspaceId, name: "Website" });
+        const userId = String(twin.state.users[1]!.id);
+        await client.workspaces.updateUserStatus({ workspaceId, userId, status: "INACTIVE" });
+        sent.length = 0;
+        const plan = { userId, projectId: projectId!, start: "2027-01-04T00:00:00Z", end: "2027-01-08T00:00:00Z", hoursPerDay: 4 };
+        const refused = await confirmed("clockify_scheduling_assignments_create", { ...plan, published: true });
+        expect(refused.isError).toBe(true);
+        expect(refused.text).toContain(`no active person has the ID ${userId}`);
+        expect(sent).toEqual([]);
+        expect((await confirmed("clockify_scheduling_assignments_create", plan)).isError).toBe(false);
+    });
+
     it.each([
         ["2027-01-04", "2027-01-08"], ["2027-01-04", "2027-01-08T23:59:59Z"], ["2027-01-04T00:00:00Z", "2027-01-08"], ["2027-01-04", "2027-01-04"],
     ])("takes the days %s and %s and says that the assignment is a draft", async (start, end) => {

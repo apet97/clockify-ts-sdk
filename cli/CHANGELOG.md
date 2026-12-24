@@ -54,6 +54,7 @@ Next release: 1.0.0, released with SDK 1.0.0, because of the breaking changes be
 ### Fixed
 
 - `reports weekly` shows the hours of every day. Clockify gives 0 for a day whose time has no amount, so the days did not add up to the hours of the week. The command now adds up the days of the groups below ([`report-surface-summary-weekly.json`](../spec/evidence/recordings/report-surface-summary-weekly.json), rows 125 and 128).
+- `scheduling create --publish` refuses the ID of a person who is not active before it creates anything. When the filter of a publication finds nobody, Clockify can publish the drafts of everybody.
 - `stop` says what to do when Clockify refuses to stop a timer because its project was archived after the start: the timer still runs, and `clk115 stop --project <project>` sets another project and stops it. It printed only Clockify's sentence.
 - `stop` with `--project`, `--task`, `--tag` or `--description` warns when Clockify took an archived tag off the timer. It does so for a member and a team manager, and answers 200.
 - `timeoff submit --half-day-period FIRST_HALF` asks for half a day also without `--half-day`. It sent `isHalfDay: false`.
