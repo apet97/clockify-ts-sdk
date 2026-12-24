@@ -59,6 +59,13 @@ describe("a name that two records have", () => {
         const { clarification } = await answer(run, "clockify_expenses_create", { projectId: "Design", taskId: "Design", categoryId: "x", amount: 1, date: "2026-12-10", dry_run: true });
         expect(clarification).toMatchObject({ field: "taskId" });
     });
+
+    it("does not name the title of the task, when the task is named after the person", async () => {
+        const run = await office(twins);
+        await run.newProject("Internal");
+        const { clarification } = await answer(run, "clockify_tasks_create", { projectId: "Internal", name: "Ana Kovac", assigneeIds: ["Ana Kovac"] });
+        expect(clarification).toMatchObject({ field: "assigneeIds" });
+    });
 });
 
 describe("a name that only an archived record has", () => {

@@ -502,13 +502,14 @@ export class AmbiguousNameError extends Error {
     }
 }
 
-/** `field` is the argument that holds the name, for a task `taskId` and not a `projectId` with the same text. */
+/** `field` is the argument that holds the name, for a task `taskId` and not a `projectId` or a title with the same text. */
 export function whichRecord(action: string, { noun, value, candidates, question }: AmbiguousNameError, args: JsonRecord): CallToolResult {
+    const kind = noun.split(" ").at(-1)!; // "category" of "expense category"
     const holders = Object.keys(args).filter((key) => [args[key]].flat().includes(value));
     return successResult(action, null, undefined, {
         clarification: {
             question: question ?? `More than one ${noun} is named ${JSON.stringify(value)}. Which one?`,
-            field: holders.find((key) => key.startsWith(noun)) ?? holders[0] ?? noun,
+            field: holders.find((key) => key.startsWith(kind)) ?? holders.find((key) => /Ids?$/.test(key)) ?? holders[0] ?? kind,
             candidates,
         },
     });
