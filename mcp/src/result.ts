@@ -786,7 +786,6 @@ export function defineGuardedTool<InputArgs extends ZodRawShape = ZodRawShape, P
                         try {
                             result = await handlers.execute(storedPreview, extra, transition.businessArgs);
                         } catch (err) {
-                            if (err instanceof AmbiguousNameError) throw err;
                             result = errorResult(name, err, recovery);
                         }
                         offerNewPreview(result, name, transition.businessArgs);
