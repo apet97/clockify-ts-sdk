@@ -763,3 +763,13 @@ CAUGHT     revert-queue-full-not-marked   RefusalEvidence violated, as required 
            shortest trace: Initial -> GStart -> CBlockedBeforeSend -> GOnCRejected
            break: d69a8b27f reverted: dispatchTemplate withdraws the mark of a pacer with a full queue, so a write that was never sent is reported as possibly committed
 ```
+
+## Shutdown of the HTTP server, 2026-12-24
+
+The drain ends without the deadline when no request runs. These are the runs of `HttpDrain` with the two cuts, each by itself with `--only`.
+
+```text
+PASS       drain-current                  all invariants hold                              generated=167373 distinct=59103 depth=33 3.0s
+CAUGHT     mut-no-last-cut                IdleDrainEnds violated, as required              generated=385 distinct=209 depth=5 2.6s
+CAUGHT     mut-no-body-cut                IdleDrainEnds violated, as required              generated=585 distinct=314 depth=6 2.1s
+```
