@@ -46,6 +46,14 @@ const vocabulary = { all: {
 
 /** The keys the recorder did not yet retain when this session was recorded. */
 export function unretained(recordedAt, reports) {
+    const id = [recordedAt, Boolean(reports)].join();
+    if (!unknownKeys.has(id)) unknownKeys.set(id, keysAfter(recordedAt, reports));
+    return unknownKeys.get(id);
+}
+
+// The model asks this for each field of each row, and a session has one time.
+const unknownKeys = new Map();
+function keysAfter(recordedAt, reports) {
     const time = Date.parse(recordedAt), keys = new Set();
     for (const [group, table] of Object.entries(vocabulary)) {
         if (group === (reports ? "plain" : "reports")) continue;

@@ -17,11 +17,18 @@ export function support() {
     return {files:new Set(),days:new Set(),contexts:new Map(),pools:Object.create(null),rows:0,first:undefined};
 }
 
+// Every field of a row names the same context object, so its text is made once.
+const texts=new WeakMap();
+function textOf(context) {
+    if(!texts.has(context))texts.set(context,canonical(context));
+    return texts.get(context);
+}
+
 export function observe(scan,obs,context=contextOf(obs)) {
     const day=obs.run.recordedAt?.slice(0,10);
     if(day)scan.days.add(day);
     scan.files.add(obs.record.cassette);
-    scan.contexts.set(canonical(context),context);
+    scan.contexts.set(textOf(context),context);
     if(!scan.first || obs.location<scan.first)scan.first=obs.location;
     const pool=obs.record.pool;
     scan.pools[pool]=(scan.pools[pool]??0)+1;
@@ -34,7 +41,7 @@ function cite(map,key,value,location) {
 
 function add(index,obs,context,proof) {
     const {row,location}=obs;
-    const key=canonical([row.operationId,context]);
+    const key="["+JSON.stringify(row.operationId)+","+textOf(context)+"]";
     if(!index.has(key))index.set(key,{context,operation:row.operationId,proof,
         scan:support(),variants:new Map(),messages:new Map()});
     const group=index.get(key);

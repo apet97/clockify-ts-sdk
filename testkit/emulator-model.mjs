@@ -1,6 +1,8 @@
 import { createHash } from "node:crypto";
-import { readFileSync } from "node:fs";
+import { mkdirSync, readFileSync, readdirSync, renameSync, statSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
+import { performance } from "node:perf_hooks";
+import { fileURLToPath } from "node:url";
 import { entryReceipts, fieldReceipts, operationIndex, partition } from "../scripts/emulator-agreement-recordings.mjs";
 import { isDeepStrictEqual } from "./entry-shapes.mjs";
 import { compactSettingsKeys, entrySettings } from "./emulator-entry-controls.mjs";
@@ -9,17 +11,69 @@ import { parseTotalExperiment } from "./emulator-totals.mjs";
 
 const currentSettingsKeys = 64;
 
-const read = (file) => readFileSync(new URL("../" + file, import.meta.url));
+const root = new URL("../", import.meta.url);
 const digest = (file) => createHash("sha256").update(file).digest("hex");
+/** The SHA-256 of each file that the model comes from. */
+const used = new Map();
+const read = (file) => {
+    const bytes = readFileSync(new URL(file, root));
+    used.set(file, digest(bytes));
+    return bytes;
+};
 const baselines = new Map([
     ["spec/evidence/cassettes/elevation/capabilities-baseline-20261213022839566.json", "compact"],
     ["spec/evidence/cassettes/elevation/capabilities-sweep-full-baseline-20261214001756817.json", "current"],
 ]);
 
-export function loadEmulatorModel() {
+const sdkModules = ["wrapper/capabilities.ts", "wrapper/internal/capability-data.ts"];
+
+/** The code that the model comes from: every module that this one reaches, and the probes whose lines scripts/twin/probe-writes.mjs reads. */
+function modelCode() {
+    const { buildSync } = createRequire(import.meta.url)("esbuild");
+    const { metafile } = buildSync({ absWorkingDir: fileURLToPath(root), entryPoints: ["testkit/emulator-model.mjs", ...sdkModules],
+        bundle: true, write: false, metafile: true, outdir: "unused", platform: "node", format: "esm", logLevel: "silent" });
+    const probes = readdirSync(new URL("scripts/live/", root)).filter((name) => name.endsWith(".mjs"));
+    return [...Object.keys(metafile.inputs), ...probes.map((name) => "scripts/live/" + name)];
+}
+
+function keptModel(kept) {
+    try {
+        const { files, data } = JSON.parse(readFileSync(kept, "utf8"));
+        return Object.entries(files).every(([file, sha256]) => digest(readFileSync(new URL(file, root))) === sha256) ? data : undefined;
+    } catch {
+        return undefined; // Nothing is kept yet, or a file is gone.
+    }
+}
+
+function keepModel(kept, data) {
+    const own = new URL(kept.href + "." + process.pid);
+    try {
+        mkdirSync(new URL("./", kept), { recursive: true });
+        writeFileSync(own, JSON.stringify({ files: Object.fromEntries(used), data }));
+        renameSync(own, kept);
+    } catch { /* Where nothing can be written, the next process derives the model again. */ }
+}
+
+/**
+ * To derive the model takes seconds, and each test file runs in a process of its own. So the last model is kept with the
+ * hash of each file that it comes from, and is derived again when one of them changed.
+ */
+export function loadEmulatorModel(kept = new URL("node_modules/.cache/twin-model.json", root)) {
     const { require: load } = createRequire(import.meta.url)("tsx/cjs/api");
-    const { canPerform } = load("../wrapper/capabilities.ts", import.meta.url);
-    const sdk = load("../wrapper/internal/capability-data.ts", import.meta.url);
+    const [{ canPerform }, sdk] = sdkModules.map((file) => load("../" + file, import.meta.url));
+    let data = keptModel(kept);
+    if (!data) {
+        used.clear();
+        const code = modelCode();
+        for (const file of code) read(file);
+        data = deriveModel(sdk);
+        // This process can hold the old text of a module that was edited since it started, under the hash of the new text.
+        if (code.every((file) => statSync(new URL(file, root)).mtimeMs < performance.timeOrigin)) keepModel(kept, data);
+    }
+    return { canPerform, files: sdk.CAPABILITY_SOURCES, workspaceProfiles: sdk.CAPABILITY_PROFILES, data };
+}
+
+function deriveModel(sdk) {
     const { CAPABILITY_SOURCES: files, CAPABILITY_ROWS: single, COMBINED_ROWS: combined, HISTORICAL_ROWS: historical, OBSERVED_STATUSES: verdicts } = sdk;
     const ledger = JSON.parse(read("spec/evidence/live-probe-ledger.json"));
     const registered = new Map(ledger.elevation.runs.map((run) => [run.cassette, run]));
@@ -172,6 +226,5 @@ export function loadEmulatorModel() {
     for (const receipt of verifiedPosts.values()) if (receipt) manualPosts.push(receipt);
     const ownerDeletes = [...verifiedDeletes.values()].filter(Boolean);
     const fieldControls = [...verifiedFields.values()].filter(Boolean);
-    return { canPerform, files, workspaceProfiles: sdk.CAPABILITY_PROFILES,
-        data: { routes, outcomes, evidence, entryControls, profiles, projectBilling, manualPosts, ownerDeletes, fieldControls, runningRead } };
+    return { routes, outcomes, evidence, entryControls, profiles, projectBilling, manualPosts, ownerDeletes, fieldControls, runningRead };
 }

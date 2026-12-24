@@ -160,6 +160,12 @@ export async function main(argv: string[], services: Services = defaultServices)
                 active = cmd;
             },
         });
+        // For `projects help nope` commander prints the help of the group as an error and does not name the word.
+        cmd.addHelpText("before", ({ error }) => {
+            const [first, word] = cmd.args;
+            if (error && first === "help" && word) cmd.error(`error: unknown command '${word}'`, { code: "commander.unknownCommand" });
+            return "";
+        });
         for (const sub of cmd.commands) prepare(sub);
     };
     prepare(program);

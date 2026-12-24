@@ -230,6 +230,7 @@ Each item below is also listed, in context, with the change that made it. A test
 
 ### Changes
 
+- In a checkout of this repository the twin starts in about 0.6 seconds instead of 3: its model is kept in `node_modules/.cache` until one of the files that it comes from changes. The published package has the model built in, as before.
 - Each subpath has its types in a CommonJS project on TypeScript 5 with the default `moduleResolution`, where every subpath was TS2307.
 - The twin works in Jest and in Vitest with `--pool=vmThreads`. It answered 501 to every read there and blamed the role of the caller, because it compared the prototypes of copies that `structuredClone` had made in another context.
 - An import into an invoice in another currency than the workspace has the rate as a number in the currency of the invoice, because Clockify converts nothing (`spec/evidence/recordings/live-open-money.json`). It was a 501. Rates of two currencies, and expenses for an invoice in another currency, stay a 501.
