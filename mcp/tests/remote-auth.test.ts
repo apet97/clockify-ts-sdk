@@ -546,7 +546,7 @@ describe("HybridClockifyTokenVerifier", () => {
                     keyResolver: async () => publicKey,
                     algorithms: [algorithm],
                 }),
-            ).rejects.toThrow(/asymmetric/u);
+            ).rejects.toThrow(/must be some of RS256.*EdDSA$/u);
         }
     });
 
