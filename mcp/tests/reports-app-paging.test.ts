@@ -49,7 +49,7 @@ const PAGED_TOOLS: PagedToolSpec[] = [
         }),
         response: (prefix, count, total) => ({
             timeEntries: Array.from({ length: count }, (_, index) => ({
-                id: `${prefix}-entry-${index}`,
+                _id: `${prefix}-entry-${index}`,
                 description: `Entry ${index}`,
                 timeInterval: {
                     start: "2026-08-03T08:00:00.000Z",
@@ -85,7 +85,7 @@ const PAGED_TOOLS: PagedToolSpec[] = [
         arguments: (page, pageSize) => ({ ...RANGE, page, pageSize }),
         response: (prefix, count, total) => ({
             expenses: Array.from({ length: count }, (_, index) => ({
-                id: `${prefix}-expense-${index}`,
+                _id: `${prefix}-expense-${index}`,
                 date: "2026-08-03T00:00:00.000Z",
                 categoryName: "Travel",
                 projectName: "Project",
