@@ -2,7 +2,7 @@
 EXTENDS Naturals
 
 CONSTANTS DropMark, MarkLookup, ShareContext, IgnoreMark, DropAcknowledgement, OfferUnsafeDelay,
-          KeepWriteAction, ForbiddenDropsReadBack, RepeatWrite, IgnoreApplied
+          KeepWriteAction, ForbiddenDropsReadBack, RepeatWrite, IgnoreApplied, RepeatUsedToken, PreviewAlways
 Calls == {1, 2}
 Actions == {"none", "read", "write"}
 \* risk: how each invocation's tool is registered. invokeTool runs only a non-read invocation inside a
@@ -42,10 +42,13 @@ Apply(i) ==
 \* explainForbidden replaces an unspecific recovery, it keeps the read-back advice of a flagged invocation.
 \* An invocation whose earlier write stays applied is not repeatable, whatever its last error says. The stage names the
 \* acknowledged last write first.
-ErrorResult(i,answered,limited,offered,forbidden) ==
+\* confirmed: the invocation used up its confirm_token before it wrote. The same arguments then fail for the token, so
+\* offerNewPreview replaces a recovery that can be repeated: nothing was applied, start again with dry_run ("preview").
+\* An upstream or connection failure that proves nothing was applied can be repeated too, and is treated as limited is.
+ErrorResult(i,answered,limited,offered,forbidden,confirmed) ==
     /\ phase[i] = "running" /\ phase' = [phase EXCEPT ![i] = "done"]
     /\ ~(forbidden /\ (answered \/ limited))
-    /\ answered => risk[i] = "write"
+    /\ (answered \/ confirmed) => risk[i] = "write"
     /\ LET stays == i \in applied
            partial == stays /\ ~IgnoreApplied
            stage == IF answered /\ ~DropAcknowledgement THEN "applied_render_failed"
@@ -54,24 +57,26 @@ ErrorResult(i,answered,limited,offered,forbidden) ==
            kept == IF answered THEN "none"
                    ELSE IF override /\ offered # "read" /\ ~KeepWriteAction THEN "none" ELSE offered
            repeat == limited /\ (risk[i] = "read" \/ RepeatWrite)
-           shown == IF repeat /\ kept = "none" THEN risk[i] ELSE kept
+           again == limited /\ (~(answered \/ override \/ partial) \/ OfferUnsafeDelay)
+           fresh == confirmed /\ (again \/ PreviewAlways) /\ ~RepeatUsedToken
+           shown == IF fresh THEN "preview" ELSE IF repeat /\ kept = "none" THEN risk[i] ELSE kept
            specific == shown # "none" \/ stays
            replaced == forbidden /\ ~specific
-           verify == (answered \/ override) /\ ~(replaced /\ ForbiddenDropsReadBack)
+           verify == (answered \/ override) /\ ~fresh /\ ~(replaced /\ ForbiddenDropsReadBack)
            action == IF replaced THEN "none" ELSE shown
-           delay == limited /\ (~(verify \/ partial) \/ OfferUnsafeDelay)
            unsafe == answered \/ i \in uncertain
        IN wrongRecovery' = (wrongRecovery \/ (verify # unsafe)
                             \/ (answered # (stage = "applied_render_failed"))
                             \/ ((stays /\ ~answered) # (stage = "partially_applied"))
-                            \/ (delay /\ (unsafe \/ stays))
+                            \/ ((again \/ fresh) /\ (unsafe \/ stays))
+                            \/ (confirmed /\ again /\ ~fresh)
                             \/ (action = "write" /\ unsafe))
     /\ UNCHANGED <<risk, flagged, uncertain, applied>>
 Next == (\E i \in Calls :
            Apply(i)
            \/ (\E w \in BOOLEAN, c \in {"definitely-failed","refused","possibly-committed","unknown"} : Fail(i,w,c))
-           \/ (\E ack, limited, forbidden \in BOOLEAN, offered \in Actions :
-                 ErrorResult(i,ack,limited,offered,forbidden)))
+           \/ (\E ack, limited, forbidden, confirmed \in BOOLEAN, offered \in Actions :
+                 ErrorResult(i,ack,limited,offered,forbidden,confirmed)))
         \/ ((\A i \in Calls : phase[i] = "done") /\ UNCHANGED vars)
 Spec == Init /\ [][Next]_vars
 DispatchedWriteRecovery == ~wrongRecovery
