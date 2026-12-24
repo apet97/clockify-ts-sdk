@@ -541,6 +541,10 @@
       "reason": "Environment/config diagnostics: calls wrapper/diagnostics.ts helpers directly (credential presence, base-URL resolution), never the Clockify API client. No corresponding OpenAPI operation exists to map to."
     },
     {
+      "path": "help",
+      "reason": "Prints the help of a command from the program's own definition; makes no Clockify API calls at all."
+    },
+    {
       "path": "completion",
       "reason": "Renders a static zsh/bash/fish shell-completion script from a local template; makes no Clockify API calls at all."
     },

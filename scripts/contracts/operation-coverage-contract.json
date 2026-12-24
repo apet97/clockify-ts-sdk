@@ -28,9 +28,9 @@
       "changedOn": "2026-08-10"
     },
     "cliExact": {
-      "value": 64,
-      "reason": "the CLI's command surface is deliberately curated, not auto-generated from all 175 operations, so an exact pin forces every CLI leaf addition/removal that changes operation coverage to be a reviewed contract edit -- matching operations/sdkGenerated/sdkExplicitlyNamed/sdkOperationIdDerived, not the append-only tsMcpExact floor. 62 -> 61 on 2026-11-29: status and stop moved from the workspace-wide GET /time-entries/status/in-progress (403 code 501 for non-admins when onlyAdminsSeeAllTimeEntries is set) to the self-scoped GET /user/{userId}/time-entries?in-progress=true, leaving no CLI leaf on the workspace-wide route 61 -> 63 on 2026-12-10: stop reads the workspace settings (GET /workspaces/{workspaceId}) and repairs a running timer the workspace would refuse to stop (PUT /workspaces/{workspaceId}/time-entries/{timeEntryId}) before it stops it, so both operations now have an exact CLI leaf. 63 -> 64 on 2026-12-23: approvals list reads the approval requests (GET /workspaces/{workspaceId}/approval-requests).",
-      "changedOn": "2026-12-23"
+      "value": 65,
+      "reason": "the CLI's command surface is deliberately curated, not auto-generated from all 175 operations, so an exact pin forces every CLI leaf addition/removal that changes operation coverage to be a reviewed contract edit -- matching operations/sdkGenerated/sdkExplicitlyNamed/sdkOperationIdDerived, not the append-only tsMcpExact floor. 62 -> 61 on 2026-11-29: status and stop moved from the workspace-wide GET /time-entries/status/in-progress (403 code 501 for non-admins when onlyAdminsSeeAllTimeEntries is set) to the self-scoped GET /user/{userId}/time-entries?in-progress=true, leaving no CLI leaf on the workspace-wide route 61 -> 63 on 2026-12-10: stop reads the workspace settings (GET /workspaces/{workspaceId}) and repairs a running timer the workspace would refuse to stop (PUT /workspaces/{workspaceId}/time-entries/{timeEntryId}) before it stops it, so both operations now have an exact CLI leaf. 63 -> 64 on 2026-12-23: approvals list reads the approval requests (GET /workspaces/{workspaceId}/approval-requests). 64 -> 65 on 2026-12-24: entries update reads the entry before it changes it (GET /workspaces/{workspaceId}/time-entries/{timeEntryId}).",
+      "changedOn": "2026-12-24"
     },
     "curated": {
       "value": 32,

@@ -16,7 +16,7 @@
     "sdkOperationIdDerived": 26,
     "mcpOperationTools": 175,
     "tsMcpExact": 141,
-    "cliExact": 64,
+    "cliExact": 65,
     "curated": 107
   },
   "operations": [
@@ -2495,12 +2495,12 @@
       ],
       "tsMcp": "clockify_entries_get",
       "exactOperation": "clockify_api_time_entries_get",
-      "cli": null,
+      "cli": "entries update",
       "overrideReason": null,
       "parity": {
         "sdkGenerated": true,
         "tsMcpExact": true,
-        "cliExact": false,
+        "cliExact": true,
         "curated": false
       }
     },

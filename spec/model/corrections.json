@@ -28961,7 +28961,7 @@
       "caller": {
         "repository": "clockify-ts-sdk",
         "file": "wrapper/internal/plan-diff.ts",
-        "line": 93,
+        "line": 99,
         "anchor": "if (schema.format === \"date-time\" && typeof value === \"string\") explicitInstant(value);"
       },
       "wanted": "For an embedded task cost rate compare a valid UTC instant, an impossible date and a missing offset. Read back the task."
@@ -28981,7 +28981,7 @@
       "caller": {
         "repository": "clockify-ts-sdk",
         "file": "wrapper/internal/plan-diff.ts",
-        "line": 93,
+        "line": 99,
         "anchor": "if (schema.format === \"date-time\" && typeof value === \"string\") explicitInstant(value);"
       },
       "wanted": "Set only the project cost rate date. Compare a valid UTC instant, an impossible date and a missing offset. Read the resulting effective date."
@@ -29001,7 +29001,7 @@
       "caller": {
         "repository": "clockify-ts-sdk",
         "file": "cli/src/commands/expenses.ts",
-        "line": 218,
+        "line": 215,
         "anchor": "date,\n            };\n            if (opts.project) fields.projectId = opts.project;"
       },
       "wanted": "With project requirements disabled, compare a complete multipart expense with one omitting only file, one omitting only projectId and one omitting both. Read back created expenses."
@@ -29047,7 +29047,7 @@
       "caller": {
         "repository": "clockify-ts-sdk",
         "file": "mcp/src/tools/reports.ts",
-        "line": 74,
+        "line": 75,
         "anchor": "z.boolean(),"
       },
       "wanted": "Compare matched and unmatched values by field type for each report. Number is documented. Test other arms without inferring a closed union."
@@ -29314,7 +29314,7 @@
       "caller": {
         "repository": "clockify-ts-sdk",
         "file": "wrapper/internal/plan-diff.ts",
-        "line": 93,
+        "line": 99,
         "anchor": "if (schema.format === \"date-time\" && typeof value === \"string\") explicitInstant(value);"
       },
       "wanted": "For an embedded task and a membership rate separately compare an impossible date, a valid UTC instant and a missing offset. Read both back."
@@ -29720,7 +29720,7 @@
       "caller": {
         "repository": "clockify-ts-sdk",
         "file": "cli/src/commands/tasks.ts",
-        "line": 88,
+        "line": 89,
         "anchor": "if (opts.billable !== undefined) body.billable = opts.billable;"
       },
       "wanted": "Create a task whose explicit billable value differs from its parent and compare with an omitted-value control. Verify with GET."
@@ -30174,7 +30174,7 @@
       "caller": {
         "repository": "clockify-ts-sdk",
         "file": "mcp/src/tools/sharedReports.ts",
-        "line": 204,
+        "line": 219,
         "anchor": "filter: z.looseObject({}).optional().describe(\"The stored filter. Another one is refused.\"),"
       },
       "wanted": "Change only the date range of a private report and inspect the rendered interval on a fresh read. Compare a name-only control."
@@ -30234,7 +30234,7 @@
       "caller": {
         "repository": "clockify-ts-sdk",
         "file": "wrapper/examples/bulk-import.ts",
-        "line": 41,
+        "line": 46,
         "anchor": "for await (const { timeInterval, description } of iterAll(listEntries, { workspaceId, userId, ...range })) {"
       },
       "wanted": "Read the current user under each authorized credential class with alternate memberships settings and check the ID key separately."
