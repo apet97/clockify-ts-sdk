@@ -226,7 +226,7 @@ const PHRASES: ReadonlyArray<[RegExp, string]> = [
 
 /** Who tracks time now. No curated tool lists the running timers of other people, and `PHRASES` ranks only curated tools. */
 const RUNNING_TIMERS = "clockify_api_time_entries_list_in_progress";
-const ASKS_WHO_TRACKS = /^(?!.*\b(stop|start|end|switch|my (own )?(timer|entry|entries))\b)(?=.*\b(who|whose|everyone|everybody|all users|all members|team|colleagues?|people)\b).*((?<!time )\btracking\b|\bworking\b.*\bnow\b|\b(running|in progress)\b.*\b(timers?|entry|entries)\b|\b(timers?|entry|entries)\b.*\b(running|in progress)\b)/;
+const ASKS_WHO_TRACKS = /^(?!.*\b(stop|start|end|switch|my (own )?(timer|entry|entries))\b)(?=.*\b(who|whose|anyone|anybody|everyone|everybody|all users|all members|team|colleagues?|people)\b).*((?<!time )\btracking\b|\bworking\b.*\bnow\b|\b(running|in progress)\b.*\b(timers?|entry|entries)\b|\b(timers?|entry|entries)\b.*\b(running|in progress)\b)/;
 
 function singularWords(text: string): string {
     return " " + text.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean)

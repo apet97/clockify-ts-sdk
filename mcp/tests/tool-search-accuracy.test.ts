@@ -83,6 +83,7 @@ const TEAM_CASES = [
     ["what did my team work on yesterday", "clockify_reports_detailed", 3],
     ["review the team's timesheets", "clockify_reports_detailed", 3],
     ["who is tracking time right now", "clockify_api_time_entries_list_in_progress", 1],
+    ["is anyone tracking time now", "clockify_api_time_entries_list_in_progress", 1],
     ["who is working right now", "clockify_api_time_entries_list_in_progress", 1],
     ["running timers of all users", "clockify_api_time_entries_list_in_progress", 1],
     ["stop the running timers of all users", "clockify_timer_stop", 1],
