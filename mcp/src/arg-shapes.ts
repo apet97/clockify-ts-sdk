@@ -5,6 +5,7 @@ import { z } from "zod";
 
 import type { Context } from "./client.js";
 import { InvalidToolArguments } from "./result.js";
+import { instantMs } from "./tools/worked-interval.js";
 import { GuidedError } from "./workspace-diagnostics.js";
 
 export function zStringList<S extends z.ZodType = z.ZodArray<z.ZodString>>(
@@ -55,6 +56,7 @@ export const rateInput = {
  */
 export async function dayAsInstant(ctx: Context, field: "since" | "start" | "end", given: string): Promise<string> {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(given)) return given;
+    instantMs(field, dayBound(given));
     const calendar = await ctx.calendar?.();
     if (!calendar || calendar.unknownZone) {
         const last = field === "end";

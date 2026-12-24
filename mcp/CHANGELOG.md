@@ -72,6 +72,7 @@ All notable changes to `@apet97/clockify115-mcp` are documented here. The format
 - Both Compose files leave `CLOCKIFY_MCP_CLOCKIFY_TIMEOUT_SECONDS` unset, so a write ends after 30 seconds, as the guide says. They set 180, which holds for writes too.
 - `clockify_apply_plan` says that an update or a delete that Clockify refused twice was not applied, and gives the refusal, for example of an entry in an approved period. It said that the mutation may have succeeded. The preview shows the old value of the named custom fields only.
 - A tool refuses a time on a day that is not in the calendar, such as `2026-02-30T09:00:00Z`. Before, the time went to 2 March.
+- The rate tools refuse a `since` such as `2026-02-30` as `invalid_request` and name the day. They showed an internal error text and said to report it.
 - `clockify_time_off_requests_create_for_user` and the four tools for time-off balance assignments find a person by email, as their descriptions say. Before, they answered that the person is not a workspace member.
 - `clockify_approvals_submit` reads the approval settings again for each preview. Before, a session that had read them earlier refused to submit after an admin turned approval on, and sent the old period after an admin changed it.
 - When a required custom field stops `clockify_log_work` or `clockify_entries_log`, the hint names `clockify_api_time_entries_create_for_user`, which takes `customFields`. Before, it asked for `customFields` in a tool that has no such argument, and no answer led further.

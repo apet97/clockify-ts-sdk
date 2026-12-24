@@ -75,3 +75,17 @@ it("a day is not sent when the time zone of the account is not known", async () 
     expect(refused.text).toMatch(/start: the account's time zone could not be read/);
     expect(run.sent).toEqual([]);
 });
+
+it.each([
+    ["clockify_time_off_requests_list", "start", { start: "2026-02-30", end: "2026-03-31" }],
+    ["clockify_holidays_list_in_period", "end", { userId: "me", start: "2026-02-01", end: "2026-02-30" }],
+    ["clockify_entity_changes_list", "end", { changeType: "created", types: ["TAGS"], end: "2026-02-30" }],
+    ["clockify_users_set_member_rate", "since", { userId: "me", rateKind: "HOURLY", amount: 75, since: "2026-02-30", dry_run: true }],
+])("%s says that a day of %s does not exist", async (tool, field, args) => {
+    const { call, sent, bounds } = await newYork();
+    const refused = await call(tool, args);
+    expect(refused.isError).toBe(true);
+    expect(refused.text).toContain('"code":"invalid_request"');
+    expect(refused.text).toMatch(new RegExp(`invalid ${field} .*2026-02-30 is not in the calendar`));
+    expect([sent, bounds]).toEqual([[], []]);
+});
