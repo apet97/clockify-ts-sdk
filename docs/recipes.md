@@ -129,5 +129,6 @@ Until 1.0.0 is released, npm has SDK 0.14.0, CLI 0.2.0 and MCP 0.2.0, while this
 - Routine writes run in one call: for example logging or fixing time, and changes to projects, tasks, tags, clients, group
   members and a person's working hours. Other writes, such as money, approvals, time off, schedules, webhooks, roles and
   deletes, need a preview and a confirmation token: the agent shows the preview, and a person decides.
-- For Claude Code, the marketplace file of this repository gives the skills and the server as one plugin.
+- For Claude Code, one plugin takes the place of the last two lines of the block: it has the skills and starts the server that you
+  installed. In Claude Code, run `/plugin install clockify115 --marketplace apet97/clockify-ts-sdk`.
 - Other hosts: [host compatibility](./mcp-host-compatibility.md). Self-hosted HTTP: [remote operations](./mcp-remote-operations.md).

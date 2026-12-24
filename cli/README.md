@@ -447,7 +447,11 @@ Each row gets one result line with `index`, `id`, `operation`, `outcome` and `da
 `clk115 skill install` copies the skills of this version, with the references that each `SKILL.md` links to, into
 `.claude/skills`. `--personal` uses your home directory, `--dir` another directory, and `--force` replaces a changed
 skill. The command refuses a skill directory, `references` directory or file that is a symbolic link. The directories
-above can be links. Claude Code can also get the skills and the MCP server as one plugin:
+above can be links.
+
+For Claude Code, one plugin has the skills and the connection to the MCP server, not the server itself. First install
+`@apet97/clockify115-cli` and `@apet97/clockify115-mcp` and run `clk115 auth login`, as in
+[Connect an agent](../docs/recipes.md#connect-an-agent). Then, in Claude Code:
 `/plugin install clockify115 --marketplace apet97/clockify-ts-sdk`.
 
 ## The raw API

@@ -292,3 +292,9 @@ describe("the Claude plugin", () => {
         expect(resolve([server!.command, ...server!.args].join(" ")).args.at(-1)).toBe("clockify115-mcp");
     });
 });
+    it("is offered with what it needs: it starts a server that has to be there", () => {
+        const offer = read("cli/README.md").split("\n\n").find((paragraph) => paragraph.includes("/plugin install")) ?? "";
+        expect(offer).toContain("`@apet97/clockify115-mcp`");
+        expect(offer).toContain("`clk115 auth login`");
+    });
+
