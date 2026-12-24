@@ -10,7 +10,7 @@ Call the [Clockify](https://clockify.me/) API from TypeScript, a shell or an AI 
 | Package | What you get |
 |---|---|
 | [`@apet97/clockify115-sdk`](./wrapper/README.md) | Typed requests and responses for all 175 Clockify API operations in the [catalog](./docs/openapi-operations.md), plus workspace workflows. |
-| [`@apet97/clockify115-cli`](./cli/README.md) | 88 CLI commands for timers, projects, reports, invoices, batch jobs and more. |
+| [`@apet97/clockify115-cli`](./cli/README.md) | 89 CLI commands for timers, projects, reports, invoices, batch jobs and more. |
 | [`@apet97/clockify115-mcp`](./mcp/README.md) | 167 MCP tools for agents, with a read-only mode and previews for sensitive changes. |
 | [`@apet97/clockify115-testkit`](./testkit/README.md) | A Clockify emulator with a virtual clock, seeded workspaces, a local HTTP server and cassette replay. |
 

@@ -15,12 +15,12 @@ import { buildProgram, main } from "../src/index.js";
 const expectedCounts: Record<CliCommandRisk, number> = {
     read: 40,
     local: 8,
-    write: 25,
+    write: 26,
     destructive: 13,
 };
 
 describe("CLI command risk registry", () => {
-    it("classifies every one of the 86 leaves exactly once", () => {
+    it("classifies every one of the 87 leaves exactly once", () => {
         const program = buildProgram();
         const leaves = collectClassifiedLeaves(program);
         const counts = { read: 0, local: 0, write: 0, destructive: 0 } satisfies Record<
@@ -30,9 +30,9 @@ describe("CLI command risk registry", () => {
 
         for (const leaf of leaves) counts[leaf.risk] += 1;
 
-        expect(leaves).toHaveLength(86);
+        expect(leaves).toHaveLength(87);
         expect(counts).toEqual(expectedCounts);
-        expect(new Set(leaves.map(({ path }) => path.join(" "))).size).toBe(86);
+        expect(new Set(leaves.map(({ path }) => path.join(" "))).size).toBe(87);
     });
 
     it("pins the previously missed and raw-command classifications", () => {

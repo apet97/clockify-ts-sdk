@@ -9,7 +9,7 @@ import { checkedWrite, dispatchedWrite, replacingWrite } from "../write-outcome.
 
 import { requireCurrentUserId, resolveContext } from "./helpers.js";
 import { leafCommand } from "./leaf-command.js";
-import { resolveProjectId, resolveTagIds, resolveTaskId } from "./resolve-refs.js";
+import { droppedTagWarnings, resolveProjectId, resolveTagIds, resolveTaskId } from "./resolve-refs.js";
 import type { Registrar } from "./types.js";
 
 function fieldList(fields: readonly RequiredEntryField[]): string {
@@ -113,9 +113,7 @@ export const registerStopCommand: Registrar = (program, services) => {
                     latest,
                 );
                 entry = { ...latest, ...repaired, id: running.id };
-                // For a member or a team manager Clockify drops an archived tag that the timer had already, and answers 200.
-                const dropped = Array.isArray(repaired.tagIds) || repaired.tagIds === null ? (latest.tagIds ?? []).filter((id) => !repaired.tagIds?.includes(id)) : [];
-                if (dropped.length > 0) warnings.push(`Clockify removed tags that the update sent: ${dropped.join(", ")}. For a member or a team manager it drops an archived tag.`);
+                warnings.push(...droppedTagWarnings(latest.tagIds, repaired));
             }
 
             const end = new Date().toISOString();

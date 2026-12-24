@@ -205,9 +205,11 @@ describe("log --end without a zone", () => {
         expect(create).not.toHaveBeenCalled();
     });
 
-    it("refuses a local time when the zone cannot be read, and reads no zone for an instant", async () => {
+    it("refuses a local time when the profile cannot be read or has no zone, and reads no zone for an instant", async () => {
         const { cli, create, readUser } = belgrade();
-        readUser.mockRejectedValue(new Error("no answer"));
+        readUser.mockRejectedValueOnce(new Error("no answer"));
+        expect(await cli("log", "1h", "Meeting", "--end", "2026-12-01T17:00")).toMatchObject({ code: 1, err: expect.stringContaining("no answer") as string });
+        readUser.mockResolvedValueOnce({ id: "me", settings: {} } as never);
         const { code, err } = await cli("log", "1h", "Meeting", "--end", "2026-12-01T17:00");
         expect(code).toBe(2);
         expect(err).toContain("Give it with Z or an offset");

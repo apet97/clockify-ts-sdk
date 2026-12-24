@@ -3,6 +3,7 @@
   "purpose": "The reviewed risk class of every CLI command. A class changes here only on purpose: make cli-write-safety compares it with the Commander tree.",
   "riskPaths": {
     "read": [
+      "approvals list",
       "audit-log search",
       "auth list",
       "auth status",
@@ -58,6 +59,7 @@
       "approvals submit-with-type",
       "clients create",
       "clients update",
+      "entries update",
       "expenses create",
       "expenses update",
       "invoices create",

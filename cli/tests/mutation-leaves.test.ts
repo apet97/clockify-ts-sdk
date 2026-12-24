@@ -172,6 +172,28 @@ const cases: readonly MutationCase[] = [
         ],
     },
     {
+        name: "entries update",
+        argv: ["entries", "update", "entry-1", "--description", "After"],
+        action: "entries.update",
+        calls: [
+            {
+                path: "timeEntries.get",
+                result: { id: "entry-1", description: "Before", billable: true, projectId: null, taskId: null, tagIds: [], customFieldValues: [], type: "REGULAR", timeInterval: { start: "2026-07-12T11:00:00Z", end: "2026-07-12T12:00:00Z" } },
+                expected: { workspaceId: WORKSPACE_ID, timeEntryId: "entry-1" },
+            },
+            {
+                path: "timeEntries.update",
+                result: { id: "entry-1", description: "After" },
+                expected: {
+                    workspaceId: WORKSPACE_ID,
+                    timeEntryId: "entry-1",
+                    body: { description: "After", billable: true, start: "2026-07-12T11:00:00Z", end: "2026-07-12T12:00:00Z" },
+                },
+            },
+        ],
+        failureAt: 1,
+    },
+    {
         name: "entries delete",
         argv: ["entries", "delete", "entry-1"],
         action: "entries.delete",

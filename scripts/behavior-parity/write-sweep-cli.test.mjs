@@ -92,6 +92,16 @@ const rows = {
         but: { required: nothingToChange },
     },
     "entries delete": { table: "entries", gone: true, all: { id: entry.id } },
+    "entries update": {
+        table: "entries", says: { ...entryAnswer, end: "timeInterval.end", project: "projectId", task: "taskId" }, follows: ["timeInterval.timeZone", "timeInterval.duration"],
+        as: { project: "projectId", task: "taskId", tag: "tagIds", start: "timeInterval.start", end: "timeInterval.end" },
+        all: {
+            id: entry.id, description: "words", project: otherProject.id, task: otherTask.id, tag: [tag.id], billable: true,
+            start: `${day(-1)}T14:00:00Z`, end: `${day(-1)}T15:00:00Z`,
+        },
+        more: { "not billable": { id: entry.id, billable: false } },
+        but: { required: nothingToChange },
+    },
     "expenses create": {
         table: "expenses", as: expenseInputs, otherwise: { userId: me },
         all: { amount: 19.99, category: category.id, date: day(-1), user: colleague, project: project.id, task: task.id, notes: "EX", billable: true },
@@ -120,7 +130,7 @@ const rows = {
             "an end without a zone": { duration: "1h30m", description: "words", end: `${day(-1)}T15:00:00` },
             "not billable": { duration: "1h30m", description: "words", project: project.id, billable: false },
         },
-        but: { "an end without a zone": { refused: /not a valid RFC3339 timestamp/ } },
+        but: { "an end without a zone": { stored: () => ({ "timeInterval.end": `${day(-1)}T23:00:00Z` }) } }, // the profile is in Los Angeles
     },
     "operations call": {
         table: "tags", id: () => tag.id, as: { operation: false, path: false, body: ["name", (body) => JSON.parse(body).name] }, otherwise: { archived: true },
@@ -180,18 +190,18 @@ const rows = {
         but: { required: nothingToChange },
     },
     "tasks create": {
-        table: "tasks", as: { assignee: "assigneeIds" }, all: { projectId: project.id, name: "Sweep task", billable: true, estimate: "PT2H", assignee: [me] },
+        table: "tasks", as: { project: "projectId", assignee: "assigneeIds" }, all: { project: project.id, name: "Sweep task", billable: true, estimate: "PT2H", assignee: [me] },
         // The workspace setting taskBillableEnabled is off, so the task follows its project.
         but: { all: { warns: /billable/, stored: () => ({ billable: false }) } },
     },
     "tasks delete": {
         given: ({ api }) => api("PUT", `/projects/${project.id}/tasks/${task.id}`, { name: task.name, status: "DONE" }),
-        table: "tasks", gone: true, all: { projectId: project.id, id: task.id },
+        table: "tasks", gone: true, all: { project: project.id, id: task.id },
     },
     "tasks update": {
-        table: "tasks", as: { assignee: "assigneeIds" }, follows: ["assigneeId"],
-        all: { projectId: project.id, id: task.id, name: "Renamed", status: "DONE", estimate: "PT3H", billable: true, assignee: [me] },
-        more: { "not billable": { projectId: project.id, id: task.id, name: "Renamed", billable: false } },
+        table: "tasks", as: { project: "projectId", assignee: "assigneeIds" }, follows: ["assigneeId"],
+        all: { project: project.id, id: task.id, name: "Renamed", status: "DONE", estimate: "PT3H", billable: true, assignee: [me] },
+        more: { "not billable": { project: project.id, id: task.id, name: "Renamed", billable: false } },
         but: { required: nothingToChange, all: { warns: /billable/, stored: () => ({ billable: false }) } },
     },
     "timeoff balance-assignment create": {

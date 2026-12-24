@@ -473,3 +473,74 @@ describe("entries list for a person and for a script", () => {
         expect(list?.helpInformation().replace(/\s+/g, " ")).toContain("reports detailed");
     });
 });
+
+describe("entries update", () => {
+    async function loggedEntry(fields: object = {}) {
+        const { twin, client, cli } = twinCli({ timeZone: "Europe/Belgrade" });
+        const { workspaceId } = twin;
+        const named = async (name: string, billable: boolean) => client.projects.create({ workspaceId, body: { name, billable } });
+        const website = await named("Website", true), shop = await named("Shop", true), internal = await named("Internal", false);
+        const task = await client.tasks.create({ workspaceId, projectId: website.id, body: { name: "Checkout" } });
+        const tag = await client.tags.create({ workspaceId, body: { name: "focus" } }), urgent = await client.tags.create({ workspaceId, body: { name: "urgent" } });
+        const { id = "" } = await client.timeEntries.create({ workspaceId, body: {
+            start: "2026-12-01T08:00:00Z", end: "2026-12-01T09:00:00Z", description: "Before",
+            projectId: website.id, taskId: task.id!, tagIds: [tag.id!], billable: true, ...fields,
+        } });
+        const read = async () => {
+            const { description, projectId, taskId, tagIds, billable, timeInterval } = await client.timeEntries.get({ workspaceId, timeEntryId: id });
+            return { description, projectId, taskId, tagIds, billable, start: timeInterval.start, end: timeInterval.end };
+        };
+        const before = await read();
+        const send = vi.spyOn(client.timeEntries, "update"), get = vi.spyOn(client.timeEntries, "get");
+        const update = (...args: string[]) => cli("entries", "update", id, ...args, "--json");
+        const warnings = ({ out }: { out: string }) => (JSON.parse(out) as { warnings: string[] }).warnings;
+        return { id, read, before, send, get, update, warnings, website, shop, internal, urgent };
+    }
+
+    it("changes only the description and keeps every other field", async () => {
+        const { id, read, before, update } = await loggedEntry();
+        const { code, out } = await update("-d", "After");
+        expect(code).toBe(0);
+        expect(JSON.parse(out)).toMatchObject({ ok: true, action: "entries.update", ids: { entryId: id }, description: "After", warnings: [] });
+        expect(await read()).toEqual({ ...before, description: "After" });
+    });
+
+    it("takes names, replaces the tags and reads a time on the clock of the profile", async () => {
+        const { read, before, update, urgent } = await loggedEntry();
+        expect((await update("--tag", "urgent", "--start", "2026-12-01T09:30", "--end", "2026-12-01T17:00", "--no-billable")).code).toBe(0);
+        expect(await read()).toEqual({ ...before, tagIds: [urgent.id], start: "2026-12-01T08:30:00Z", end: "2026-12-01T16:00:00Z", billable: false });
+    });
+
+    it("says that the task of the old project was removed", async () => {
+        const { read, before, update, warnings, shop } = await loggedEntry();
+        expect(warnings(await update("--project", "Shop"))).toEqual([expect.stringContaining("task of the entry belonged to its old project")]);
+        expect(await read()).toEqual({ ...before, projectId: shop.id, taskId: null });
+    });
+
+    it("says when the billable flag no longer fits the new project", async () => {
+        const moved = await loggedEntry();
+        expect(moved.warnings(await moved.update("--project", "Internal"))).toContainEqual(expect.stringMatching(/stays billable.*--no-billable/));
+        const unassigned = await loggedEntry({ projectId: undefined, taskId: undefined, billable: false });
+        expect(unassigned.warnings(await unassigned.update("--project", "Website"))).toEqual([expect.stringMatching(/stays not billable.*Pass --billable/)]);
+        expect((await unassigned.read()).billable).toBe(false);
+    });
+
+    it.each([
+        ["no option", []],
+        ["a time without a day", ["--end", "17:00"]],
+        ["a time that the clock skips", ["--end", "2026-03-29T02:30"]],
+    ])("refuses %s with exit 2, before it reads the entry", async (_, args) => {
+        const { update, send, get } = await loggedEntry();
+        expect((await update(...args)).code).toBe(2);
+        expect(get).not.toHaveBeenCalled();
+        expect(send).not.toHaveBeenCalled();
+    });
+
+    it("needs a project for a task", async () => {
+        const { update, send } = await loggedEntry({ projectId: undefined, taskId: undefined });
+        const { code, err } = await update("--task", "Checkout");
+        expect(code).toBe(2);
+        expect(err).toContain("--task needs --project");
+        expect(send).not.toHaveBeenCalled();
+    });
+});

@@ -249,9 +249,9 @@ export async function accountTimes<Times extends Partial<Record<string, string>>
         instants[flag] = value;
         if (time === undefined) continue;
         const option = `--${flag} ${JSON.stringify(value)}`;
-        timeZone ??= await client.users.getCurrentUser().then(statedTimeZone, () => undefined);
+        timeZone ??= statedTimeZone(await client.users.getCurrentUser());
         if (timeZone === undefined) {
-            throw new UsageError(`${option} has no zone, and your Clockify time zone could not be read. Give it with Z or an offset, such as 2026-06-22T09:30:00+02:00.`);
+            throw new UsageError(`${option} has no zone, and your Clockify profile states none. Give it with Z or an offset, such as 2026-06-22T09:30:00+02:00.`);
         }
         const now = Date.now();
         const day = givenDay ?? dayIn(now, timeZone);

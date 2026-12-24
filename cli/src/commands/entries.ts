@@ -1,22 +1,28 @@
 import type { ClockifyApi } from "@apet97/clockify115-sdk";
 import { dayIn, entryListBounds, entryStartsIn } from "@apet97/clockify115-sdk/dates";
+import { isBillableWork } from "@apet97/clockify115-sdk/timer";
+import { timeEntryUpdate } from "@apet97/clockify115-sdk/updates";
 import type { Command } from "commander";
 
 import { formatIsoDuration } from "../duration.js";
 import { UsageError } from "../failure.js";
 import { printRecords } from "../output.js";
-import { dispatchedWrite } from "../write-outcome.js";
+import { dispatchedWrite, replacingWrite } from "../write-outcome.js";
 
 import {
+    accountTimes,
     clampPageSize,
     DEFAULT_PAGE_LIMIT,
+    LOCAL_TIME_HELP,
     MAX_PAGE_SIZE,
     PAGE_LIMIT_HELP,
     parseIntArg,
     parseTimeViewMode,
     printDeleted,
     printPage,
+    printWrote,
     promoteDateBoundary,
+    requireTime,
     requireUserId,
     resolveContext,
     splitList,
@@ -24,7 +30,18 @@ import {
     TIME_VIEW_MODE_HELP,
 } from "./helpers.js";
 import { leafCommand } from "./leaf-command.js";
+import { droppedTagWarnings, resolveProjectId, resolveTagIds, resolveTaskId } from "./resolve-refs.js";
 import type { Registrar } from "./types.js";
+
+interface UpdateOpts {
+    description?: string;
+    project?: string;
+    task?: string;
+    tag?: string[];
+    billable?: boolean;
+    start?: string;
+    end?: string;
+}
 
 type ListedEntry = Partial<ClockifyApi.TimeEntry>;
 
@@ -156,6 +173,79 @@ export const registerEntriesCommand: Registrar = (program, services) => {
                 duration: entry.timeInterval?.duration ?? "",
             }));
             printRecords(rows, output);
+        });
+
+    leafCommand(entries, "update", "write")
+        .argument("<id>", "Time-entry ID.")
+        .description("Change fields of a time entry by ID. What you leave out stays as it is.")
+        .addHelpText(
+            "after",
+            "\nExamples:\n" +
+                "  $ clk115 entries update entry_123 --project Website --tag urgent\n" +
+                "  $ clk115 entries update entry_123 --end 2026-06-22T17:00\n",
+        )
+        .option("-d, --description <text>", "New description. An empty text clears it.")
+        .option("-p, --project <name|id>", "Project name or ID. The task of the old project goes, unless you pass --task.")
+        .option("-t, --task <name|id>", "Task name or ID, in the project of the entry or in --project.")
+        .option("--tag <name|id...>", "Tag name(s) or ID(s). They replace the tags that the entry has.")
+        .option("--billable", "Mark the entry as billable.")
+        .option("--no-billable", "Mark the entry as not billable.")
+        .option("--start <time>", `New start: ${LOCAL_TIME_HELP}.`)
+        .option("--end <time>", `New end: ${LOCAL_TIME_HELP}. It stops an entry that still runs.`)
+        .action(async function (this: Command, id: string, opts: UpdateOpts) {
+            if (Object.keys(opts).length === 0) {
+                throw new UsageError("entries.update needs a change: provide at least one field of the entry.");
+            }
+            const given: { start?: string; end?: string } = {};
+            for (const bound of ["start", "end"] as const) {
+                if (opts[bound] !== undefined) given[bound] = requireTime(opts[bound], bound, { bare: false });
+            }
+            const { client, workspaceId, output } = await resolveContext(this, services);
+            const times = await accountTimes(given, client);
+            const target = { workspaceId, timeEntryId: id };
+            const entry = await client.timeEntries.get(target);
+            const projectId = opts.project === undefined ? undefined : await resolveProjectId(client, workspaceId, opts.project);
+            const taskProject = projectId ?? entry.projectId;
+            if (opts.task !== undefined && !taskProject) {
+                throw new UsageError("--task needs --project: the entry has no project to find the task in.");
+            }
+            const taskId = opts.task === undefined || !taskProject ? undefined : await resolveTaskId(client, workspaceId, taskProject, opts.task);
+            const tagIds = opts.tag === undefined ? undefined : await resolveTagIds(client, workspaceId, opts.tag);
+            const patch = { ...times, projectId, taskId, tagIds, description: opts.description, billable: opts.billable };
+
+            let current = entry;
+            let body = timeEntryUpdate.body(current, patch);
+            const updated = await replacingWrite(
+                this,
+                async () => {
+                    current = await client.timeEntries.get(target);
+                    return body = timeEntryUpdate.body(current, patch);
+                },
+                (next) => client.timeEntries.update({ ...target, body: next }),
+                body,
+            );
+
+            const warnings: string[] = [];
+            if (taskId === undefined && timeEntryUpdate.changed(current, patch).includes("taskId")) {
+                warnings.push("The task of the entry belonged to its old project, so it was removed. Pass --task to set one in the new project.");
+            }
+            warnings.push(...droppedTagWarnings(body.tagIds, updated));
+            if (projectId !== undefined && projectId !== current.projectId && opts.billable === undefined) {
+                const work = await isBillableWork(client, { workspaceId, projectId, taskId });
+                const kept = `The entry stays ${updated.billable === true ? "" : "not "}billable`;
+                if (work === undefined) warnings.push(`${kept}. The new project or its task could not be read, so it is not known whether the time should be.`);
+                else if (work !== (updated.billable === true)) warnings.push(`${kept}, but work on the new project is ${work ? "" : "not "}billable. Pass ${work ? "--billable" : "--no-billable"} to change that.`);
+            }
+            printWrote(output, {
+                action: "entries.update",
+                entity: "time_entry",
+                verb: "updated",
+                ids: { entryId: id },
+                data: entryRow({ ...updated, id }),
+                ref: { id },
+                warnings,
+                next: [{ command: `clk115 entries get-many --ids ${id} --json`, reason: "Verify the entry as Clockify stored it." }],
+            });
         });
 
     leafCommand(entries, "delete", "destructive")
