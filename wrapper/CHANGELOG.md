@@ -159,6 +159,7 @@ Next release: 1.0.0, because of the breaking changes below. [`docs/migration-1.0
 
 ### Fixed
 
+- `for await (const change of ws.changes())` compiles with TypeScript 5.0 to 5.5.
 - Each subpath has its types in a CommonJS project on TypeScript 5 with the default `moduleResolution`, where every subpath was TS2307.
 - `resolveUserRef`, `resolveUserRefs` and `resolveUserFilter` find a person by email when the listed rows have one, as `resolveIntentRef` does. They compared the names only, so an email was "not a workspace member".
 - The types and the documents say which filters Clockify ignores: the attendance report takes `clients`, `projects`, `tasks`, `tags` and seven more fields and answers as if they were not there ([`live-open-attendance-filters.json`](../spec/evidence/recordings/live-open-attendance-filters.json)), and it ignores `dateRangeType` as the expense report does. `entityChangesExperimental.listDeleted` gives no deleted time entry.
