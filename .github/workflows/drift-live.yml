@@ -5,7 +5,7 @@ name: Live drift check
 # before it sends a request, and redacts the key and workspace ID from its report.
 # The CLOCKIFY_WORKSPACE_ID secret must therefore name one of the two pinned workspaces.
 # Exit codes: 0 pass, 1 drift, 2 inconclusive (for example a missing secret), 3 refused.
-# Any non-zero exit fails the job; the report is uploaded either way.
+# Any non-zero exit fails the job; the run page shows the report either way.
 
 on:
   schedule:
@@ -47,6 +47,10 @@ jobs:
           CLOCKIFY_DRIFT_API_KEY: ${{ secrets.CLOCKIFY_API_KEY }}
           CLOCKIFY_DRIFT_WORKSPACE_ID: ${{ secrets.CLOCKIFY_WORKSPACE_ID }}
         run: npm run drift:live -- --out drift-report
+
+      - name: Show the report on the run page
+        if: ${{ !cancelled() && hashFiles('drift-report/drift-report.md') != '' }}
+        run: cat drift-report/drift-report.md >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload drift report
         if: ${{ !cancelled() }}

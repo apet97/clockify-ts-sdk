@@ -19,7 +19,7 @@ function runChecker(cwd, baseRef) {
     return spawnSync(process.execPath, [checker], {
         cwd,
         encoding: "utf8",
-        env: { ...process.env, CHANGELOG_BASE_REF: baseRef },
+        env: { ...process.env, CHANGELOG_BASE_REF: baseRef, GITHUB_BASE_REF: "", GITHUB_EVENT_BEFORE: "" },
     });
 }
 
@@ -62,6 +62,40 @@ test("committed source change with a changelog entry passes against the base ref
         git(dir, ["commit", "-q", "-m", "touch cli + changelog"]);
         const result = runChecker(dir, base);
         assert.equal(result.status, 0, result.stdout + result.stderr);
+    } finally {
+        await rm(dir, { recursive: true, force: true });
+    }
+});
+
+test("a manifest needs an entry, unless only its development dependencies changed", async () => {
+    const { dir } = await makeRepo();
+    const manifest = (parts) => writeFile(path.join(dir, "cli", "package.json"), JSON.stringify({ name: "cli", ...parts }));
+    try {
+        await manifest({ dependencies: { zod: "^4.0.0" }, devDependencies: { eslint: "^10.0.0" } });
+        git(dir, ["add", "-A"]);
+        git(dir, ["commit", "-q", "-m", "manifest"]);
+        const base = git(dir, ["rev-parse", "HEAD"]);
+        await manifest({ dependencies: { zod: "^4.0.0" }, devDependencies: { eslint: "^10.1.0" } });
+        const uncommitted = runChecker(dir, "");
+        assert.equal(uncommitted.status, 0, uncommitted.stdout + uncommitted.stderr);
+        git(dir, ["commit", "-q", "-a", "-m", "update a development dependency"]);
+        const committed = runChecker(dir, base);
+        assert.equal(committed.status, 0, committed.stdout + committed.stderr);
+
+        for (const parts of [
+            { dependencies: { zod: "^4.1.0" }, devDependencies: { eslint: "^10.1.0" } },
+            { dependencies: { zod: "^4.0.0" }, engines: { node: ">=24" } },
+            // The Reports App page holds this one, so whoever installs the package gets it.
+            {
+                dependencies: { zod: "^4.0.0" },
+                devDependencies: { eslint: "^10.0.0", "@modelcontextprotocol/ext-apps": "^2.0.5" },
+            },
+        ]) {
+            await manifest(parts);
+            const result = runChecker(dir, base);
+            assert.equal(result.status, 1, result.stdout + result.stderr);
+            assert.match(result.stderr, /cli: user-visible package files changed/);
+        }
     } finally {
         await rm(dir, { recursive: true, force: true });
     }

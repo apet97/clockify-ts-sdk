@@ -143,7 +143,8 @@ export async function runSuite({
         if (wait > 0) await sleep(wait);
         last = now();
         const response = await transport(input, init);
-        if (response.status === 429 && !rateLimit) {
+        // The report host has a limit of its own: its 429 must not hide the one of the API host.
+        if (response.status === 429 && (!rateLimit || (host === target.hosts[0] && rateLimit.host !== host))) {
             // The first 429, with everything it says: no recording has the refusal of the API-key limit.
             const text = await response.clone().text();
             rateLimit = { status: 429, host, afterRequests: apiRequests - 1, body: maskText(text.slice(0, 500)),
@@ -272,7 +273,8 @@ export async function runSuite({
     /** Read a list until `seen` holds or the bounded attempts run out; only the last read is kept as a step. */
     async function readUntil(read, seen) {
         let reply;
-        for (let attempt = 0; attempt < visibilityAttempts && !stop; attempt += 1) {
+        // After a stop the first read sends nothing and says why.
+        for (let attempt = 0; attempt < visibilityAttempts && !(attempt && stop); attempt += 1) {
             if (attempt) {
                 steps.pop();
                 await sleep(Math.min(retryDelayMs * 2 ** attempt, 8000));
@@ -529,7 +531,7 @@ export async function runSuite({
         if (noBillable) note({ operationId: "createProject", check: "plan", field: "billable", result: "unavailable", features: lacks, reason: noBillable });
         const projectId = idOf(project);
         if (!projectId) {
-            for (const id of ["clears.project-billable", "money.minor-units", "entries.window", "entries.wall-clock"]) skip(id, "the marked project was not created");
+            for (const id of ["clears.project-billable", "money.minor-units", "entries.window", "entries.wall-clock", "reports.seconds"]) skip(id, "the marked project was not created");
             return;
         }
         created.project = { id: projectId, name };
@@ -588,8 +590,7 @@ export async function runSuite({
 
     async function entryLifecycle({ userId, timeZone, settings, projectId, taskId }) {
         if (!userId) {
-            skip("entries.window", "the current user has no ID");
-            skip("entries.wall-clock", "the current user has no ID");
+            for (const id of ["entries.window", "entries.wall-clock", "reports.seconds"]) skip(id, "the current user has no ID");
             return;
         }
         // A one-minute entry yesterday, on a whole minute, for the run user only.
@@ -610,7 +611,7 @@ export async function runSuite({
         const entryId = idOf(entry);
         if (!entryId) {
             if (!entry.abstained) skip("entries.window", "the marked time entry was not created");
-            skip("entries.wall-clock", "the marked time entry was not created");
+            for (const id of ["entries.wall-clock", "reports.seconds"]) skip(id, "the marked time entry was not created");
             return;
         }
         created.entry = entryId;
@@ -631,11 +632,39 @@ export async function runSuite({
             }));
             if (seen) await wallClock({ timeZone, start, entryId, list });
         } else skip("entries.wall-clock", "the twin has no recorded control for the entry list");
+        await reportSeconds({ userId, entryId, start: body.start, end: body.end, description });
 
         const changed = { ...body, end: new Date(start + 2 * MINUTE).toISOString() };
         await call("putWorkspacesWorkspaceIdTimeEntriesTimeEntryId", { workspaceId, timeEntryId: entryId, ...changed }, { state: self, body: changed });
         const gone = await call("deleteWorkspacesWorkspaceIdTimeEntriesTimeEntryId", { workspaceId, timeEntryId: entryId }, { state: self });
         if (ok(gone)) removed.add(entryId);
+    }
+
+    /** The marked one-minute entry in a detailed and a summary report. The reports read the range as wall time in `timeZone`. */
+    async function reportSeconds({ userId, entryId, start, end, description }) {
+        const body = { dateRangeStart: start, dateRangeEnd: end, timeZone: "UTC", exportType: "JSON", description,
+            users: { ids: [userId], contains: "CONTAINS", status: "ALL" } };
+        const report = (operationId, filter) => {
+            const sent = { ...body, ...filter };
+            return call(operationId, { workspaceId, ...sent }, { body: sent, assumption: "reports.seconds" });
+        };
+        const rowOf = (reply) => ok(reply) && Array.isArray(reply.body?.timeentries) ? reply.body.timeentries.find((row) => row?._id === entryId) : undefined;
+        const totalOf = (reply) => ok(reply) ? reply.body?.totals?.[0] : undefined;
+        const detailed = await readUntil(() => report("generateDetailedReport", { detailedFilter: { page: 1, pageSize: 50 } }),
+            (reply) => !ok(reply) || rowOf(reply));
+        const summary = await readUntil(() => report("generateSummaryReport", { summaryFilter: { groups: ["PROJECT"] } }),
+            (reply) => !ok(reply) || totalOf(reply));
+        if (detailed.abstained || summary.abstained) return;
+        const row = rowOf(detailed);
+        const refused = [detailed, summary].find((reply) => !ok(reply));
+        const shown = !refused && row && totalOf(summary);
+        const seconds = [row?.timeInterval?.duration, totalOf(detailed)?.totalTime, totalOf(summary)?.totalTime];
+        note(assumptionCheck("reports.seconds", "generateSummaryReport", {
+            result: !shown ? "inconclusive" : seconds.every((value) => value === 60) ? "pass" : "drift",
+            expected: "60 in the row and in the totals of both reports",
+            observed: refused ? refused.failure ?? `status ${refused.status}` : shown ? seconds.map((value) => value ?? "absent").join(", ")
+                : `the entry is not in the ${row ? "summary" : "detailed"} report after ${visibilityAttempts} bounded reads`,
+        }));
     }
 
     /** Distinguish wall-clock bounds from instant bounds; only possible when the user's zone is offset at that instant. */

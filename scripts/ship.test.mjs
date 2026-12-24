@@ -17,11 +17,11 @@ const script = join(dirname(fileURLToPath(import.meta.url)), "ship.sh");
 
 // The stand-in applies the caller's --jq filter with the real jq, so the script's own filters are what is tested.
 const fakeGh = `#!/bin/sh
-kind="$1 $2"; jq=""; log=0
+kind="$1 $2"; jq=""; log=0; list=list.json
 [ -f "$GH_FIXTURE/newer" ] && [ "$kind" = "run view" ] && git -C "$(cat "$GH_FIXTURE/newer")" push --quiet origin HEAD:main 2>/dev/null
-while [ $# -gt 0 ]; do case "$1" in --jq) jq="$2"; shift;; --log-failed) log=1;; esac; shift; done
+while [ $# -gt 0 ]; do case "$1" in --jq) jq="$2"; shift;; --log-failed) log=1;; schedule) list=schedule.json;; esac; shift; done
 case "$kind" in
-  "run list") jq -r "$jq" "$GH_FIXTURE/list.json";;
+  "run list") jq -r "$jq" "$GH_FIXTURE/$list";;
   "run view") if [ "$log" = 1 ]; then cat "$GH_FIXTURE/log.txt"; else jq -r "$jq" "$GH_FIXTURE/view.json"; fi;;
   *) exit 1;;
 esac
@@ -56,7 +56,8 @@ function world(t) {
   git(work, "checkout", "--quiet", "-b", "work-branch");
   writeFileSync(join(bin, "gh"), fakeGh);
   chmodSync(join(bin, "gh"), 0o755);
-  const fixtures = (list, view = {}, log = "") => {
+  const fixtures = (list, view = {}, log = "", schedule = []) => {
+    writeFileSync(join(fixture, "schedule.json"), JSON.stringify(schedule));
     writeFileSync(
       join(fixture, "list.json"),
       JSON.stringify(list.map((run) => ({ headBranch: "main", ...run }))),
@@ -96,6 +97,43 @@ test("a green commit lands on main and on the branch", (t) => {
   assert.match(run.stdout, /every run of .* is green/);
   assert.equal(w.git(w.remote, "rev-parse", "main"), sha);
   assert.equal(w.git(w.remote, "rev-parse", "work-branch"), sha);
+});
+
+test("a red weekly check is named, and does not change the result of the commit", (t) => {
+  const w = world(t);
+  w.commit(w.work, "second");
+  const weekly = (databaseId, workflowName, day, conclusion, status = "completed") => ({
+    databaseId,
+    workflowName,
+    conclusion,
+    status,
+    createdAt: `2026-12-${day}T06:00:00Z`,
+  });
+  w.fixtures(green, {}, "", [
+    weekly(25, "Live drift check", "22", "", "in_progress"),
+    weekly(24, "Live drift check", "21", "failure"),
+    weekly(23, "Mutation", "21", "success"),
+    weekly(22, "Mutation", "14", "failure"),
+  ]);
+  const run = w.ship();
+  assert.equal(run.status, 0, run.stderr);
+  assert.match(
+    run.stdout,
+    /Live drift check \(2026-12-21\) is failure\. Look: gh run view 24\n/,
+  );
+  assert.doesNotMatch(run.stdout, /Mutation|run view 25/);
+  assert.match(run.stdout, /every run of .* is green\.\n$/);
+});
+
+test("a refused question about the weekly checks is said, and does not stop the result", (t) => {
+  const w = world(t);
+  w.commit(w.work, "second");
+  w.fixtures(green);
+  rmSync(join(w.root, "fixture", "schedule.json"));
+  const run = w.ship();
+  assert.equal(run.status, 0, run.stderr);
+  assert.match(run.stdout, /GitHub did not list the scheduled runs/);
+  assert.match(run.stdout, /every run of .* is green/);
 });
 
 test("a green run of the same commit on another branch does not count", (t) => {

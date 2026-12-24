@@ -43,9 +43,9 @@ jobs:
           # Scope the analysis to the hand-written surface across all
           # four packages (wrapper root, cli/src, mcp/src, testkit) plus the
           # repo automation scripts and workflow files. wrapper/src/**
-          # is locally generated output (regenerated); any finding
-          # there belongs upstream in GOCLMCP, not in this repo's
-          # security tab, so it is excluded via paths-ignore. Built
+          # is generated: a finding there is a finding in the
+          # generator (scripts/sdk-codegen), which is analysed, so
+          # it is excluded via paths-ignore. Built
           # output (**/dist) is excluded as a belt-and-suspenders.
           config: |
             paths:

@@ -8,6 +8,7 @@ dist/agent-docs/catalog.d.ts
 dist/agent-docs/catalog.js
 dist/agent-docs/search.d.ts
 dist/agent-docs/search.js
+dist/apps/THIRD_PARTY_NOTICES.txt
 dist/apps/report-app/constants.d.ts
 dist/apps/report-app/constants.js
 dist/apps/report-app/model-budget.d.ts

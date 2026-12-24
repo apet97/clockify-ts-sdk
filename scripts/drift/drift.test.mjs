@@ -35,7 +35,7 @@ test("the report shows which model claims and SDK assumptions were checked and w
     assert.equal(coverage.totals.claims, Object.entries(coverage.totals).filter(([k]) => k !== "claims").reduce((sum, [, n]) => sum + n, 0));
     assert.ok(coverage.checkedClaims.includes("updateProject.omit.billable"));
     const status = Object.fromEntries(coverage.assumptions.map((a) => [a.id, a]));
-    for (const id of ["clears.project-billable", "paging.origin", "paging.last-page", "paging.cap", "money.minor-units", "entries.window", "errors.numeric-code"]) assert.equal(status[id].status, "pass", id);
+    for (const id of ["clears.project-billable", "paging.origin", "paging.last-page", "paging.cap", "money.minor-units", "entries.window", "reports.seconds", "errors.numeric-code"]) assert.equal(status[id].status, "pass", id);
     assert.match(status["entries.wall-clock"].reason, /no offset/);
     assert.match(status["rate.limit"].reason, /429/);
     assert.match(markdown, /## SDK assumptions/);
@@ -90,6 +90,59 @@ for (const [reading, verdict] of [["wall-clock", "pass"], ["instant", "drift"]])
         assert.equal(report.coverage.assumptions.find((a) => a.id === "entries.window").status, "pass");
     });
 }
+
+/** The twin with its report replies changed, as if Clockify had changed them. */
+function changedReports(change) {
+    const twin = createClockifyEmulator({ role: "owner", workspaceId: TWIN_WORKSPACE_ID, rateLimit: false });
+    const fetch = async (input, init) => {
+        const request = new Request(input, init);
+        const response = await twin.fetch(request);
+        if (!/\/reports\/(detailed|summary)$/.test(new URL(request.url).pathname)) return response;
+        return Response.json(JSON.parse(change(await response.text())), { status: response.status });
+    };
+    return { twin, fetch };
+}
+
+test("a report that counts milliseconds or renames its total is drift, and the marked entry is gone afterwards", async () => {
+    for (const change of [
+        (text) => text.replaceAll(/"(duration|totalTime)":60\b/g, '"$1":60000'),
+        (text) => text.replaceAll('"totalTime"', '"totalSeconds"'),
+    ]) {
+        const { twin, fetch } = changedReports(change);
+        const { report, exitCode } = await drift({ mode: "twin", suiteOptions: { fetch } });
+        assert.equal(exitCode, 1);
+        assert.equal(report.coverage.assumptions.find((a) => a.id === "reports.seconds").status, "drift");
+        assert.ok(checks(report).filter((c) => c.result === "drift").every((c) => /^reports\./.test(c.action)));
+        assert.equal(twin.state.entries.some((e) => String(e.description).startsWith("clockify-drift-probe-")), false);
+    }
+});
+
+test("a report that does not show the entry yet is read again, and is inconclusive when it never does", async () => {
+    // Clockify's own empty replies: a detailed report has totals [null], a summary report has [] (reports recordings).
+    const empty = { detailed: { timeentries: [], totals: [null] }, summary: { groupOne: [], totals: [] } };
+    for (const [late, reads, status] of [["detailed", 1, "pass"], ["summary", 1, "pass"], ["detailed", 9, "inconclusive"], ["summary", 9, "inconclusive"]]) {
+        let left = reads;
+        const { fetch } = changedReports((text) => {
+            const reply = JSON.parse(text);
+            const kind = reply.timeentries ? "detailed" : "summary";
+            return kind === late && left-- > 0 ? JSON.stringify({ ...reply, ...empty[kind] }) : text;
+        });
+        const { report, exitCode } = await drift({ mode: "twin", suiteOptions: { fetch } });
+        assert.equal(report.coverage.assumptions.find((a) => a.id === "reports.seconds").status, status, `${late} is ${reads} reads late`);
+        assert.equal(exitCode, status === "pass" ? 0 : 2);
+    }
+});
+
+test("a refused report is inconclusive with its status, not an entry that is missing", async () => {
+    const twin = createClockifyEmulator({ role: "owner", workspaceId: TWIN_WORKSPACE_ID, rateLimit: false });
+    const fetch = async (input, init) => {
+        const request = new Request(input, init);
+        return /\/reports\/summary$/.test(new URL(request.url).pathname) ? Response.json({ message: "Forbidden", code: 403 }, { status: 403 }) : twin.fetch(request);
+    };
+    const { report } = await drift({ mode: "twin", suiteOptions: { fetch } });
+    const check = checks(report).find((c) => c.assumption === "reports.seconds");
+    assert.deepEqual([check.result, check.observed], ["inconclusive", "status 403"]);
+});
 
 test("a planted field expectation is drift although the status is unchanged", async () => {
     const claim = "postWorkspacesWorkspaceIdTags.presence.response.archived";
@@ -160,6 +213,19 @@ test("missing credentials are inconclusive and send nothing", async () => {
     } finally {
         globalThis.fetch = original;
     }
+});
+
+test("a key that Clockify refuses is inconclusive, and the report gives Clockify's reason", async () => {
+    const refused = async () => Response.json({ message: "Api key does not exist", code: 4003 }, { status: 401 });
+    const { report, markdown, exitCode } = await drift({
+        mode: "live",
+        env: { CLOCKIFY_DRIFT_API_KEY: "refused-key", CLOCKIFY_DRIFT_WORKSPACE_ID: TWIN_WORKSPACE_ID },
+        suiteOptions: { fetch: refused, minIntervalMs: 0, retryDelayMs: 1 },
+    });
+    assert.equal(report.verdict, "inconclusive");
+    assert.equal(exitCode, 2);
+    assert.match(markdown, /users\.getCurrentUser.*401.*Api key does not exist/);
+    assert.doesNotMatch(markdown, /refused-key/);
 });
 
 test("an unpinned workspace is refused before anything is sent", async () => {

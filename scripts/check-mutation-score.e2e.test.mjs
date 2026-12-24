@@ -6,6 +6,8 @@ import { spawnSync } from "node:child_process";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 
+import { createVitest } from "vitest/node";
+
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const CONTRACT_PATH = "scripts/contracts/mutation-score-contract.json";
 const PACKAGES = ["wrapper", "mcp", "cli"];
@@ -140,6 +142,29 @@ function expectFail(result, pattern) {
 function expectPass(result, pattern = /mutation score check passed/) {
     assert.equal(result.status, 0, `${result.stdout}${result.stderr}`);
     assert.match(result.stdout, pattern);
+}
+
+for (const id of PACKAGES) {
+    test(`Stryker finds the test files of ${id}`, async () => {
+        const { vitest: options, testFiles } = JSON.parse(
+            await readFile(path.join(repoRoot, id, "stryker.conf.json"), "utf8"),
+        );
+        // Stryker's Vitest runner opens the config this way: from the repository root, with the package as `dir`.
+        const vitest = await createVitest("test", {
+            root: repoRoot,
+            config: path.join(repoRoot, options.configFile),
+            dir: path.join(repoRoot, options.dir),
+            watch: false,
+        });
+        try {
+            const specifications = await vitest.globTestSpecifications(testFiles);
+            const found = new Set(specifications.map(({ moduleId }) => path.relative(repoRoot, moduleId)));
+            assert.ok(found.size > 0, `${id}: no test file found`);
+            assert.deepEqual((testFiles ?? []).filter((file) => !found.has(file)), []);
+        } finally {
+            await vitest.close();
+        }
+    });
 }
 
 test("duplicate, substituted, reordered, and unknown mutation package IDs fail closed", async (t) => {

@@ -21,10 +21,13 @@ import {
     artifactPaths,
     createBuildReceipt,
     findStaleArtifacts,
+    lockedVersion,
     selectMcpbLocalDistEntries,
     validateArchiveEntries,
     validateMcpbLocalDistFiles,
     validateSpdxDocument,
+    validateStagedVersions,
+    withCompiledInPackage,
 } from "./mcpb-artifacts.mjs";
 import { evaluateAuditCommand } from "./lib/npm-audit-exceptions.mjs";
 
@@ -128,6 +131,7 @@ try {
 
     const mcpPkg = JSON.parse(readFileSync(path.join(mcpDir, "package.json"), "utf8"));
     const wrapperPkg = JSON.parse(readFileSync(path.join(root, "wrapper", "package.json"), "utf8"));
+    const rootLock = JSON.parse(readFileSync(path.join(root, "package-lock.json"), "utf8"));
     const version = mcpPkg.version;
     const mcpManifest = JSON.parse(readFileSync(path.join(mcpDir, "manifest.json"), "utf8"));
     if (mcpManifest.version !== version) {
@@ -168,9 +172,8 @@ try {
         type: "module",
         bin: { "clockify115-mcp": "dist/index.js" },
         dependencies: {
-            "@modelcontextprotocol/server":
-                mcpPkg.dependencies["@modelcontextprotocol/server"],
-            zod: mcpPkg.dependencies.zod,
+            "@modelcontextprotocol/server": lockedVersion(rootLock, "@modelcontextprotocol/server"),
+            zod: lockedVersion(rootLock, "zod"),
             [wrapperPkg.name]: `file:../${wrapperTarball}`,
         },
         engines: { node: ">=22.13.0" },
@@ -183,6 +186,9 @@ try {
         ["install", "--omit=dev", "--install-links", "--ignore-scripts"],
         { cwd: bundleDir, stdio: "inherit" },
     );
+    const lockPath = path.join(bundleDir, "package-lock.json");
+    const lock = JSON.parse(readFileSync(lockPath, "utf8"));
+    validateStagedVersions(lock, rootLock, [wrapperPkg.name]);
 
     const audit = runJson("npm", ["audit", "--omit=dev", "--json"], bundleDir);
     const register = JSON.parse(
@@ -203,8 +209,6 @@ try {
     const installedPkg = JSON.parse(readFileSync(bundlePkgPath, "utf8"));
     installedPkg.dependencies[wrapperPkg.name] = wrapperPkg.version;
     writeFileSync(bundlePkgPath, `${JSON.stringify(installedPkg, null, 2)}\n`);
-    const lockPath = path.join(bundleDir, "package-lock.json");
-    const lock = JSON.parse(readFileSync(lockPath, "utf8"));
     if (lock.packages?.[""]?.dependencies != null) {
         lock.packages[""].dependencies[wrapperPkg.name] = wrapperPkg.version;
     }
@@ -225,11 +229,12 @@ try {
     if (sbom.status !== 0 || sbom.signal !== null || sbom.error !== undefined || sbom.value === undefined) {
         fail("npm sbom failed or returned invalid JSON for the staged production install");
     }
-    validateSpdxDocument(sbom.value, version);
-    if (JSON.stringify(sbom.value).includes(stageRoot)) {
+    const spdxDocument = withCompiledInPackage(sbom.value, rootLock);
+    validateSpdxDocument(spdxDocument, version);
+    if (JSON.stringify(spdxDocument).includes(stageRoot)) {
         fail("generated SPDX document contains the temporary staging path");
     }
-    writeFileSync(artifacts.sbom, `${JSON.stringify(sbom.value, null, 2)}\n`, { mode: 0o600 });
+    writeFileSync(artifacts.sbom, `${JSON.stringify(spdxDocument, null, 2)}\n`, { mode: 0o600 });
 
     rmSync(lockPath, { force: true });
     pruneProductionTree(bundleDir);

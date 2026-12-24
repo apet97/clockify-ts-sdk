@@ -27,20 +27,20 @@ import {
     readContainerLogs,
     waitForServiceReady,
 } from "./container-service-proof-runtime.mjs";
+import { servicePins } from "../../scripts/check-container-hardening.mjs";
 
 const POSTGRES_READY_TIMEOUT_MS = 60_000;
 const POSTGRES_READY_POLL_MS = 500;
 const READINESS_POLL_MS = 300;
 const STARTUP_POLL_MS = 20;
 
+const pins = servicePins();
 const POSTGRES_IMAGE = requireDigestImageReference(
-    process.env.CLOCKIFY_MCP_POSTGRES_IMAGE ??
-        "postgres:17.11-bookworm@sha256:665dc7b37ac52a17e298511414c21d23ffa4e6a6ef6225b3e5d59c7afb35e994",
+    process.env.CLOCKIFY_MCP_POSTGRES_IMAGE ?? pins.postgres,
     "CLOCKIFY_MCP_POSTGRES_IMAGE",
 );
 const NODE_IMAGE = requireDigestImageReference(
-    process.env.CLOCKIFY_MCP_NODE_IMAGE ??
-        "node:22.23.1-bookworm-slim@sha256:6c74791e557ce11fc957704f6d4fe134a7bc8d6f5ca4403205b2966bd488f6b3",
+    process.env.CLOCKIFY_MCP_NODE_IMAGE ?? pins.node,
     "CLOCKIFY_MCP_NODE_IMAGE",
 );
 const PUBLIC_URL = new URL("https://mcp.proof.invalid/mcp");

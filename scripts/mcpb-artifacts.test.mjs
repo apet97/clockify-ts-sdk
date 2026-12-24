@@ -9,6 +9,7 @@ import {
     EXPECTED_MCPB_RESOURCE_COUNT,
     expectedMcpbTools,
     findStaleArtifacts,
+    lockedVersion,
     MCPB_LOCAL_DIST_ENTRIES,
     MCPB_REMOTE_DIST_ENTRIES,
     MCPB_REQUIRED_DIST_FILES,
@@ -19,6 +20,8 @@ import {
     validateMcpbLocalDistFiles,
     validateProtocolSurface,
     validateSpdxDocument,
+    validateStagedVersions,
+    withCompiledInPackage,
     zipInfoLineIsSymlink,
 } from "./mcpb-artifacts.mjs";
 
@@ -263,6 +266,18 @@ const VALID_SPDX = {
             name: "clockify115-mcp",
             versionInfo: "0.6.0",
         },
+        {
+            SPDXID: "SPDXRef-Package-modelcontextprotocol.ext-apps-2.0.4",
+            name: "@modelcontextprotocol/ext-apps",
+            versionInfo: "2.0.4",
+        },
+    ],
+    relationships: [
+        {
+            spdxElementId: "SPDXRef-Package-clockify115-mcp",
+            relatedSpdxElement: "SPDXRef-Package-modelcontextprotocol.ext-apps-2.0.4",
+            relationshipType: "CONTAINS",
+        },
     ],
 };
 const spdxWithComment = (comment) => ({
@@ -290,6 +305,27 @@ for (const [label, mutate] of [
         assert.throws(() => validateSpdxDocument(mutate(VALID_SPDX), "0.6.0"), /SPDX/i);
     });
 }
+
+test("the SPDX document names the library that is compiled into the Reports App page", () => {
+    const fromNpm = { ...VALID_SPDX, packages: [VALID_SPDX.packages[0]], relationships: [] };
+    assert.throws(() => validateSpdxDocument(fromNpm, "0.6.0"), /contains @modelcontextprotocol\/ext-apps/);
+    assert.throws(() => validateSpdxDocument({ ...VALID_SPDX, relationships: [] }, "0.6.0"), /ext-apps/);
+    const rootLock = {
+        packages: {
+            "node_modules/@modelcontextprotocol/ext-apps": {
+                version: "2.0.4",
+                resolved: "https://registry.npmjs.org/@modelcontextprotocol/ext-apps/-/ext-apps-2.0.4.tgz",
+                license: "MIT",
+            },
+        },
+    };
+    const complete = withCompiledInPackage(fromNpm, rootLock);
+    assert.doesNotThrow(() => validateSpdxDocument(complete, "0.6.0"));
+    assert.equal(
+        complete.packages.at(-1).externalRefs[0].referenceLocator,
+        "pkg:npm/%40modelcontextprotocol/ext-apps@2.0.4",
+    );
+});
 
 test("rejects temporary build paths anywhere in SPDX metadata", () => {
     const document = spdxWithComment("built at /private/tmp/clockify115-mcpb-secret/bundle");
@@ -378,4 +414,50 @@ test("requires the exact tool names and seven resources/two prompts", () => {
             }),
         /resources/i,
     );
+});
+
+const ROOT_LOCK = {
+    packages: {
+        "": {},
+        mcp: { version: "0.6.0" },
+        "node_modules/@modelcontextprotocol/server": { version: "2.4.0" },
+        "node_modules/@modelcontextprotocol/core": { version: "2.4.0" },
+        "node_modules/zod": { version: "3.25.0" },
+        "mcp/node_modules/zod": { version: "4.4.3" },
+    },
+};
+const stagedLock = (packages) => ({
+    packages: {
+        "": { version: "0.6.0" },
+        "node_modules/@apet97/clockify115-sdk": { version: "0.15.0" },
+        "node_modules/@modelcontextprotocol/server": { version: "2.4.0" },
+        "node_modules/@modelcontextprotocol/core": { version: "2.4.0" },
+        "node_modules/zod": { version: "4.4.3" },
+        ...packages,
+    },
+});
+const compareStaged = (packages) => () =>
+    validateStagedVersions(stagedLock(packages), ROOT_LOCK, ["@apet97/clockify115-sdk"]);
+
+test("the bundle takes the version that the MCP server resolves in the root lockfile", () => {
+    assert.equal(lockedVersion(ROOT_LOCK, "@modelcontextprotocol/server"), "2.4.0");
+    assert.equal(lockedVersion(ROOT_LOCK, "zod"), "4.4.3");
+    assert.throws(() => lockedVersion(ROOT_LOCK, "absent"), /absent.*package-lock\.json/);
+});
+
+test("the staged install must hold the versions of the root lockfile", () => {
+    assert.doesNotThrow(compareStaged({}));
+    assert.throws(
+        compareStaged({ "node_modules/@modelcontextprotocol/server": { version: "2.6.0" } }),
+        /@modelcontextprotocol\/server 2\.6\.0.*2\.4\.0/,
+    );
+    assert.throws(
+        compareStaged({ "node_modules/@modelcontextprotocol/server/node_modules/zod": { version: "4.9.0" } }),
+        /zod 4\.9\.0/,
+    );
+    assert.throws(
+        compareStaged({ "node_modules/@opentelemetry/api": { version: "1.9.0" } }),
+        /@opentelemetry\/api 1\.9\.0.*not in package-lock\.json/,
+    );
+    assert.throws(() => validateStagedVersions({}, ROOT_LOCK, []), /no packages/);
 });
