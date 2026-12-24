@@ -174,6 +174,9 @@ Read(p) ==
                    adminPc, adminOp, adminPr, dispatches, removedBy, mismatched, answer>>
 
 \* "no" is a refusal and a closed question. Both use up the token, and both replies say that nothing was sent.
+\* A store that fails is not modelled (A4), and result.ts drops that failure after a no: the token then stays until it expires.
+\* A client of the 2026 protocol sends the answer in a new request, which loads the credential again. One binding covers both
+\* requests, because each change of a credential in between deletes the row.
 Answer(p) ==
     /\ pc[p] = "asked"
     /\ \E a \in {"yes", "no"} :
