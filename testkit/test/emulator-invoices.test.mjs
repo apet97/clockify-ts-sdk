@@ -262,3 +262,24 @@ test("a charged tax beside a discount or another tax type is not answered, and a
     const response = await local.fetch(path, { method: "PUT", body: JSON.stringify(taxed) }), { taxAmount, amount } = await response.json();
     assert.deepEqual([response.headers.get("X-Clockify-Emulator-Evidence"), taxAmount, amount], ["inferred", 123, 1357]);
 });
+
+test("a tax of 0 percent that an update begins to show is put on the lines as an inferred answer", async () => {
+    const local = createClockifyEmulator({ rateLimit: false }), base = url(local), input = form(local);
+    const { id } = await send(local, 201, "POST", base, input), path = base + "/" + id;
+    await send(local, 200, "POST", path + "/items", { description: "Work", itemType: "Service", quantity: 100, unitPrice: 1000, applyTaxes: "NONE" });
+    const marks = [];
+    // live-open-money.json row 35 shows taxes of 0 percent only on lines that had both taxes already.
+    for (const visibleZeroFields of [["TAX"], ["TAX"], []]) {
+        const response = await local.fetch(path, { method: "PUT", body: JSON.stringify({ ...input, visibleZeroFields }) }), { items: [{ applyTaxes }], taxAmount } = await response.json();
+        marks.push([response.headers.get("X-Clockify-Emulator-Evidence"), applyTaxes, taxAmount]);
+    }
+    assert.deepEqual(marks, [["inferred", "TAX1", 0], [null, "TAX1", 0], [null, "TAX1", 0]]);
+});
+
+test("a seeded invoice shows the taxes that its lines and its amount give", async () => {
+    const id = "1".repeat(24), local = createClockifyEmulator({ rateLimit: false });
+    local.state.invoices.push({ ...form(local), id, workspaceId: local.workspaceId, userId: local.userId, status: "UNSENT", tax: 1000, visibleZeroFields: ["TAX"], amount: 1100,
+        items: [{ description: "Work", quantity: 100, unitPrice: 1000, itemType: "Service", applyTaxes: "TAX1" }] });
+    const { subtotal, taxAmount, discountAmount, amount } = await send(local, 200, "GET", url(local) + "/" + id);
+    assert.deepEqual([subtotal, taxAmount, discountAmount, amount], [1000, 100, 0, 1100]);
+});

@@ -597,12 +597,6 @@ test("a new shared report with a value that no recording has is marked as inferr
     for (const amounts of [["HIDE_AMOUNT"], ["COST"]]) assert.deepEqual(await create({ amountShown: amounts[0], amounts }), [501, null, "body.filter.amounts"]);
 });
 
-test("a new project whose billable value comes from a model decision carries the mark of one", async () => {
-    const create = async (role, decisions, body) => {
-        const twin = createClockifyEmulator({ role, decisions }), reply = await twin.fetch("/workspaces/" + twin.workspaceId + "/projects", { method: "POST", body: JSON.stringify({ name: "zz new", ...body }) });
-        return [reply.status, reply.headers.get("X-Clockify-Emulator"), reply.headers.get("X-Clockify-Emulator-Decision")];
-    };
-    const both = "team_manager+project_manager";
 test("only the update of a project takes includeApproved in a rate, because no recording creates one with it", async () => {
     const twin = createClockifyEmulator({ decisions: "model" }), path = "/workspaces/" + twin.workspaceId + "/projects", [{ id, name }] = twin.state.projects;
     const send = async (method, to, body) => {
@@ -616,6 +610,12 @@ test("only the update of a project takes includeApproved in a rate, because no r
     }
 });
 
+test("a new project whose billable value comes from a model decision carries the mark of one", async () => {
+    const create = async (role, decisions, body) => {
+        const twin = createClockifyEmulator({ role, decisions }), reply = await twin.fetch("/workspaces/" + twin.workspaceId + "/projects", { method: "POST", body: JSON.stringify({ name: "zz new", ...body }) });
+        return [reply.status, reply.headers.get("X-Clockify-Emulator"), reply.headers.get("X-Clockify-Emulator-Decision")];
+    };
+    const both = "team_manager+project_manager";
     assert.deepEqual(await create(both, "recorded"), [501, "unknown", null]);
     for (const body of [{}, { isPublic: false }]) assert.deepEqual(await create(both, "model", body), [201, "synthetic", "model"]);
     // A recording has the default of the other roles.

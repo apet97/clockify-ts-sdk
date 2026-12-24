@@ -188,10 +188,10 @@ const balance = row => (row.amount ?? 0) - (row.paid ?? 0);
 /** The invoice as a read shows it. A seed invoice may leave fields out. */
 function view(row, ctx) {
     const { state, workspace, now } = ctx;
-    const { amount = 0, subtotal = amount, taxAmount = 0, tax2Amount = 0 } = row, client = find(state.clients, row.clientId);
+    const { amount, subtotal, taxAmount, tax2Amount, discountAmount } = amountsOf(row), client = find(state.clients, row.clientId);
     if (roundedTax(row)) ctx.headers["X-Clockify-Emulator-Evidence"] = "inferred";
     return { id: row.id, number: row.number, status: shownStatus(row, now()), issuedDate: row.issuedDate, dueDate: row.dueDate, calculationType: "ITEM_BASED",
-        subtotal, discount: row.discount ?? 0, tax: row.tax ?? 0, tax2: row.tax2 ?? 0, taxType: row.taxType ?? "SIMPLE", discountAmount: subtotal + taxAmount + tax2Amount - amount,
+        subtotal, discount: row.discount ?? 0, tax: row.tax ?? 0, tax2: row.tax2 ?? 0, taxType: row.taxType ?? "SIMPLE", discountAmount,
         taxAmount, tax2Amount, amount, paid: row.paid ?? null, balance: balance(row), currency: row.currency,
         subject: row.subject === undefined ? "" : row.subject, note: row.note === undefined ? "" : row.note, clientId: row.clientId,
         clientName: client?.name ?? row.clientName, clientAddress: client?.address ?? null, userId: row.userId, items: numbered(row),
@@ -238,6 +238,12 @@ const numbered = ({ items }) => (items ?? []).map((line, index) => ({ ...line, o
 function counted(row) {
     const { subtotal, amount } = totals(row);
     return amount === (row.amount ?? 0) && subtotal === (row.subtotal ?? subtotal);
+}
+
+/** The amounts that a read and a delivery show. A seed invoice may have only the last one, and then its lines give the others when they agree with it. */
+export function amountsOf(row) {
+    const { amount = 0, subtotal = amount, taxAmount = 0, tax2Amount = 0 } = { ...(counted(row) && totals(row)), ...row };
+    return { amount, subtotal, taxAmount, tax2Amount, discountAmount: subtotal + taxAmount + tax2Amount - amount };
 }
 
 function recount(row, added = []) {
@@ -808,6 +814,8 @@ export function invoice({ table, verb, params, query, body, page }, ctx) {
         // A tax that the update begins to show goes on every line, also on one with NONE. Later lines keep their own taxes, also after the same update
         // again, and no update takes a tax off a line (live-open-tax-lines.json rows 16 to 20, 27 to 31 and 38 to 42).
         const begun = taxes.filter(([shown]) => visibleZeroFields.includes(shown) && !current.visibleZeroFields?.includes(shown));
+        // Taxes of 0 percent are recorded only on lines that had them already (live-open-money.json row 35).
+        if (next.items?.some(line => begun.some(([, percentage, , part]) => !next[percentage] && !taxed(line, part)))) ctx.headers["X-Clockify-Emulator-Evidence"] = "inferred";
         if (begun.length) next.items = (current.items ?? []).map(line => ({ ...line,
             applyTaxes: taxes.filter(tax => begun.includes(tax) || taxed(line, tax[3])).map(([, , , part]) => part).join("") }));
         append(next, []);
