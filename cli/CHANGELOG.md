@@ -53,6 +53,8 @@ Next release: 1.0.0, released with SDK 1.0.0, because of the breaking changes be
 
 ### Fixed
 
+- `apply` prints no warning about SQLite on Node 22. It stood on stderr before the JSON error, so a script could not parse that. The README and the skill say that the error is the last line, after any warning.
+- The example `daily-timesheet.sh` takes today from the computer's clock. It took the day in UTC, so an evening in America gave an empty timesheet.
 - `reports summary`, `detailed` and `weekly` print the CSV header also for a period without time. The file had 0 bytes, and a program that reads the header stopped.
 - A command other than `reports`, `shared-reports`, `audit-log`, `api`, `operations` and `batch` waits 30 s for an answer, and sends a read at most three times. When the server accepted the connection and never answered, `tags list` and `status` printed nothing for nine minutes.
 - A write that was answered with a 2xx status but without a readable record, as a proxy or a login page answers, has `stage: "dispatched_unknown"`. The command said "The write succeeded." although nothing may have reached Clockify. The recovery of an uncertain and of an applied write is now the same: read the records back first.

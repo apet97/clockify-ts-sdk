@@ -130,7 +130,8 @@ A single-record write in `json` or `ndjson` prints a receipt: `ok`, `action`, `e
 `next`. Top-level fields such as `id` are also there, for simple scripts. A read prints the object or array, with no `ok`.
 
 In `json` and `ndjson`, an error goes to stderr as `{"ok": false, "error": "...", "code": "...", "recovery": "...",
-"retryable": true|false}`:
+"retryable": true|false}`. It is the last line: a warning, such as `WARN ...`, can stand before it.
+Its fields:
 
 - An API failure adds `status` (HTTP) and, when Clockify sent one, `serverCode` (its numeric body code, such as `403`
   with `4030`). Usage errors and local errors have neither.

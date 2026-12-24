@@ -105,7 +105,7 @@ minute. A longer limit stops the batch, and you can send the `skipped` rows late
 | Exit code | Meaning | What to do |
 |---|---|---|
 | 0 | done | Continue. |
-| 1 | runtime or API error | Read `code`, `stage` and `recovery` in the JSON error on stderr. |
+| 1 | runtime or API error | Read `code`, `stage` and `recovery` in the last line of stderr (JSON). |
 | 2 | usage error, nothing changed | Correct the command. `--help` shows examples. |
 | 129, 130, 143 | interrupted by a signal | `batch`, `webhooks recover` and `webhooks listen` printed what they did. After another write, read the record back: it can have applied. |
 
