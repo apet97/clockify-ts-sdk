@@ -351,8 +351,8 @@
       "description": "Print a shell completion script for zsh, bash, or fish."
     },
     {
-      "command": "clk115 help [command]",
-      "description": "Print per-command help."
+      "command": "clk115 help [command...]",
+      "description": "Print the help of a command, as in `clk115 help projects delete`."
     },
     {
       "command": "clk115 --version",

@@ -288,7 +288,7 @@ also for zero rows. `--select` then applies to the NDJSON rows. A complete scan 
 | `clk115 approvals submit-with-type --type TIMESHEET\|EXPENSE --period-start date [--period WEEKLY\|SEMI_MONTHLY\|MONTHLY]` | Submit the current user's approval request with an explicit type. |
 | `clk115 approvals submit-for-user-with-type --user name\|id --type TIMESHEET\|EXPENSE\|TIMESHEET_AND_EXPENSE --period-start date [--period WEEKLY\|SEMI_MONTHLY\|MONTHLY]` | Submit another user's approval request with an explicit type. |
 | `clk115 completion [zsh\|bash\|fish]` | Print a shell completion script for zsh, bash, or fish. |
-| `clk115 help [command]` | Print per-command help. |
+| `clk115 help [command...]` | Print the help of a command, as in `clk115 help projects delete`. |
 | `clk115 --version` | Print CLI version. |
 <!-- END generated:cli-commands -->
 

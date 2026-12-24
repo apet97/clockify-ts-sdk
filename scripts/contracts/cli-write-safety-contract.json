@@ -17,6 +17,7 @@
       "entries list",
       "expenses get",
       "expenses list",
+      "help",
       "invoices list",
       "operations list",
       "operations show",
