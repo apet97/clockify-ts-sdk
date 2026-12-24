@@ -46,7 +46,7 @@ help:
 
 contract-gates: \
 	model-gates generated-edit-check openapi-lint pagination-coverage service-routing-matrix \
-	official-openapi-drift openapi-operations-drift operation-parity-drift helper-operations-drift \
+	official-openapi-drift openapi-operations-drift operation-parity-drift operation-coverage-run helper-operations-drift \
 	generator-comparison \
 	mock-contract testkit-check replay-fixtures cassettes-run fixture-mock-parity \
 	package-contract sdk-public-api examples-contract examples-run snippet-compile \
