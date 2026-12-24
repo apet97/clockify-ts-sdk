@@ -24,9 +24,9 @@ const NAME_WEIGHT = 3;
 
 const STOPWORDS: ReadonlySet<string> = new Set(
     (
-        "a an and any are as at be by can do does for from get give have how i in is it its me my " +
+        "a an and any are as at be by can did do does for from get give have how i in is it its me my " +
         "need new next of on or our out please show some someone tell that the their them this to " +
-        "want what which who whose with would you your"
+        "want we what which who whose with would you your"
     ).split(" "),
 );
 
@@ -75,6 +75,7 @@ const TOOL_SYNONYMS: typeof SYNONYMS = [
     ["set up|bundle", "create_work_package"],
     ["vacation balance|vacation days|have left", "time_off_balance_for_user"],
     ["request a day|request leave", "request_time_off"],
+    ["earn|revenue|did we bill|did we make", "reports_summary"],
 ];
 
 function stemTerm(term: string): string {
