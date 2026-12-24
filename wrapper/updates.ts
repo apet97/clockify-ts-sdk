@@ -1152,7 +1152,7 @@ export function projectEstimateBody(current: unknown, patch: ProjectEstimateBody
         if (patched.has(on) && !patched.has(off) && active(on) && active(off)) body[off] = { ...(body[off] as Json), active: false };
     }
     const held = isRecord(current) ? current.budgetEstimate : undefined, budget = body.budgetEstimate;
-    if (isRecord(held) && held.estimate == null && isRecord(budget) && budget.active === true && budget.type === "MANUAL" && budget.estimate === undefined) {
+    if (isRecord(held) && held.estimate == null && isRecord(budget) && budget.active === true && budget.type === "MANUAL" && budget.estimate == null) {
         throw new UnsafeUpdateError("project", "budgetEstimate.estimate");
     }
     return body;
