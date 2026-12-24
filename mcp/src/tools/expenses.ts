@@ -13,7 +13,7 @@ import type { Context } from "../client.js";
 import { checkedWrite, deleteAfterUpdateError, dispatchedWrite, defineGuardedTool, defineTool, entityId, replacedFields, successResult, unchangedSincePreview, writeReceipt } from "../result.js";
 import { GuidedError } from "../workspace-diagnostics.js";
 
-import { expenseFlagWarnings } from "./billable.js";
+import { newExpenseBillable } from "./billable.js";
 import { pageWithMeta } from "./paging.js";
 import { clarifyResult } from "./resolve-clarify.js";
 import { UnresolvedCurrentUserError, userRefHelpers } from "./user-refs.js";
@@ -222,15 +222,17 @@ export function registerExpensesTools(server: McpServer, ctx: Context): void {
         },
         {
             preview: async (args) => {
+                const work = await expenseWork(ctx, args);
+                const { fields, warnings } = await newExpenseBillable(ctx, args.billable, work);
                 const request: ClockifyApi.ExpenseCreateRequest = defined({
                     ...args,
-                    ...(await expenseWork(ctx, args)),
+                    ...work,
+                    ...fields,
                     date: normaliseExpenseDate(args.date),
                     categoryId: await resolveExpenseCategoryId(ctx, args.categoryId),
                     userId: args.userId ? await resolveUserId(ctx, args.userId) : await currentUserId(ctx),
                     workspaceId: ctx.workspaceId,
                 });
-                const warnings = await expenseFlagWarnings(ctx, args.billable, args.projectId);
                 return { action: "create", entity: "expense", request, ...(warnings.length > 0 && { warnings }) };
             },
             execute: async (preview) => {

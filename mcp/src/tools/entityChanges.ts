@@ -2,7 +2,7 @@ import type { ClockifyApi } from "@apet97/clockify115-sdk/requests";
 import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 
-import { DEFAULT_PAGE_SIZE, zNumberLike, zStringList } from "../arg-shapes.js";
+import { DEFAULT_PAGE_SIZE, FIRST_DAY, LAST_DAY, listBounds, zNumberLike, zStringList } from "../arg-shapes.js";
 import type { Context } from "../client.js";
 import { defineTool, successResult } from "../result.js";
 
@@ -41,8 +41,8 @@ export function registerEntityChangesTools(server: McpServer, ctx: Context): voi
             inputSchema: {
                 changeType: z.enum(["created", "updated", "deleted"]),
                 types: zStringList(z.array(z.enum(ENTITY_CHANGE_TYPES)).min(1)),
-                start: z.string().min(1).optional(),
-                end: z.string().min(1).optional(),
+                start: z.string().min(1).optional().describe(FIRST_DAY),
+                end: z.string().min(1).optional().describe(LAST_DAY),
                 page: zNumberLike(z.number().int().min(1)).optional().describe("1-based page number. Default 1."),
                 limit: zNumberLike(z.number().int().min(1)).optional().describe(`Records per page. Default ${DEFAULT_PAGE_SIZE}, at most 5000. Follow meta.hasMore.`),
             },
@@ -52,8 +52,7 @@ export function registerEntityChangesTools(server: McpServer, ctx: Context): voi
             const common = {
                 workspaceId: ctx.workspaceId,
                 type: args.types,
-                ...(args.start !== undefined ? { start: args.start } : {}),
-                ...(args.end !== undefined ? { end: args.end } : {}),
+                ...await listBounds(ctx, args),
                 page: args.page ?? 1,
                 limit: args.limit ?? DEFAULT_PAGE_SIZE,
             };

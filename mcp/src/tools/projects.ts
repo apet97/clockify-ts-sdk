@@ -5,7 +5,7 @@ import { projectEstimateBody, projectMembershipsBody, projectUpdate } from "@ape
 import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 
-import { DEFAULT_PAGE_SIZE, rateInput, ratePreview, rateStart, zNumberLike, zPageSize } from "../arg-shapes.js";
+import { DEFAULT_PAGE_SIZE, rateInput, ratePreview, zNumberLike, zPageSize } from "../arg-shapes.js";
 import type { Context } from "../client.js";
 import { checkedWrite, dispatchedWrite, deleteAfterUpdateError, defineGuardedTool, defineTool, entityId, InvalidToolArguments, replacedFields, replacingWrite, successResult, unchangedSincePreview, writeReceipt } from "../result.js";
 import { workspacePlan } from "../workspace-diagnostics.js";
@@ -18,17 +18,11 @@ import { resolveClientId, resolveProjectId } from "./workflows/resolve.js";
 const PROJECT_NAME_SCHEMA = z.string().min(2).max(250);
 const PROJECT_COLOR_SCHEMA = z.string().regex(/^#[0-9A-Fa-f]{6}$/);
 const PROJECT_NOTE_SCHEMA = z.string().max(16_384);
-const PROJECT_MEMBERSHIP_RATE_SCHEMA = z
-    .object({
-        amount: zNumberLike(z.number().int()).describe("Integer minor-unit rate amount."),
-        since: z.string().min(1).optional().describe("Effective-from date or timestamp."),
-    })
-    .strict();
 const PROJECT_MEMBERSHIP_SCHEMA = z
-    .object({
-        userId: z.string().min(1).describe("Workspace user ID, exact name, or `me`."),
-        hourlyRate: PROJECT_MEMBERSHIP_RATE_SCHEMA.optional(),
-        costRate: PROJECT_MEMBERSHIP_RATE_SCHEMA.optional(),
+    .object({ userId: z.string().min(1).describe("Workspace user ID, exact name, or `me`.") }, {
+        error: ({ code, keys }) => code === "unrecognized_keys" && keys.some((key) => key === "hourlyRate" || key === "costRate")
+            ? `${keys.join(", ")}: this tool sets no rate. Set it with clockify_projects_set_member_rate after the update`
+            : undefined,
     })
     .strict();
 const PROJECT_MEMBERSHIP_GROUPS_SCHEMA = z
@@ -213,7 +207,7 @@ export function registerProjectsTools(server: McpServer, ctx: Context): void {
         {
             title: "Update project memberships",
             description:
-                "Replace project memberships with verified users and groups. Omitted users and groups lose access, so send the present members too. The preview names who is removed. Use integer minor units for rates.",
+                "Replace project memberships with verified users and groups. Omitted users and groups lose access, so send the present members too. The preview names who is removed. Stored rates stay; clockify_projects_set_member_rate sets one.",
             inputSchema: {
                 projectId: z.string().min(1),
                 memberships: z.array(PROJECT_MEMBERSHIP_SCHEMA).min(1),
@@ -229,8 +223,6 @@ export function registerProjectsTools(server: McpServer, ctx: Context): void {
                 const listGroupsOnce = () => (listedGroups ??= listGroups());
                 const currentUserId = await meUserId(args.memberships.map((membership) => membership.userId));
                 const seenUserIds = new Set<string>();
-                const started = async (rate: { amount: number; since?: string | undefined } | undefined) =>
-                    rate && { amount: rate.amount, ...(rate.since ? { since: await rateStart(ctx, rate.since) } : {}) };
                 const resolvedMemberships: ClockifyApi.UserIdWithRatesRequest[] = [];
                 for (const [index, membership] of args.memberships.entries()) {
                     const user = await resolveUserRef(
@@ -260,12 +252,7 @@ export function registerProjectsTools(server: McpServer, ctx: Context): void {
                         );
                     }
                     seenUserIds.add(user.userId);
-                    resolvedMemberships.push(defined({
-                        ...membership,
-                        userId: user.userId,
-                        hourlyRate: await started(membership.hourlyRate),
-                        costRate: await started(membership.costRate),
-                    }));
+                    resolvedMemberships.push({ userId: user.userId });
                 }
 
                 let resolvedUserGroups: ClockifyApi.ProjectsUserGroupIdsSchema | undefined;

@@ -475,6 +475,22 @@ function hasField(entry: ClockifyApi.TimeEntry, field: RequiredField): boolean {
     return Boolean(str(entry.description));
 }
 
+const ISSUE_DESCRIPTION_CHARS = 80;
+
+interface IssueEntry { entry_id: string; start: string; local_start?: string; description?: string }
+
+/** What tells a person which entry an issue is about. Clockify's local time has no offset, so it does not replace the start. */
+function issueEntry(entry: ClockifyApi.TimeEntry): IssueEntry {
+    const text = Array.from(str(entry.description).replace(/\s+/g, " "));
+    const { start, zonedStart } = entry.timeInterval;
+    return {
+        entry_id: idOf(entry),
+        start,
+        ...(zonedStart && { local_start: zonedStart }),
+        ...(text.length > 0 && { description: text.length > ISSUE_DESCRIPTION_CHARS ? `${text.slice(0, ISSUE_DESCRIPTION_CHARS - 1).join("")}…` : text.join("") }),
+    };
+}
+
 export function summarizeEntries(
     entries: ClockifyApi.TimeEntry[],
     args: AnyRecord,
@@ -482,7 +498,7 @@ export function summarizeEntries(
     skipsIssue: (entryId: string, code: string) => boolean = () => false,
 ) {
     const sorted = [...entries].sort((a, b) => startMs(a) - startMs(b) || (idOf(a) < idOf(b) ? -1 : idOf(a) > idOf(b) ? 1 : 0));
-    const issues: Array<{ code: string; entry_id?: string }> = [];
+    const issues: Array<{ code: string } & IssueEntry> = [];
     let totalSeconds = 0;
     const included = { breakSecondsIncluded: 0, runningSecondsIncluded: 0 };
     for (const entry of sorted) {
@@ -502,7 +518,8 @@ export function summarizeEntries(
             missing_tag: required.includes("tag") && !entry.tagIds?.length,
             running_entry: !endValue,
         };
-        for (const code of ISSUE_CODES) if (lacks[code] && !skipsIssue(idOf(entry), code)) issues.push({ code, entry_id: idOf(entry) });
+        const shown = issueEntry(entry);
+        for (const code of ISSUE_CODES) if (lacks[code] && !skipsIssue(shown.entry_id, code)) issues.push({ code, ...shown });
     }
     const maxRows = typeof args.max_rows === "number" && args.max_rows >= 0 ? args.max_rows : DEFAULT_ISSUE_ROWS;
     const returnedIssues = issues.slice(0, maxRows);
@@ -512,13 +529,14 @@ export function summarizeEntries(
         const needs = running ? required.filter((field) => entry && !hasField(entry, field)) : [FIX_INPUT[issue.code]!];
         return {
             tool: running ? "clockify_stop_work" : "clockify_fix_entry",
-            ...(!running && issue.entry_id ? { args: { entry_id: issue.entry_id } } : {}),
+            ...(!running && { args: { entry_id: issue.entry_id } }),
             ...(needs.length > 0 && { needs }),
-            reason: issue.entry_id
-                ? `Resolve ${issue.code} on entry ${issue.entry_id}.`
-                : `Resolve ${issue.code}.`,
+            reason: `Resolve ${issue.code} on entry ${issue.entry_id}.`,
         };
     });
+    // The entries of the returned issues come first, then the others up to max_rows.
+    const withIssue = new Set(returnedIssues.map((issue) => issue.entry_id));
+    const shownEntries = new Set([...sorted.filter((entry) => withIssue.has(idOf(entry))), ...sorted.filter((entry) => !withIssue.has(idOf(entry)))].slice(0, maxRows));
     const resumeAt = returnedIssues.length;
     const resume = resumeAt > 0 ? issues[resumeAt] : undefined;
     const resumeIndex = resume ? sorted.findIndex((item) => idOf(item) === resume.entry_id) : -1;
@@ -539,7 +557,7 @@ export function summarizeEntries(
         },
         issues: returnedIssues,
         suggestedActions,
-        entries: args.include_entries ? sorted.slice(0, maxRows) : undefined,
+        entries: args.include_entries ? sorted.filter((entry) => shownEntries.has(entry)) : undefined,
     };
 }
 

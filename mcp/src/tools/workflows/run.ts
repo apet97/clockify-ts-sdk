@@ -17,6 +17,8 @@ const CODES_WITH_THEIR_OWN_STEP: ReadonlySet<ClockifyErrorCode> = new Set([
     "manual_time_tracking_disabled",
     "feature_unavailable",
     "active_resource_delete_blocked",
+    "rate_limited",
+    "rate_limited_retry_after",
 ]);
 
 export async function runWorkflow<T>(

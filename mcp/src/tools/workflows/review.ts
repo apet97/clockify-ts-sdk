@@ -100,9 +100,8 @@ export async function reviewPeriod(ctx: Context, action: string, given: AnyRecor
                 : "Clockify answered an incomplete page. Totals and issues can miss entries. Run the review again.",
         });
     }
-    const { issueCounts, remaining, ...summary } = summarizeEntries(entries, args, access?.requiredFields, cursor.skipsIssue);
-    const review = { ...summary, suggestedActions: offeredActions(summary.suggestedActions) };
-    const next: NextAction[] = [...review.suggestedActions];
+    const { issueCounts, remaining, suggestedActions, ...review } = summarizeEntries(entries, args, access?.requiredFields, cursor.skipsIssue);
+    const next: NextAction[] = offeredActions(suggestedActions);
     if (issueCounts.returnedIssues < issueCounts.totalIssues) {
         const from = remaining.start ?? (typeof resume === "string" && resume !== cursor.start ? resume : window.start);
         const start = action === "clockify_review_week" && from !== reviewed.start ? `${from}~${reviewed.start}` : from;

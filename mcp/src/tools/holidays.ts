@@ -6,7 +6,7 @@ import { holidayUpdate, type HolidayPatch } from "@apet97/clockify115-sdk/update
 import type { McpServer } from "@modelcontextprotocol/server";
 import { z } from "zod";
 
-import { zStringList } from "../arg-shapes.js";
+import { dayAsInstant, FIRST_DAY, LAST_DAY, zStringList } from "../arg-shapes.js";
 import type { Context } from "../client.js";
 import { canonicalJson } from "../orchestration/confirmation.js";
 import {
@@ -65,8 +65,8 @@ export function registerHolidaysTools(server: McpServer, ctx: Context): void {
             description: "List holidays applying to a user within a date range.",
             inputSchema: {
                 userId: z.string().min(1),
-                start: z.string().min(1),
-                end: z.string().min(1),
+                start: z.string().min(1).describe(FIRST_DAY),
+                end: z.string().min(1).describe(LAST_DAY),
             },
         },
         async (args) => {
@@ -86,8 +86,9 @@ export function registerHolidaysTools(server: McpServer, ctx: Context): void {
             const items: unknown[] = await ctx.client.holidays.listInPeriod({
                 workspaceId: ctx.workspaceId,
                 "assigned-to": assignedTo,
-                start: args.start,
-                end: args.end,
+                // Clockify reads both as days in the caller's time zone.
+                start: await dayAsInstant(ctx, "start", args.start),
+                end: await dayAsInstant(ctx, "end", args.end),
             });
             return successResult("clockify_holidays_list_in_period", items, {
                 workspaceId: ctx.workspaceId,

@@ -196,9 +196,10 @@ describe("the skills", () => {
         const admin = read("cli/plugin/skills/clockify-mcp/references/admin.md").split("\n");
         const line = admin.find((text) => text.includes("take major units")) ?? "";
         expect([...line.slice(0, line.indexOf("take major units")).matchAll(/`(clockify_\w+)`/g)].map(([, name]) => name).sort()).toEqual(major.sort());
-        const membership = listedProperties("clockify_projects_memberships_update").memberships as { items: { properties: { hourlyRate: { properties: { amount: { description: string } } } } } };
-        expect(membership.items.properties.hourlyRate.properties.amount.description).toMatch(/minor-unit/);
-        expect(line).toMatch(/`clockify_projects_memberships_update` and rates read back are integer minor units/);
+        expect(line).toMatch(/[Rr]ates read back are integer minor units/);
+        const membership = listedProperties("clockify_projects_memberships_update").memberships as { items: { properties: object } };
+        expect(Object.keys(membership.items.properties)).toEqual(["userId"]);
+        expect(line).toContain("`clockify_projects_memberships_update` sets no rate");
         expect(read("cli/plugin/skills/clockify-mcp/SKILL.md")).toContain("Expenses and the set-rate tools take major units.");
     });
 

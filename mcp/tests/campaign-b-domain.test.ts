@@ -163,7 +163,7 @@ it("MCP-38 uses a supplied holiday user ID even when self lookup is unavailable"
     const self = vi.fn().mockRejectedValue(Error("identity unavailable"));
     const listInPeriod = vi.fn().mockResolvedValue([]);
     const app = await session({ workspaceId, client: { users: { getCurrentUser: self }, holidays: { listInPeriod } } as unknown as Context["client"] });
-    expect(await app.call("clockify_holidays_list_in_period", { userId, start: "2026-01-01", end: "2026-01-07" })).toMatchObject({ ok: true });
+    expect(await app.call("clockify_holidays_list_in_period", { userId, start: "2026-01-01T00:00:00Z", end: "2026-01-07T23:59:59Z" })).toMatchObject({ ok: true });
     expect(self).not.toHaveBeenCalled();
     expect(listInPeriod).toHaveBeenCalledWith(expect.objectContaining({ "assigned-to": userId }));
 });
@@ -270,7 +270,7 @@ const anonymous = () => wire(async (input, init) => {
     return Response.json(pathname.endsWith("/users") ? [{ id: userId, name: "Member" }] : [], { headers: { "Last-Page": "true" } });
 });
 it.each([
-    ["clockify_holidays_list_in_period", { start: "2026-01-01", end: "2026-01-31" }],
+    ["clockify_holidays_list_in_period", { start: "2026-01-01T00:00:00Z", end: "2026-01-31T23:59:59Z" }],
     ["clockify_time_off_balance_for_user", {}],
     ["clockify_time_off_balance_assignments_list", { policyId: id() }],
 ])("%s needs the current user only for \"me\"", async (name, args) => {

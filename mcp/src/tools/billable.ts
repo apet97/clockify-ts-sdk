@@ -24,11 +24,27 @@ const BILLABLE_KEPT = {
 };
 
 /**
- * Said before the write, because the answer to a member does not show the flag of the expense
- * (live-settings-billable-expense.json rows 13 to 20).
+ * The billable flag of a new expense: the one asked for, else that of its project and task. Clockify saves an expense that names none as
+ * not billable, and an invoice import takes billable expenses only. The warnings come before the write, because the answer to a member
+ * does not show the flag of the expense (live-settings-billable-expense.json rows 13 to 20).
  */
-export async function expenseFlagWarnings(ctx: Context, billable: boolean | undefined, projectId: string | undefined): Promise<Warning[]> {
-    if (billable === undefined || !projectId || await mayChangeBillable(ctx)) return [];
+export async function newExpenseBillable(
+    ctx: Context, asked: boolean | undefined, work: { projectId?: string | undefined; taskId?: string | undefined },
+): Promise<{ fields: { billable?: boolean }; warnings: Warning[] }> {
+    const { projectId, taskId } = work;
+    if (asked !== undefined) return { fields: { billable: asked }, warnings: projectId ? await expenseFlagWarnings(ctx, asked, projectId) : [] };
+    const billable = projectId ? await isBillableWork(ctx.client, { workspaceId: ctx.workspaceId, projectId, taskId }) : false;
+    return {
+        fields: billable ? { billable } : {},
+        warnings: billable === undefined ? [{
+            code: "billable_unknown",
+            message: "The project or its task could not be read, so it is not known whether this expense is billable. Clockify saves an expense without the flag as not billable, and no invoice import takes such an expense. If the project is billable, pass billable: true.",
+        }] : [],
+    };
+}
+
+async function expenseFlagWarnings(ctx: Context, billable: boolean, projectId: string): Promise<Warning[]> {
+    if (await mayChangeBillable(ctx)) return [];
     if (await isBillableWork(ctx.client, { workspaceId: ctx.workspaceId, projectId }) === billable) return [];
     return [{
         code: "value_not_kept",

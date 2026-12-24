@@ -260,7 +260,7 @@ describe("the start of a rate", () => {
         ["Asia/Tokyo", "2026-12-01", "2026-11-30T15:00:00Z"],
         ["Asia/Tokyo", "2026-12-01T00:00:00Z", "2026-12-01T00:00:00Z"],
     ])("in %s, since %s is sent as %s", async (timeZone, since, instant) => {
-        const { twin, client, workspaceId, call, write, sent } = await session({ timeZone });
+        const { twin, client, workspaceId, write, sent } = await session({ timeZone });
         const projectId = (await client.projects.create({ workspaceId, name: "Rated work", billable: true })).id!;
         const taskId = (await client.tasks.create({ workspaceId, projectId, body: { name: "Design" } })).id!;
         const { userId } = twin, rate = { rateKind: "HOURLY", amount: 80, since };
@@ -273,8 +273,6 @@ describe("the start of a rate", () => {
         expect(await bodies("clockify_users_set_member_rate", { userId, ...rate })).toEqual([{ amount: 8000, since: instant }]);
         expect(await bodies("clockify_projects_set_member_rate", { projectId, userId, ...rate })).toEqual([{ amount: 8000, since: instant }]);
         expect(await bodies("clockify_tasks_set_rate", { projectId, taskId, ...rate })).toEqual([{ amount: 8000, since: instant }]);
-        const members = await call("clockify_projects_memberships_update", { projectId, memberships: [{ userId, hourlyRate: { amount: 9000, since } }], dry_run: true });
-        expect(members.text).toContain(`"hourlyRate":{"amount":9000,"since":"${instant}"}`);
     });
 });
 

@@ -2337,11 +2337,9 @@ describe("P0 correctness — pagination + validation", () => {
         const env = parse(res);
         const data = env.data as {
             issues: unknown[];
-            suggestedActions: unknown[];
             totals: { entries: number };
         };
         expect(data.issues).toEqual([]);
-        expect(data.suggestedActions).toEqual([]);
         expect(data.totals.entries).toBe(20);
         expect((env.next as Array<Record<string, unknown>>).map((n) => n.tool)).toEqual([
             "clockify_review_day",
