@@ -112,9 +112,15 @@ export const image = (request: Request) => request.blob().then((file) => client.
 export const stream = (request: Request) => client.files.uploadImage({ file: request.body });
 `);
     fs.writeFileSync(path.join(project, "older.cts"), `
+import { createClockifyClient } from "@apet97/clockify115-sdk";
+import type { Project } from "@apet97/clockify115-sdk/api";
 import { projectId } from "@apet97/clockify115-sdk/domain";
-import { iterAll } from "@apet97/clockify115-sdk/iter";
-export = { projectId, iterAll };
+import operations from "@apet97/clockify115-sdk/helper-operations.json";
+import { findSharedReport } from "@apet97/clockify115-sdk/lookup";
+// The root and a subpath must share one declaration of the client: two copies of a class with a protected member are not assignable.
+const client = createClockifyClient({ apiKey: "offline" });
+const name = (project: Project): string => project.name;
+export = { projectId, operations, name, report: (id: string) => findSharedReport(client, { workspaceId: id, sharedReportId: id }) };
 `);
     const tsc = (name, compilerOptions, file) => {
         fs.writeFileSync(path.join(project, name), JSON.stringify({ files: [file],
@@ -122,7 +128,7 @@ export = { projectId, iterAll };
         run(process.execPath, [path.join(root, "node_modules", "typescript", "bin", "tsc"), "-p", name], { cwd: project });
     };
     tsc("tsconfig.library.json", { module: "NodeNext", declaration: true, emitDeclarationOnly: true, outDir: "types" }, "library.ts");
-    tsc("tsconfig.older.json", { module: "CommonJS", moduleResolution: "node10", noEmit: true }, "older.cts");
+    tsc("tsconfig.older.json", { module: "CommonJS", moduleResolution: "node10", resolveJsonModule: true, esModuleInterop: true, noEmit: true }, "older.cts");
     console.log("types ok: declarations of a library, uploads without @types/node and node10 resolution");
 }
 

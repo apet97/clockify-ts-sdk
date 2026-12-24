@@ -28,8 +28,12 @@
   "sideEffects": false,
   "typesVersions": {
     "*": {
+      "api": [
+        "./dist/esm/src/api/index.d.ts"
+      ],
       "*": [
-        "./dist/cjs/*",
+        "./dist/esm/*",
+        "./dist/*",
         "*"
       ]
     }
