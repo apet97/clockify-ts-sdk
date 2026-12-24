@@ -245,7 +245,8 @@ GCatch(cause) ==
 \* admitWrite: the client's write policy judges a write once, after the checks of the call and before its first
 \* attempt. It sends only reads. beforeFirstAttempt puts NOT_SENT on its refusal, on a failed check of the call and on
 \* the error of a supplier, so each is classified as a request that was blocked before the send. The caller's abort
-\* reason gets no mark.
+\* reason gets no mark. The mark does not count on an AbortError or a TimeoutError of a policy or a supplier, such as a
+\* token request with a timeout of its own: that call settles as "abort", although the caller did not abort it.
 PolicyRefuses == method \in Writes /\ ~Standalone /\ gAttempt = 0
 
 GStart ==
@@ -254,7 +255,8 @@ GStart ==
          THEN /\ GSettle("abort", "none", "none") /\ UNCHANGED cvars
        ELSE IF PassthroughRejectsFollow \/ HostRejected \/ body = "disturbed"
          THEN /\ GSettle(IF REVERT_CheckNotMarked THEN "typeError" ELSE "blocked", "none", "none") /\ UNCHANGED cvars
-       ELSE \/ /\ PolicyRefuses /\ GSettle("blocked", "none", "none") /\ UNCHANGED cvars
+       ELSE \/ /\ PolicyRefuses /\ UNCHANGED cvars
+               /\ \E outcome \in {"blocked", "abort"} : GSettle(outcome, "none", "none")
             \/ /\ gpc' = "wait"
                /\ cpc' = [cpc EXCEPT ![gAttempt] = "hook"]
                /\ cAttempt' = [cAttempt EXCEPT ![gAttempt] = 0]
