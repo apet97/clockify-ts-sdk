@@ -16,6 +16,7 @@ import { registerClientsCommand } from "./commands/clients.js";
 import { registerDoctorCommand } from "./commands/doctor.js";
 import { registerEntriesCommand } from "./commands/entries.js";
 import { registerExpensesCommand } from "./commands/expenses.js";
+import { refuseUnknownHelp, registerHelpCommand } from "./commands/help.js";
 import { registerInvoicesCommand } from "./commands/invoices.js";
 import { leafCommand } from "./commands/leaf-command.js";
 import { registerLogCommand } from "./commands/log.js";
@@ -131,20 +132,7 @@ export function buildProgram(services: Services = defaultServices): Command {
             else console.log(script);
         });
 
-    // The help command that commander adds reads one word, so it printed the help of the group for `help projects delete`.
-    leafCommand(program, "help", "read")
-        .argument("[command...]", "The command, such as `projects delete`.")
-        .description("Print the help of a command.")
-        .addHelpText("after", "\nExamples:\n  $ clk115 help projects delete\n")
-        .action((words: string[]) => {
-            let shown: Command = program;
-            for (const word of words) {
-                const next = shown.commands.find((item) => item.name() === word);
-                if (next === undefined) shown.error(`error: unknown command '${word}'`, { code: "commander.unknownCommand" });
-                shown = next;
-            }
-            shown.outputHelp();
-        });
+    registerHelpCommand(program, services);
 
     return program;
 }
@@ -160,12 +148,7 @@ export async function main(argv: string[], services: Services = defaultServices)
                 active = cmd;
             },
         });
-        // For `projects help nope` commander prints the help of the group as an error and does not name the word.
-        cmd.addHelpText("before", ({ error }) => {
-            const [first, word] = cmd.args;
-            if (error && first === "help" && word) cmd.error(`error: unknown command '${word}'`, { code: "commander.unknownCommand" });
-            return "";
-        });
+        refuseUnknownHelp(cmd);
         for (const sub of cmd.commands) prepare(sub);
     };
     prepare(program);
