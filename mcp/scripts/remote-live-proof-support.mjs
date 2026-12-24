@@ -14,7 +14,7 @@ const ID_PATTERN = /^[0-9a-fA-F]{24}$/u;
 const TOOL_CALL_TIMEOUT_MS = 45_000;
 
 export const POSTGRES_IMAGE =
-    "postgres:17.11-bookworm@sha256:665dc7b37ac52a17e298511414c21d23ffa4e6a6ef6225b3e5d59c7afb35e994";
+    "postgres:17.12-bookworm@sha256:b05ed042e6779f57c6a9b67eb475035c254a7ac8b6dfb1280491aa5bd83da3b8";
 
 export async function loadCandidate(directory) {
     const validatorPath = join(directory, "report-model-validator.mjs");

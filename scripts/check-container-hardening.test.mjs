@@ -70,7 +70,7 @@ test("compose: no-new-privileges:false is red", () => {
 });
 
 test("compose: an unpinned postgres default is red", () => {
-    const mutated = mutate(compose, /postgres:17\.11-bookworm@sha256:[0-9a-f]{64}/, "postgres:17.11-bookworm");
+    const mutated = mutate(compose, /postgres:17\.12-bookworm@sha256:[0-9a-f]{64}/, "postgres:17.12-bookworm");
     assert.match(checkCompose(mutated).failures.join("\n"), /postgres image default must be a digest-pinned/);
 });
 

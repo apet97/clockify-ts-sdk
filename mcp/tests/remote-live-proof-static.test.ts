@@ -117,7 +117,7 @@ describe("remote live proof harness", () => {
     it("uses only the governed digest-pinned PostgreSQL image", async () => {
         const source = await readFile(sourceUrl, "utf8");
         const supportSource = await readFile(supportSourceUrl, "utf8");
-        expect(supportSource).toContain("postgres:17.11-bookworm@sha256:");
+        expect(supportSource).toContain("postgres:17.12-bookworm@sha256:");
         expect(supportSource).toContain('"manifest", "inspect", POSTGRES_IMAGE');
         expect(source).toContain('"volume", "rm", "--force", volumeName');
         expect(source).toContain('"rm", "--force", "--volumes", containerName');

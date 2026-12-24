@@ -24,7 +24,7 @@ const CLEANUP_CHECKS = 5;
 const CLEANUP_POLL_MS = 200;
 
 const POSTGRES_IMAGE =
-    "postgres:17.11-bookworm@sha256:665dc7b37ac52a17e298511414c21d23ffa4e6a6ef6225b3e5d59c7afb35e994";
+    "postgres:17.12-bookworm@sha256:b05ed042e6779f57c6a9b67eb475035c254a7ac8b6dfb1280491aa5bd83da3b8";
 const ISSUER = "https://issuer.proof.invalid/";
 const RESOURCE = new URL("https://mcp.proof.invalid/mcp");
 const PROOF_WORKSPACE_ID = "00000000000000000000c115";
@@ -183,7 +183,7 @@ try {
     assertNotInterrupted();
     proofReceipt = {
         ok: true,
-        postgres: "17.11-bookworm",
+        postgres: "17.12-bookworm",
         migrations: "checksum-verified",
         authentication: ["jwt", "opaque"],
         remoteTools: { clockify_status: ["jwt", "opaque"] },

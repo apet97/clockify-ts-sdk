@@ -389,7 +389,7 @@ export async function main(env = process.env) {
             reports,
             demo: { idempotent: true, entries: 1 },
             confirmation: "cross-token-stateless",
-            postgres: "17.11-bookworm",
+            postgres: "17.12-bookworm",
         };
     } catch (error) {
         proofFailure = error;

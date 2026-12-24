@@ -35,12 +35,12 @@ const STARTUP_POLL_MS = 20;
 
 const POSTGRES_IMAGE = requireDigestImageReference(
     process.env.CLOCKIFY_MCP_POSTGRES_IMAGE ??
-        "postgres:17.11-bookworm@sha256:665dc7b37ac52a17e298511414c21d23ffa4e6a6ef6225b3e5d59c7afb35e994",
+        "postgres:17.12-bookworm@sha256:b05ed042e6779f57c6a9b67eb475035c254a7ac8b6dfb1280491aa5bd83da3b8",
     "CLOCKIFY_MCP_POSTGRES_IMAGE",
 );
 const NODE_IMAGE = requireDigestImageReference(
     process.env.CLOCKIFY_MCP_NODE_IMAGE ??
-        "node:22.23.1-bookworm-slim@sha256:6c74791e557ce11fc957704f6d4fe134a7bc8d6f5ca4403205b2966bd488f6b3",
+        "node:24.24.0-bookworm-slim@sha256:57701ab7c5e907b8a28c043c4ae5dad66156fc2016bc05602f07d688cf2c0202",
     "CLOCKIFY_MCP_NODE_IMAGE",
 );
 const PUBLIC_URL = new URL("https://mcp.proof.invalid/mcp");
