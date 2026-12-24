@@ -520,11 +520,11 @@ describe("recovering uncertain writes in the twin", () => {
     });
 
     // Worker A finds its lost write not applied and marks it failed. Before A reserves it again, worker C reserves it and sends it.
-    it.each<[string, boolean, (tagId: string) => WorkspaceChange, boolean]>([true, false].flatMap((recoverPending) => [
-        ["an update that has not arrived", false, renameTag, recoverPending],
-        ["an update that Clockify has applied", true, renameTag, recoverPending],
-        ["a create that Clockify has applied", true, createTag, recoverPending],
-    ]))("leaves the live reservation of another worker alone in the second round: %s (recoverPending: %4$s)", async (_name, arrived, make, recoverPending) => {
+    it.each<[string, boolean, boolean, (tagId: string) => WorkspaceChange]>([true, false].flatMap((recoverPending) => [
+        ["an update that has not arrived", recoverPending, false, renameTag],
+        ["an update that Clockify has applied", recoverPending, true, renameTag],
+        ["a create that Clockify has applied", recoverPending, true, createTag],
+    ]))("leaves the live reservation of another worker alone in the second round: %s (recoverPending: %s)", async (_name, recoverPending, arrived, make) => {
         const local = createClockifyEmulator({ rateLimit: false });
         const worker = (write: typeof globalThis.fetch) => createClockifyClient({
             apiKey: "offline", retryPolicy: false, fetch: (input, init) => {
