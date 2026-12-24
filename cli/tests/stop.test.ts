@@ -126,5 +126,11 @@ describe("stop command", () => {
         await makeProgram(client).parseAsync(["node", "clk115", "--json", "stop", "--description", "copy"]);
         const receipt = JSON.parse(logSpy.mock.calls[0]?.[0] as string) as { warnings: string[] };
         expect(receipt.warnings).toEqual([expect.stringContaining("t-old")]);
+        // The tag is gone too when Clockify then refuses the stop.
+        const errSpy = vi.spyOn(console, "error").mockImplementation(() => undefined);
+        client.timeEntries.updateForUser = (() => Promise.reject(new ClockifyApiError({ statusCode: 403, body: { message: "Access Denied", code: 501 } }))) as never;
+        await expect(makeProgram(client).parseAsync(["node", "clk115", "--json", "stop", "--description", "copy"])).rejects.toThrow();
+        expect(String(errSpy.mock.calls)).toContain("t-old");
+        errSpy.mockRestore();
     });
 });
