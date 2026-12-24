@@ -114,6 +114,18 @@ test("each answer to a create declares the ID that it always holds", () => {
     }
 });
 
+test("a viewer of a shared report is an ID in the answer to a write, and an ID with a name in the list", () => {
+    const viewers = reports => reports.flatMap(report => [...report.visibleToUsers ?? [], ...report.visibleToUserGroups ?? []]);
+    const written = viewers(replies("postWorkspacesWorkspaceIdSharedReports", "putWorkspacesWorkspaceIdSharedReportsSharedReportId"));
+    const listed = viewers(replies("getWorkspacesWorkspaceIdSharedReports").flatMap(reply => reply.reports ?? []));
+    assert.ok(written.length > 3 && written.every(viewer => typeof viewer === "string"), "written: " + written.length);
+    assert.ok(listed.length > 3 && listed.every(viewer => typeof viewer.id === "string" && typeof viewer.name === "string"), "listed: " + listed.length);
+    for (const name of ["visibleToUsers", "visibleToUserGroups"]) {
+        assert.equal(schemas.SharedReport.properties[name].items.type, "string", name);
+        assert.deepEqual(schemas.SharedReportListItem.properties[name].items.required, ["id", "name"], name);
+    }
+});
+
 test("the role of a listed user takes the values that the recordings show", () => {
     const role = deref(schemas.UserDtoV1.properties.roles.items);
     const recorded = new Set(rows().filter(row => row.operationId === "findWorkspaceUsers" && Array.isArray(row.response))

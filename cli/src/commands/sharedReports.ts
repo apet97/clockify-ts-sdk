@@ -205,7 +205,7 @@ export const registerSharedReportsCommand: Registrar = (program, services) => {
             });
             const { client, workspaceId, output } = await resolveContext(this, services);
             const target = { workspaceId, sharedReportId: id };
-            const read = async (): Promise<ClockifyApi.SharedReport> => {
+            const read = async (): Promise<ClockifyApi.SharedReportListItem> => {
                 const report = await findSharedReport(client, target);
                 if (report === undefined) throw new LookupError("not_found", `Shared report ${id} was not found.`);
                 return report;

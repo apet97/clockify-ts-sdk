@@ -63815,17 +63815,17 @@
       "type": "string"
      },
      "visibleToUserGroups": {
+      "description": "IDs of the user groups that see a private report. The list of shared reports gives the names too.",
       "items": {
-       "additionalProperties": true,
-       "type": "object"
+       "type": "string"
       },
       "nullable": true,
       "type": "array"
      },
      "visibleToUsers": {
+      "description": "IDs of the users that see a private report. The list of shared reports gives the names too.",
       "items": {
-       "additionalProperties": true,
-       "type": "object"
+       "type": "string"
       },
       "nullable": true,
       "type": "array"
@@ -64283,11 +64283,100 @@
      },
      "reports": {
       "items": {
-       "$ref": "#/components/schemas/SharedReport"
+       "$ref": "#/components/schemas/SharedReportListItem"
       },
       "type": "array"
      }
     },
+    "type": "object"
+   }
+  },
+  {
+   "op": "add",
+   "path": "/components/schemas/SharedReportListItem",
+   "value": {
+    "description": "A shared report in the list. A viewer has an ID and a name here, and only an ID in the answer to a create or an update.",
+    "properties": {
+     "filter": {
+      "$ref": "#/components/schemas/SharedReportStoredFilter"
+     },
+     "fixedDate": {
+      "nullable": true,
+      "type": "boolean"
+     },
+     "id": {
+      "type": "string"
+     },
+     "isPublic": {
+      "type": "boolean"
+     },
+     "link": {
+      "nullable": true,
+      "type": "string"
+     },
+     "name": {
+      "nullable": true,
+      "type": "string"
+     },
+     "reportAuthor": {
+      "nullable": true,
+      "type": "string"
+     },
+     "type": {
+      "$ref": "#/components/schemas/SharedReportCreate/properties/type"
+     },
+     "userId": {
+      "nullable": true,
+      "type": "string"
+     },
+     "visibleToUserGroups": {
+      "description": "The user groups that see a private report.",
+      "items": {
+       "properties": {
+        "id": {
+         "type": "string"
+        },
+        "name": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "id",
+        "name"
+       ],
+       "type": "object"
+      },
+      "nullable": true,
+      "type": "array"
+     },
+     "visibleToUsers": {
+      "description": "The users that see a private report.",
+      "items": {
+       "properties": {
+        "id": {
+         "type": "string"
+        },
+        "name": {
+         "type": "string"
+        }
+       },
+       "required": [
+        "id",
+        "name"
+       ],
+       "type": "object"
+      },
+      "nullable": true,
+      "type": "array"
+     },
+     "workspaceId": {
+      "nullable": true,
+      "type": "string"
+     }
+    },
+    "required": [
+     "id"
+    ],
     "type": "object"
    }
   },
@@ -78179,6 +78268,7 @@
     "SharedReportFilter",
     "SharedReportGroupRow",
     "SharedReportListEnvelope",
+    "SharedReportListItem",
     "SharedReportTotals",
     "SortOrder",
     "StatusFilter",

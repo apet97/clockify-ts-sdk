@@ -1023,7 +1023,8 @@ const ids: Field = {
 export const sharedReportUpdate = entityUpdate<
     InWorkspace & { sharedReportId: string },
     SharedReportUpdateBody,
-    ClockifyApi.SharedReport
+    // The row of the list when nothing changes, else the answer to the update.
+    ClockifyApi.SharedReport | ClockifyApi.SharedReportListItem
 >(
     "shared report",
     {
@@ -1068,20 +1069,19 @@ function otherParts(path: string, key: string, kept: unknown, asked: unknown): s
  * (spec/evidence/recordings/live-link-parts.json rows 17 to 77). So ask before an update, and make a new shared report
  * for another filter. A part that `asked` leaves out is not compared, and with another type the filter is not.
  *
- * `report` is a row of `sharedReports.list`, as `findSharedReport` returns it. Only an opened report shows its filter.
+ * `report` is a row of `sharedReports.list`, as `findSharedReport` returns it, or the answer to a create. Only an opened report shows its filter.
  * Clockify opens a private report only for its author and the people it is shared with. For anyone else the result is
  * `["filter"]`, whatever the filter says.
  */
 export async function sharedReportConflicts(
     client: Pick<ClockifyApiClient, "sharedReports">,
-    report: ClockifyApi.SharedReport,
+    report: Pick<ClockifyApi.SharedReport, "id" | "type">,
     asked: { type?: string | undefined; filter?: object | undefined },
     options?: ClockifyRequestOptions,
 ): Promise<string[]> {
     if (asked.type !== undefined && asked.type !== report.type) return ["type"];
     if (asked.filter === undefined) return [];
     const { id: sharedReportId } = report;
-    if (sharedReportId === undefined) throw new UnsafeUpdateError("shared report", "id");
     try {
         const opened = await (await client.sharedReports.view({ sharedReportId, exportType: "JSON" }, options)).json<unknown>();
         const filters = isRecord(opened) ? opened.filters : undefined;
