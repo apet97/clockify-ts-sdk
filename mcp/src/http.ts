@@ -19,7 +19,7 @@ import {
 } from "./http-mcp-post.js";
 import { requireExactHttpsUrl, requireIssuerUrl } from "./http-url.js";
 import { OperatorError } from "./operator-error.js";
-import { REMOTE_SCOPES } from "./remote/types.js";
+import { offeredScopes } from "./remote/scopes.js";
 import type { ToolOutcome } from "./tool-observability.js";
 import type { ToolCategorySelection } from "./tools/discovery.js";
 
@@ -118,7 +118,7 @@ export function createClockifyMcpHttpHandler(
         options.readiness,
         options.readinessCacheMs ?? DEFAULT_READINESS_CACHE_MS,
     );
-    const metadataOptions = oauth && publicUrl ? configureMetadata(oauth, publicUrl) : undefined;
+    const metadataOptions = oauth && publicUrl ? configureMetadata(oauth, publicUrl, options.readOnly ?? false) : undefined;
     const strategy = options.mode === "api-key" ? apiKeyStrategy(options) : oauthStrategy(options);
     const logger = options.logger ?? writeStructuredLog;
     const mcpPost = createMcpPostPipeline({
@@ -437,7 +437,7 @@ function methodNotAllowed(allow: string): Response {
     });
 }
 
-function configureMetadata(oauth: OAuthOptions, publicUrl: URL): AuthMetadataOptions {
+function configureMetadata(oauth: OAuthOptions, publicUrl: URL, readOnly: boolean): AuthMetadataOptions {
     const trustedIssuer = requireIssuer(oauth.trustedIssuer);
     const oauthMetadata = requireOAuthMetadata(
         structuredClone(oauth.oauthMetadata),
@@ -446,7 +446,7 @@ function configureMetadata(oauth: OAuthOptions, publicUrl: URL): AuthMetadataOpt
     const metadataOptions: AuthMetadataOptions = {
         oauthMetadata,
         resourceServerUrl: publicUrl,
-        scopesSupported: [...REMOTE_SCOPES],
+        scopesSupported: offeredScopes(readOnly),
         resourceName: "Clockify 115 MCP",
     };
     const metadataProbe = new Request(

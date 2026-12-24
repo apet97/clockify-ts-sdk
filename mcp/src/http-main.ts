@@ -20,7 +20,7 @@ import {
 import { OperatorError, operatorAction } from "./operator-error.js";
 import type { pruneExpiredConfirmations as PruneConfirmations } from "./remote/confirmations.js";
 import type { PostgresPool, PostgresPoolPressure } from "./remote/postgres.js";
-import { REMOTE_SCOPES } from "./remote/types.js";
+import { offeredScopes } from "./remote/scopes.js";
 import { selectReadOnly, selectToolSurface, selectUnattended } from "./tools/discovery.js";
 
 const HELP = `clockify115-mcp-http
@@ -619,7 +619,7 @@ function requireOAuthConfig(env: NodeJS.ProcessEnv) {
             response_types_supported: ["code"],
             grant_types_supported: ["authorization_code", "refresh_token"],
             token_endpoint_auth_methods_supported: ["client_secret_basic"],
-            scopes_supported: [...REMOTE_SCOPES],
+            scopes_supported: offeredScopes(selectReadOnly(env)),
         },
         migrationMode: parseMigrationMode(env.CLOCKIFY_MCP_MIGRATION_MODE),
     };

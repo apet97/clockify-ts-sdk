@@ -39,6 +39,7 @@ All notable changes to `@apet97/clockify115-mcp` are documented here. The format
 
 ### Changed
 
+- A read-only OAuth deployment publishes only the scope `clockify:read`. It listed the write and admin scopes too, so a client asked its user for rights that the service never uses.
 - `clockify_entries_list`, `clockify_reports_detailed` and `clockify_tools_read` declare `anthropic/maxResultSizeChars` 100,000. Claude Code wrote a default page of a detailed report with custom fields to a file and gave the model only its path.
 - `clockify_tools_search` answers a question about the team with the tool that can answer it: "what did the team work on this week" gives `clockify_reports_detailed`, and "who is tracking time right now" gives the list of running timers first. It gave tools that read only your own time, or time off. `clockify_review_day` and `clockify_review_week` say that they review your own time, and the summary, detailed and weekly reports say that they cover everyone you may see.
 - An empty `confirm_token` is answered with the way to get one: run the tool with `dry_run: true`. It was a schema error.

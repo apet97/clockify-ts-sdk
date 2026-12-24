@@ -193,11 +193,16 @@ describe("remote HTTP binary lifecycle", () => {
 
     it.each([
         ["api-key", {}], ["oauth", BASE_ENV],
-    ])("passes CLOCKIFY_MCP_READ_ONLY and CLOCKIFY_MCP_UNATTENDED on in %s mode", async (_mode, env) => {
+    ])("passes CLOCKIFY_MCP_READ_ONLY and CLOCKIFY_MCP_UNATTENDED on in %s mode", async (mode, env) => {
         expect(await main([], { ...env })).toBe(0);
         expect(await main([], { ...env, CLOCKIFY_MCP_READ_ONLY: "true" })).toBe(0);
         expect(await main([], { ...env, CLOCKIFY_MCP_UNATTENDED: "true" })).toBe(0);
         expect(mocks.createHandler.mock.calls.map(([options]) => [options.readOnly, options.unattended])).toEqual([[false, false], [true, false], [false, true]]);
+        // The published issuer metadata names the scopes that the service can use.
+        if (mode === "oauth") {
+            expect(mocks.createHandler.mock.calls.slice(0, 2).map(([options]) => options.oauthMetadata.scopes_supported))
+                .toEqual([["clockify:read", "clockify:write", "clockify:admin"], ["clockify:read"]]);
+        }
     });
 
     it.each([

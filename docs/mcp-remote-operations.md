@@ -277,7 +277,7 @@ On shutdown, the process stops admission, closes the listener, waits for admitte
 Configure your authorization server before you start the service. The service publishes protected-resource metadata and an OAuth compatibility response; it registers no clients and is not an authorization server.
 
 1. Register the exact `CLOCKIFY_MCP_PUBLIC_URL`, with `/mcp`, as the OAuth resource and audience. Do not use a host-only or wildcard audience.
-2. Define the scopes `clockify:read`, `clockify:write` and `clockify:admin`. A token scope never raises the grant ceiling of the principal in the database.
+2. Define the scopes `clockify:read`, `clockify:write` and `clockify:admin`. A read-only deployment (`CLOCKIFY_MCP_READ_ONLY=true`) needs and publishes only `clockify:read`. A token scope never raises the grant ceiling of the principal in the database.
 3. Issue access tokens with one trusted `iss`, a non-empty `sub`, an OAuth client ID, a future expiry, the exact audience/resource and a recognized scope list.
 4. Publish an HTTPS JWKS endpoint and configure only approved asymmetric JWT algorithms. A JWT that fails local verification is rejected and never retried with introspection.
 5. For opaque tokens, expose an HTTPS RFC 7662 endpoint that accepts `client_secret_basic`, and put its client secret in the mode-`0600` file. Redirects, timeouts, oversized replies, inactive tokens and claim mismatches are refused.
