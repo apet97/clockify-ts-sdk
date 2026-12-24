@@ -49,6 +49,12 @@ until [ "$(runs '[.[] | select(.status != "completed")] | length')" = 0 ]; do
   sleep "$pause"
 done
 
+# The weekly checks (live drift, mutation and others) do not belong to this commit, so they change no exit code. But
+# this is the place where somebody reads that one of them is red.
+gh run list --branch main --event schedule --limit 40 --json databaseId,status,conclusion,workflowName,createdAt --jq \
+  '[.[] | select(.status == "completed")] | group_by(.workflowName)[] | max_by(.createdAt) | select(.conclusion != "success" and .conclusion != "skipped") | "ship: the last scheduled run of \(.workflowName) (\(.createdAt[:10])) is \(.conclusion). Look: gh run view \(.databaseId)"' \
+  2>/dev/null || echo "ship: GitHub did not list the scheduled runs, so a red weekly check would not show here."
+
 bad=$(runs '.[] | select(.conclusion != "success" and .conclusion != "skipped") | .databaseId')
 if [ -z "$bad" ]; then
   echo "ship: every run of $sha is green."

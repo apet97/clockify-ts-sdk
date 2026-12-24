@@ -162,6 +162,19 @@ test("missing credentials are inconclusive and send nothing", async () => {
     }
 });
 
+test("a key that Clockify refuses is inconclusive, and the report gives Clockify's reason", async () => {
+    const refused = async () => Response.json({ message: "Api key does not exist", code: 4003 }, { status: 401 });
+    const { report, markdown, exitCode } = await drift({
+        mode: "live",
+        env: { CLOCKIFY_DRIFT_API_KEY: "refused-key", CLOCKIFY_DRIFT_WORKSPACE_ID: TWIN_WORKSPACE_ID },
+        suiteOptions: { fetch: refused, minIntervalMs: 0, retryDelayMs: 1 },
+    });
+    assert.equal(report.verdict, "inconclusive");
+    assert.equal(exitCode, 2);
+    assert.match(markdown, /users\.getCurrentUser.*401.*Api key does not exist/);
+    assert.doesNotMatch(markdown, /refused-key/);
+});
+
 test("an unpinned workspace is refused before anything is sent", async () => {
     const original = globalThis.fetch;
     const counter = countingFetch();
