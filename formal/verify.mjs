@@ -1071,7 +1071,7 @@ const ANCHORS = [
         "const result = await send();",
         "const refusal = refusalOf(result);",
         "if (!refusal) return { result, sends };",
-        "if (sends > retries) return { result, sends, refusal };",
+        "if (sends > retries || refusal.hourly) return { result, sends, refusal };",
         "if (options.deadline !== undefined && Date.now() + wait >= options.deadline) return { result, sends, refusal };",
         "if (!(await pause(wait, options.signal))) return { result, sends, refusal };",
         "await options.beforeResend?.();",

@@ -18,6 +18,7 @@ import {
     errorsMatchSdkRestricted,
 } from "./generated/behavior-policy.js";
 import { matches } from "./internal/policy-match.js";
+import { rateLimitSentence } from "./internal/rate-limit-sentence.js";
 import { failedToConnect, isClockifyRateLimitBody, ResponseTooLargeError } from "./src/core/request.js";
 import { brandErrorClass } from "./src/errors/brand.js";
 import {
@@ -426,12 +427,14 @@ export function getErrorCode(err: unknown): string | undefined {
  * A body without a sentence (none, empty, a code alone, an HTML page) gives the error's message instead, which is the class
  * name and the status line for a reply. An error that is not from Clockify gives its message.
  * A PartialOperationError keeps its message, which says what was applied, before the sentence.
+ * Clockify's own rate-limit refusal has a second sentence, which names the limit, the period and the plan. It follows the first.
  */
 export function clockifyErrorDetail(err: unknown): string {
     if (!(err instanceof ClockifyApiError)) return err instanceof Error ? err.message : String(err);
     const sentence = bodyText(err.body)?.trim();
     if (!sentence || sentence.startsWith("<")) return err.message;
-    return err instanceof PartialOperationError ? `${err.message}\n${sentence}` : sentence;
+    const detail = [sentence, rateLimitSentence(err.body)].filter(Boolean).join(" ");
+    return err instanceof PartialOperationError ? `${err.message}\n${detail}` : detail;
 }
 
 function normalizeBodyCode(value: unknown): string | undefined {

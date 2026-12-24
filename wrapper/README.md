@@ -538,7 +538,8 @@ before the write is applied, so `runWrite` sends the write again:
 
 - It waits for `Retry-After` (at most 60 s), or 1 s doubled for each resend up to 10 s, plus random jitter of up to half
   that wait.
-- It resends at most 10 times (`rateLimitRetries`; 0 sends once).
+- It resends at most 10 times (`rateLimitRetries`; 0 sends once). When Clockify names a limit for each hour, as on a Free
+  workspace, it does not resend: the wait can be an hour.
 - `beforeResend` runs before each resend. Check a job lease and that the record behind the body did not change. A throw
   ends the write. `signal` ends a wait.
 - A start or a stop of a timer and the delete of an invoice line do not name the record that they change (see
