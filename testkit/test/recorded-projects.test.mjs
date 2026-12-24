@@ -568,7 +568,7 @@ test("a shared report without amounts keeps the earned ones in its list, and its
 });
 
 test("a new shared report with a value that no recording has is marked as inferred, or gets a 501 that names the form", async () => {
-    const twin = createClockifyEmulator({ decisions: "model" }), create = async (filter, type = "SUMMARY") => {
+    const twin = createClockifyEmulator({ decisions: "model", rateLimit: false }), create = async (filter, type = "SUMMARY") => {
         const reply = await twin.fetch(`/workspaces/${twin.workspaceId}/shared-reports`, { method: "POST", body: JSON.stringify({ name: "Report " + twin.state.sharedReports.length, isPublic: true, type,
             filter: { dateRangeStart: "2026-12-01T00:00:00Z", dateRangeEnd: "2026-12-02T00:00:00Z", ...(type === "SUMMARY" && { summaryFilter: { groups: ["PROJECT"] } }), ...filter } }) });
         return [reply.status, reply.headers.get("X-Clockify-Emulator-Evidence"), (await reply.json()).parameter];
@@ -588,6 +588,12 @@ test("a new shared report with a value that no recording has is marked as inferr
     // Only earned amounts are recorded in the list, also beside HIDE_AMOUNT, where Clockify stores them.
     assert.deepEqual(await create({ amountShown: "HIDE_AMOUNT", amounts: ["EARNED"] }), [200, null, undefined]);
     assert.deepEqual(await create({ amountShown: "COST" }), [200, "inferred", undefined]);
+    // No recording has a WEEKLY report without amounts, or an update of any report without them.
+    assert.deepEqual(await create({ amountShown: "HIDE_AMOUNT", weeklyFilter: { group: "PROJECT", subgroup: "TIME" }, dateRangeEnd: "2026-12-07T23:59:59Z" }, "WEEKLY"), [200, "inferred", undefined]);
+    for (const { id, name, filter: { amountShown } } of twin.state.sharedReports) {
+        const reply = await twin.fetch(`/workspaces/${twin.workspaceId}/shared-reports/${id}`, { method: "PUT", body: JSON.stringify({ name, isPublic: true }) });
+        assert.deepEqual([reply.status, reply.headers.get("X-Clockify-Emulator-Evidence")], [200, amountShown === "HIDE_AMOUNT" ? "inferred" : null]);
+    }
     for (const amounts of [["HIDE_AMOUNT"], ["COST"]]) assert.deepEqual(await create({ amountShown: amounts[0], amounts }), [501, null, "body.filter.amounts"]);
 });
 

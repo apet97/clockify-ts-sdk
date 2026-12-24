@@ -165,7 +165,7 @@ const kept = (part) => part ? { ...part, ids: inSetOrder(part.ids) } : null;
 /** The recorded set holds people. No recording has a filter with two projects, so their order is inferred. So is a stored part with another value or in another type than the recorded ones. */
 const inferredFilter = (filter, type) => lists.some((key) => filter[key] && key !== "users" && (filter[key].ids?.length > 1 || (key !== "projects" && type !== "SUMMARY"))) ||
     lists.some((key) => filter[key] && (filter[key].contains !== "CONTAINS" || filter[key].status !== "ALL" || (filter[key].containedInTimeentry ?? "CONTAINS") !== "CONTAINS")) ||
-    !["EARNED", "HIDE_AMOUNT", undefined, null].includes(filter.amountShown) ||
+    !["EARNED", ...(["SUMMARY", "DETAILED"].includes(type) ? ["HIDE_AMOUNT"] : []), undefined, null].includes(filter.amountShown) ||
     Object.keys(defaults).some((key) => filter[key] != null && filter[key] !== defaults[key] && (type !== "SUMMARY" || (key !== "description" && filter[key] !== recordedValues[key])));
 /**
  * The saved filter: every field, with Clockify's defaults and the time zone and formats of the author. The week starts on MONDAY (live row 13), which the
@@ -351,9 +351,10 @@ export function sharedReport(input, ctx) {
         reports.splice(index, 1);
         return null;
     };
-    // An update sets every field of the envelope, and keeps the type and the filter.
+    // An update sets every field of the envelope, and keeps the type and the filter. No recording updates a report without amounts.
+    const { filter } = reports[index];
+    if (filter?.amountShown === "HIDE_AMOUNT") input.headers["X-Clockify-Emulator-Evidence"] = "inferred";
     return () => {
-        const { filter } = reports[index];
         reports[index] = { ...reports[index], ...envelope(body), ...(filter && { filter: readBack(filter) }) };
         return reports[index];
     };
